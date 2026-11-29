@@ -40,7 +40,7 @@ footer{border-top:1px solid var(--border);padding:30px 20px;text-align:center;co
   <a class="back" href="snapp.html">← SNapp</a>
 </nav>
 <main>
-  <div class="head"><img src="snapp/snapp.png" alt=""/><div><h1>SNapp Privacy Policy</h1><div class="updated">Last updated: 23 November 2026</div></div></div>
+  <div class="head"><img src="snapp/snapp.png" alt=""/><div><h1>SNapp Privacy Policy</h1><div class="updated">Last updated: 30 November 2026</div></div></div>
 
   <div class="box"><p><b>In short:</b> SNapp is a Windows app that saves lecture slides from your screen. Your slides are stored on your own computer.
     If you choose to connect Google Drive, SNapp uploads your slides to a <code>SNapp</code> folder in <em>your</em> Drive. SNapp has no servers of its own, collects no analytics and sends nothing to its developer.</p></div>
@@ -48,6 +48,7 @@ footer{border-top:1px solid var(--border);padding:30px 20px;text-align:center;co
   <h2>1. What SNapp stores on your computer</h2>
   <ul>
     <li><b>Captured slides</b> as PNG images in <code>Documents\LectureSnap\&lt;date&gt;\</code>.</li>
+    <li><b>Original documents</b> (with Auto Document Capture on): copies of PDF or PowerPoint files opened on your computer while SNapp is capturing, in the same date folder, plus a small list of their fingerprints so the same file isn't saved twice.</li>
     <li><b>Settings</b> (schedules, startup choice) in your Windows user registry.</li>
     <li>If Google Drive is connected: a <b>sign-in token</b> encrypted with Windows (DPAPI), so only your Windows account can use it, and a small upload queue. These are in <code>%LOCALAPPDATA%\LectureSnap\</code>.</li>
   </ul>
@@ -67,28 +68,32 @@ footer{border-top:1px solid var(--border);padding:30px 20px;text-align:center;co
   <p>The phone remote is a small web page served by SNapp on your own computer, reachable only on your local network and only with the pairing code shown in the app.
     It shows capture counts and small previews of your latest slides. Nothing goes through the internet.</p>
 
-  <h2>4. What SNapp does not do</h2>
+  <h2>4. Auto Document Capture</h2>
+  <p>While capturing, SNapp looks at the names and addresses of documents open on your computer (for example, the title of a PowerPoint window or the address bar of your browser) to find the original file and copy it. This happens only on your computer.
+    If a PDF is open from a website, SNapp downloads that same address once, without your cookies or sign-ins. You can turn this off in SNapp Settings → <b>Auto Document Capture</b>.</p>
+
+  <h2>5. What SNapp does not do</h2>
   <ul>
     <li>No accounts, no tracking, no analytics, no ads.</li>
-    <li>No data is sent to the developer or to any server other than Google (only if you connect Drive).</li>
+    <li>No data is sent to the developer. SNapp only contacts Google (if you connect Drive) and, with Auto Document Capture, the website of a document you opened in your browser.</li>
   </ul>
 
-  <h2>5. Removing your data</h2>
+  <h2>6. Removing your data</h2>
   <ul>
     <li><b>Disconnect Google:</b> SNapp Settings → <b>Disconnect</b>. This revokes SNapp's access and deletes the token. You can also remove access at <a href="https://myaccount.google.com/permissions" rel="noopener">myaccount.google.com/permissions</a>.</li>
     <li><b>Slides in Drive</b> stay in your Drive until you delete them.</li>
     <li><b>Uninstall</b> from Windows Settings → Apps. Your saved slides in Documents are kept, and you can delete them yourself.</li>
   </ul>
 
-  <h2>6. This website</h2>
+  <h2>7. This website</h2>
   <p>The SNapp download page uses Google Analytics to count visits, downloads and video plays (for example, which country visitors come from and which button was clicked).
     This is about the website only — the SNapp app itself sends no analytics. You can block it with any ad/tracker blocker, or opt out with the
     <a href="https://tools.google.com/dlpage/gaoptout" rel="noopener">Google Analytics opt-out add-on</a>.</p>
 
-  <h2>7. Children</h2>
+  <h2>8. Children</h2>
   <p>SNapp is intended for students and is not directed at children under 13.</p>
 
-  <h2>8. Changes and contact</h2>
+  <h2>9. Changes and contact</h2>
   <p>If this policy changes, the date above will be updated. Questions or concerns: open an issue at
     <a href="https://github.com/moniruzzamanmoonna/SNapp/issues" rel="noopener">github.com/moniruzzamanmoonna/SNapp/issues</a>.</p>
 </main>
