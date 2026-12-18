@@ -1,0 +1,737 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAU Strangers</title>
+<meta name="description" content="Say hi to a stranger at SAU. Text only. No signup. Zero history.">
+<meta name="theme-color" content="#0d0710">
+<style>
+:root{
+  --bg:#0d0710; --glass:rgba(255,255,255,.055); --glass2:rgba(255,255,255,.09); --line:rgba(255,170,210,.16);
+  --txt:#fdf1f7; --mute:#b39aaa; --p:#ff4d8d; --p2:#ff9bd0; --plum:#7c3aed; --ink:#1d0814; --danger:#ff6b81;
+  --grad:linear-gradient(135deg,#ff4d8d,#ff8fc4);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--txt);min-height:100dvh;display:flex;flex-direction:column;overflow:hidden;
+  font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali","Hind Siliguri",sans-serif}
+button{font:inherit;color:inherit;border:0;cursor:pointer;background:none}
+[hidden]{display:none!important}
+
+/* drifting background orbs */
+.orbs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.orbs i{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55}
+.orbs i:nth-child(1){width:55vmax;height:55vmax;left:-20vmax;top:-22vmax;background:#ff4d8d;animation:d1 18s ease-in-out infinite alternate}
+.orbs i:nth-child(2){width:50vmax;height:50vmax;right:-22vmax;bottom:-20vmax;background:var(--plum);animation:d2 22s ease-in-out infinite alternate}
+@keyframes d1{to{transform:translate(18vmax,10vmax)}}
+@keyframes d2{to{transform:translate(-14vmax,-12vmax)}}
+.orbs::after{content:"";position:absolute;inset:0;background:rgba(13,7,16,.62)}
+
+/* top bar */
+#top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;padding-top:max(12px,env(safe-area-inset-top))}
+body.chatting #top{display:none}
+.live{display:inline-flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:6px 13px;font-size:13px;color:var(--mute);backdrop-filter:blur(10px)}
+.live b{color:var(--txt)}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--p);box-shadow:0 0 0 0 rgba(255,77,141,.7);animation:pl 1.8s infinite;flex:none}
+@keyframes pl{70%{box-shadow:0 0 0 8px rgba(255,77,141,0)}100%{box-shadow:0 0 0 0 rgba(255,77,141,0)}}
+.lang{display:inline-flex;background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:3px;backdrop-filter:blur(10px)}
+.lang button{padding:5px 12px;font-size:12px;border-radius:99px;color:var(--mute)}
+.lang button.on{background:var(--grad);color:var(--ink);font-weight:800}
+
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.on{display:flex}
+
+/* HOME */
+#s-home{align-items:center;justify-content:center;text-align:center;padding:10px 24px 28px;gap:0;overflow-y:auto}
+.rings{width:92px;height:56px;margin-bottom:22px;animation:float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-8px)}}
+.tag{font-size:12px;letter-spacing:3px;color:var(--p2);font-weight:700;text-transform:uppercase;margin-bottom:12px}
+h1{font-size:clamp(34px,10vw,56px);line-height:1.18;font-weight:800;letter-spacing:-.8px;max-width:620px}
+h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;position:relative;white-space:nowrap}
+.sub{margin-top:16px;color:var(--mute);font-size:17px;line-height:1.7;max-width:420px}
+.cta{position:relative;margin-top:30px;background:var(--grad);color:var(--ink);font-weight:800;font-size:19px;padding:18px 44px;border-radius:99px;
+  box-shadow:0 10px 40px rgba(255,77,141,.45);transition:transform .15s}
+.cta::before{content:"";position:absolute;inset:-6px;border-radius:99px;border:1.5px solid rgba(255,77,141,.5);animation:ring 2.4s ease-out infinite}
+@keyframes ring{from{transform:scale(.96);opacity:1}to{transform:scale(1.14);opacity:0}}
+.cta:active{transform:scale(.97)}
+.chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
+.chips span{background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:8px 15px;font-size:14px;backdrop-filter:blur(10px)}
+.chips span::before{content:"\2726";color:var(--p);margin-right:7px}
+.fine{margin-top:22px;color:#8d7583;font-size:12.5px;line-height:1.7;max-width:420px}
+
+/* SEARCH */
+.mid{align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px}
+.finder{position:relative;width:130px;height:80px}
+.finder i{position:absolute;top:50%;width:40px;height:40px;margin-top:-20px;border-radius:50%;border:3px solid var(--p);animation:m1 1.9s ease-in-out infinite alternate}
+.finder i:first-child{left:0}
+.finder i:last-child{right:0;border-color:var(--p2);animation-name:m2}
+@keyframes m1{to{transform:translateX(42px)}}@keyframes m2{to{transform:translateX(-42px)}}
+.lead{color:var(--mute);line-height:1.7}
+.ghost{border:1px solid var(--line);border-radius:99px;padding:9px 20px;color:var(--mute);font-size:14px;background:var(--glass)}
+
+/* CHAT */
+#s-chat{padding-top:max(8px,env(safe-area-inset-top))}
+.cw{width:min(660px,100%);margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
+.head{display:flex;align-items:center;gap:12px;padding:8px 4px 12px;border-bottom:1px solid var(--line);position:relative}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:20px;color:var(--p2);
+  background:var(--glass);border:2px solid var(--p);position:relative;flex:none;transition:.3s}
+.av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;background:#46e39a;border:2px solid var(--bg);transition:.3s}
+.av svg{width:25px;height:25px}
+.av.off{border-color:#59414f;color:#7d6471}
+.av.off::after{background:#6b5563}
+.head .t{flex:1;min-width:0}
+.head .t b{display:block;font-size:17px}
+.head .t small{color:var(--mute);font-size:13px}
+.kebab{width:40px;height:40px;border-radius:50%;color:var(--p2);background:var(--glass);display:grid;place-items:center}
+.menu{position:absolute;right:0;top:60px;background:#1b0f1a;border:1px solid var(--line);border-radius:16px;padding:8px;display:none;z-index:5;min-width:180px;box-shadow:0 14px 40px rgba(0,0,0,.6)}
+.menu.on{display:grid;gap:2px}
+.menu .mi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:12px;border-radius:10px;font-size:15px}
+.menu .mi svg{width:18px;height:18px;flex:none}
+.menu .mi.danger{color:var(--danger)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.menu .mi:hover{background:var(--glass)}
+.menu .lang{margin:4px 6px 4px;justify-self:start}
+.msgs{flex:1;overflow-y:auto;min-height:0;padding:14px 2px;display:flex;flex-direction:column;gap:7px}
+.pill{align-self:center;background:rgba(255,77,141,.15);color:var(--p2);font-weight:700;border-radius:99px;padding:7px 20px;font-size:14px}
+.sys{align-self:center;color:var(--mute);text-align:center;font-size:14px;line-height:1.6;padding:2px 12px}
+.tip{align-self:center;background:var(--glass);border:1px dashed var(--line);border-radius:16px;padding:12px 16px;text-align:center;font-size:13.5px;line-height:1.7;color:var(--mute);margin:6px 4px}
+.m{max-width:80%;padding:10px 15px 8px;border-radius:20px;line-height:1.5;font-size:16px;white-space:pre-wrap;word-wrap:break-word;animation:pop .18s ease-out}
+.m .ts{display:block;font-size:10.5px;opacity:.6;margin-top:3px;text-align:right}
+.m.me{align-self:flex-end;background:var(--grad);color:var(--ink);border-radius:20px 20px 4px 20px;font-weight:500}
+.m.them{align-self:flex-start;background:var(--glass2);border:1px solid var(--line);border-radius:20px 20px 20px 4px;backdrop-filter:blur(10px)}
+.seen{align-self:flex-end;color:var(--p2);font-size:12.5px;margin:-3px 6px 0}
+@keyframes pop{from{opacity:0;transform:translateY(6px) scale(.98)}}
+.typing{min-height:20px;padding:0 10px 2px;font-size:13px;color:var(--mute)}
+.panel{background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:18px;margin:8px 2px;text-align:center;display:grid;gap:12px;backdrop-filter:blur(12px);animation:pop .22s}
+.over{font-weight:700;font-size:17px}
+.over.left,.over.me{color:var(--danger)}
+.over.reported{color:var(--p2)}
+.again{border:1.5px solid rgba(255,77,141,.55);background:rgba(255,77,141,.1);color:var(--p2);font-weight:800;font-size:17px;border-radius:16px;padding:15px}
+.again:disabled{opacity:.55;cursor:default}
+.hint{color:var(--mute);font-size:13.5px;line-height:1.6}
+.panel hr{border:0;border-top:1px dashed var(--line)}
+.q{font-weight:800;font-size:17px;line-height:1.4}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row button{border-radius:16px;padding:14px;font-weight:800;font-size:16px}
+.soft{background:var(--glass2)}.main{background:var(--grad);color:var(--ink)}
+
+/* dock: input bar <-> inline confirm */
+.dock{margin:6px 0 10px;margin-bottom:max(10px,env(safe-area-inset-bottom))}
+.bar,.confirm{display:flex;align-items:center;gap:8px;background:rgba(30,16,28,.85);border:1px solid var(--line);border-radius:26px;padding:7px;backdrop-filter:blur(14px);animation:pop .18s}
+.next{display:inline-flex;align-items:center;gap:6px;flex:none;border:1.5px solid var(--p);color:var(--p2);font-weight:800;font-size:15px;border-radius:99px;padding:11px 16px;background:rgba(255,77,141,.08)}
+.next::after{content:"\00BB";font-size:20px;line-height:.8}
+.bar input{flex:1;min-width:0;background:transparent;border:0;padding:12px 6px;font:inherit;font-size:16px;color:var(--txt);outline:none}
+.bar input::placeholder{color:#836a79}
+.bar input:disabled{opacity:.45}
+.send{width:46px;height:46px;border-radius:50%;background:var(--grad);color:var(--ink);font-size:19px;font-weight:800;flex:none}
+.send:disabled{opacity:.35}
+.confirm{padding:10px 10px 10px 16px;border-color:rgba(255,107,129,.45)}
+.confirm .ct{flex:1;min-width:0}
+.confirm .ct b{display:block;font-size:15.5px}
+.confirm .ct small{color:var(--mute);font-size:12.5px}
+.stay{border-radius:99px;padding:11px 16px;background:var(--glass2);font-weight:700;font-size:14.5px}
+.leave{border-radius:99px;padding:11px 16px;background:var(--danger);color:#2b0710;font-weight:800;font-size:14.5px}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:9}
+.modal.on{display:flex}
+.sheet{background:#1b0f1a;border:1px solid var(--line);width:min(480px,100%);border-radius:26px 26px 0 0;padding:22px;padding-bottom:max(22px,env(safe-area-inset-bottom));display:grid;gap:10px}
+.sheet h3{font-size:19px}.sheet p{color:var(--mute);font-size:14px;line-height:1.6}
+.opt{background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:13px 14px;text-align:left;font-size:15px}
+.opt:hover,.opt:focus-visible{border-color:var(--danger)}
+@media(min-width:600px){.modal{align-items:center}.sheet{border-radius:26px}}
+</style>
+</head>
+<body>
+<div class="orbs"><i></i><i></i></div>
+
+<div id="top">
+  <span class="live"><span class="pulse"></span><b class="onl"></b> <span data-i18n="onlineWord"></span> <small data-i18n="demoTag" style="opacity:.6"></small></span>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" data-lang="bn">বাংলা</button>
+    <button type="button" data-lang="en">EN</button>
+  </div>
+</div>
+
+<main>
+  <!-- HOME -->
+  <section class="screen on" id="s-home">
+    <svg class="rings" viewBox="0 0 92 56" fill="none" aria-hidden="true">
+      <defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4d8d"/><stop offset="1" stop-color="#ff9bd0"/></linearGradient>
+      <linearGradient id="rg2" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a78bfa"/><stop offset="1" stop-color="#ff4d8d"/></linearGradient></defs>
+      <circle cx="30" cy="28" r="22" stroke="url(#rg)" stroke-width="5"/>
+      <circle cx="62" cy="28" r="22" stroke="url(#rg2)" stroke-width="5"/>
+    </svg>
+    <p class="tag">SAU Strangers</p>
+    <h1 data-i18n-html="homeTitle"></h1>
+    <p class="sub" data-i18n="homeSub"></p>
+    <button class="cta" id="start" data-i18n="start"></button>
+    <div class="chips"><span data-i18n="c1"></span><span data-i18n="c2"></span><span data-i18n="c3"></span></div>
+    <p class="fine" data-i18n="note"></p>
+  </section>
+
+
+  <!-- SEARCH -->
+  <section class="screen mid" id="s-search">
+    <div class="finder"><i></i><i></i></div>
+    <p class="lead" data-i18n="searching"></p>
+    <button class="ghost" id="cancel" data-i18n="cancel"></button>
+  </section>
+
+  <!-- CHAT -->
+  <section class="screen" id="s-chat">
+    <div class="cw">
+      <div class="head">
+        <div class="av" id="av"></div>
+        <div class="t"><b id="chatTitle"></b><small><span class="onl"></span> <span data-i18n="onlineWord"></span></small></div>
+        <button class="kebab" id="kebab" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+        <div class="menu" id="menu">
+          <button class="mi" id="mNext"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></svg><span data-i18n="next"></span></button>
+          <button class="mi danger" id="mReport"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg><span data-i18n="report"></span></button>
+          <hr>
+          <div class="lang" role="group" aria-label="Language">
+            <button type="button" data-lang="bn">বাংলা</button>
+            <button type="button" data-lang="en">EN</button>
+          </div>
+        </div>
+      </div>
+      <div class="msgs" id="msgs"></div>
+      <div class="typing" id="typing"></div>
+      <div class="dock" id="dock">
+        <form class="bar" id="form" autocomplete="off">
+          <button type="button" class="next" id="next" data-i18n="next"></button>
+          <input type="text" id="input" maxlength="500" data-i18n-ph="placeholder" enterkeyhint="send">
+          <button class="send" id="sendBtn" type="submit" aria-label="Send">&#10148;</button>
+        </form>
+        <div class="confirm" id="confirm" hidden>
+          <div class="ct"><b data-i18n="leaveQ"></b><small data-i18n="leaveHint"></small></div>
+          <button type="button" class="stay" id="stay" data-i18n="stay"></button>
+          <button type="button" class="leave" id="leave" data-i18n="leaveYes"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true">
+  <div class="sheet">
+    <h3 data-i18n="rTitle"></h3>
+    <p data-i18n="rLead"></p>
+    <button class="opt" data-r="abuse" data-i18n="r1"></button>
+    <button class="opt" data-r="sexual" data-i18n="r2"></button>
+    <button class="opt" data-r="spam" data-i18n="r3"></button>
+    <button class="opt" data-r="other" data-i18n="r4"></button>
+    <button class="ghost" id="mclose" data-i18n="cancel"></button>
+  </div>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ------------------------------------------------------------------
+   SAU Strangers - frontend demo (বাংলা + English)
+   - Backend: Firebase Realtime Database + Anonymous Auth (see Transport below).
+   - Fill FIREBASE_CONFIG. Rules: database.rules.json (stranger-* nodes).
+   - Nothing is saved on the device: no localStorage, cookies. Rooms are deleted when both leave.
+   ------------------------------------------------------------------ */
+const I18N = {
+  bn: {
+    demoTag:"", onlineWord:"জন অনলাইনে",
+    homeTitle:'SAU-এর এক <span>অচেনা</span> মানুষকে হাই বলো',
+    homeSub:"শুধু টেক্সট। সাইনআপ নেই। কথা শেষ, সব মুছে যাবে।",
+    start:"চ্যাট শুরু করো",
+    c1:"সাইনআপ নেই", c2:"সাময়িক চ্যাট", c3:"কোনো হিস্ট্রি নেই",
+    note:"কিছুই সংরক্ষণ হয় না। রিপোর্ট করলে শুধু তোমার বেছে নেওয়া কারণটা যায়।",
+    searching:"একজন অচেনা মানুষ খোঁজা হচ্ছে...", cancel:"বাতিল",
+    chat_live:"অচেনা মানুষের সাথে কথা হচ্ছে", chat_left:"অচেনা মানুষ চলে গেছে",
+    chat_me:"তুমি চ্যাট ছেড়েছ", chat_reported:"রিপোর্ট পাঠানো হয়েছে",
+    connected:"সংযুক্ত", connectedTxt:"তুমি এখন একজন অচেনা মানুষের সাথে কথা বলছ। একটা হাই বলো!",
+    tip:"টিপ: কখনো ফোন নম্বর বা বাসার ঠিকানা দিও না, আর একা কোনো অচেনা মানুষের সাথে দেখা করতে রাজি হয়ো না।",
+    tipLate:"গভীর রাতের টিপ: কখনো ফোন নম্বর বা বাসার ঠিকানা দিও না, আর একা কোনো অচেনা মানুষের সাথে দেখা করতে রাজি হয়ো না।",
+    next:"পরবর্তী", placeholder:"কিছু লেখো...", seen:"দেখেছে",
+    typing:"অচেনা মানুষ লিখছে...",
+    leaveQ:"চ্যাট ছেড়ে যাবে?", leaveHint:"সব মেসেজ মুছে যাবে।", stay:"থাকব", leaveYes:"হ্যাঁ, ছাড়ব",
+    over_left:"অচেনা মানুষ চ্যাট ছেড়ে গেছে।", over_me:"তুমি চ্যাট ছেড়ে এসেছ।", over_reported:"রিপোর্ট পাঠানো হয়েছে। ধন্যবাদ।",
+    talkAgain:"আবার কথা বলো", talkHint:"ভুলে শেষ হয়ে গেছে? এক মিনিটের মধ্যে দুজনকেই এটা চাপতে হবে।",
+    waiting:"অচেনা মানুষের জবাবের অপেক্ষা...", noResp:"সে সাড়া দেয়নি", timeUp:"সময় শেষ",
+    overQ:"চ্যাট শেষ। নতুন কারো সাথে কথা বলবে?", home:"হোম", newChat:"নতুন চ্যাট",
+    resumed:"আবার সংযুক্ত হয়েছ। কথা চালিয়ে যাও!",
+    report:"রিপোর্ট",
+    rTitle:"রিপোর্ট করবে?", rLead:"কারণটা বেছে নাও। রিপোর্ট করলে সাথে সাথে চ্যাট বন্ধ হয়ে যাবে।",
+    r1:"গালিগালাজ / হয়রানি", r2:"অশ্লীল কনটেন্ট", r3:"স্প্যাম / বিজ্ঞাপন", r4:"অন্য কারণ",
+    hello:"হাই! 👋",
+    replies:["হাই! তুমি কোন বিভাগের?","হ্যালো 😄 কেমন আছো?","আমি সেকেন্ড ইয়ারে, তুমি?",
+      "আজ ক্যাম্পাসে অনেক গরম ছিল, তাই না?","হুম, ঠিকই বলেছ।","ক্যাম্পাসে তোমার প্রিয় জায়গা কোনটা?",
+      "হাহা সত্যি 😂","পরে চা খেতে যাবে নাকি?","মজার তো! আরও বলো।","পরীক্ষার প্রস্তুতি কেমন চলছে?"]
+  },
+  en: {
+    demoTag:"", onlineWord:"online",
+    homeTitle:'Say hi to a <span>stranger</span> at SAU',
+    homeSub:"Text only. No signup. When the chat ends, everything disappears.",
+    start:"Start chatting",
+    c1:"No signup", c2:"Temporary chats", c3:"Zero history",
+    note:"Nothing is saved. A report only sends the reason you pick.",
+    searching:"Looking for a stranger...", cancel:"Cancel",
+    chat_live:"Chatting with a stranger", chat_left:"Stranger left",
+    chat_me:"You left the chat", chat_reported:"Report sent",
+    connected:"Connected", connectedTxt:"You are now chatting with a stranger. Say hi!",
+    tip:"Tip: never share your phone number or home address, and never agree to meet a stranger alone.",
+    tipLate:"Late night tip: never share your phone number or home address, and never agree to meet a stranger alone.",
+    next:"Next", placeholder:"Type a message", seen:"Seen",
+    typing:"Stranger is typing...",
+    leaveQ:"Leave this chat?", leaveHint:"All messages will be deleted.", stay:"Stay", leaveYes:"Yes, leave",
+    over_left:"Stranger left the chat.", over_me:"You left the chat.", over_reported:"Report sent. Thank you.",
+    talkAgain:"Talk again", talkHint:"Ended by mistake? Both of you must tap it within a minute.",
+    waiting:"Waiting for the stranger...", noResp:"They didn't respond", timeUp:"Time's up",
+    overQ:"Chat over. Talk to someone new?", home:"Home", newChat:"New chat",
+    resumed:"You're connected again. Keep talking!",
+    report:"Report",
+    rTitle:"Report this chat?", rLead:"Pick a reason. The chat will close immediately.",
+    r1:"Abuse / harassment", r2:"Sexual content", r3:"Spam / advertising", r4:"Something else",
+    hello:"Hi! 👋",
+    replies:["Hey! Which department are you from?","Hello 😄 how are you?","I'm in 2nd year, you?",
+      "It was so hot on campus today, wasn't it?","Yeah, true.","What's your favourite spot on campus?",
+      "Haha so true 😂","Want to grab tea later?","Interesting! Tell me more.","How's your exam prep going?"]
+  }
+};
+
+/* ---------- helpers ---------- */
+const $ = id => document.getElementById(id);
+let lang = (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'bn';
+const t = k => I18N[lang][k];
+const loc = () => lang === 'bn' ? 'bn-BD' : 'en-US';
+const nf = n => new Intl.NumberFormat(loc()).format(n);
+const clock = ts => new Date(ts).toLocaleTimeString(loc(), {hour:'2-digit', minute:'2-digit'});
+
+const msgs = $('msgs'), input = $('input'), sendBtn = $('sendBtn');
+let chatState = 'live';          // live | left | me | reported
+let lastMine = null, seenEl = null, againTimer = null;
+
+/* online count: fake, kept between 10 and 30 */
+let online = 10 + Math.floor(Math.random() * 21);   /* fake count, always 10-30 */
+setInterval(() => { online = Math.min(30, Math.max(10, online + Math.floor(Math.random() * 5) - 2)); renderOnline(); }, 4000);
+function renderOnline(){ document.querySelectorAll('.onl').forEach(e => e.textContent = nf(online)); }
+
+/* random agriculture avatar for each new stranger */
+const AG_ICONS = [
+  '<path d="M12 21v-9"/><path d="M12 12C12 8 9 6 4 6c0 4 3 6 8 6z"/><path d="M12 14c0-3 2.5-5 7-5 0 3.5-2.5 5-7 5z"/>',                       /* sprout */
+  '<path d="M12 22V9"/><path d="M12 5.5c-1-1-1-2.5 0-3.5 1 1 1 2.5 0 3.5z"/><path d="M12 9c-2.5 0-3.5-1.5-3.5-3.5 2.5 0 3.5 1.5 3.5 3.5z"/><path d="M12 9c2.5 0 3.5-1.5 3.5-3.5-2.5 0-3.5 1.5-3.5 3.5z"/><path d="M12 15c-2.5 0-3.5-1.5-3.5-3.5 2.5 0 3.5 1.5 3.5 3.5z"/><path d="M12 15c2.5 0 3.5-1.5 3.5-3.5-2.5 0-3.5 1.5-3.5 3.5z"/>', /* wheat */
+  '<path d="M3 12c3-5 9-6 13-3l5-3v12l-5-3c-4 3-10 2-13-3z"/><circle cx="8" cy="11.5" r=".9" fill="currentColor"/>',                               /* fish */
+  '<path d="M5 19C5 9 11 4 20 4c0 9-5 15-14 15z"/><path d="M5 19l8-8"/>',                                                                          /* leaf */
+  '<path d="M12 3c3 2 4 6 3.5 10-.4 3-1.8 5-3.5 5s-3.1-2-3.5-5C8 9 9 5 12 3z"/><path d="M12 6v11M9.5 9h5M9.2 12h5.6M9.5 15h5"/><path d="M12 22c0-3-2-5-5-6 .5 3 2.5 5 5 6z"/><path d="M12 22c0-3 2-5 5-6-.5 3-2.5 5-5 6z"/>', /* corn */
+  '<path d="M12 7c-5 0-8 3-8 7s3 7 8 7 8-3 8-7-3-7-8-7z"/><path d="M12 7c0-2 1-3 3-3"/><path d="M9 6l3 2 3-2"/>',                                    /* tomato */
+  '<circle cx="7" cy="16" r="4"/><circle cx="18" cy="17.5" r="2.5"/><path d="M11 16h4.5M3 16V9h7l2 4h6v2"/><path d="M13 9V5h3"/>',                    /* tractor */
+  '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',                                                                                   /* water drop */
+  '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'   /* sun */
+];
+let lastIcon = -1;
+function randomAvatar(){
+  let i; do { i = Math.floor(Math.random() * AG_ICONS.length); } while(i === lastIcon && AG_ICONS.length > 1);
+  lastIcon = i;
+  $('av').innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + AG_ICONS[i] + '</svg>';
+}
+
+function renderHead(){
+  $('chatTitle').textContent = t('chat_' + chatState);
+  $('av').classList.toggle('off', chatState !== 'live');
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(e => e.textContent = t(e.dataset.i18n));
+  document.querySelectorAll('[data-i18n-html]').forEach(e => e.innerHTML = t(e.dataset.i18nHtml));
+  document.querySelectorAll('[data-i18n-ph]').forEach(e => e.placeholder = t(e.dataset.i18nPh));
+  msgs.querySelectorAll('[data-k]').forEach(e => e.textContent = t(e.dataset.k));
+  msgs.querySelectorAll('.ts').forEach(e => e.textContent = clock(+e.dataset.ts));
+  document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
+  renderHead(); renderOnline();
+}
+document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; applyLang(); });
+
+function go(name){
+  ['home','search','chat'].forEach(s => $('s-' + s).classList.toggle('on', s === name));
+  document.body.classList.toggle('chatting', name === 'chat');
+}
+
+/* ---------- Firebase backend (Realtime Database + Anonymous Auth) ---------- */
+const FIREBASE_CONFIG = {
+  apiKey: "REPLACE_ME",
+  authDomain: "REPLACE_ME.firebaseapp.com",
+  databaseURL: "https://REPLACE_ME-default-rtdb.firebaseio.com",
+  projectId: "REPLACE_ME",
+  appId: "REPLACE_ME"
+};
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth = firebase.auth(), db = firebase.database();
+const SV = firebase.database.ServerValue.TIMESTAMP;
+let srvOffset = 0;
+db.ref('.info/serverTimeOffset').on('value', s => { srvOffset = s.val() || 0; });
+const srvNow = () => Date.now() + srvOffset;
+const quiet = p => Promise.resolve(p).catch(() => {});
+
+/* reuse an existing sign-in on this origin, otherwise sign in anonymously */
+const authReady = new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); })
+  .then(u => u || auth.signInAnonymously().then(c => c.user));
+
+/* presence (used only to detect ghost waiters while matching; not shown as the count) */
+authReady.then(u => {
+  const me = db.ref('stranger-online/' + u.uid);
+  db.ref('.info/connected').on('value', s => { if(s.val()){ me.onDisconnect().remove(); me.set(SV); } });
+}).catch(console.error);
+
+/*
+  Matchmaking (no Cloud Functions):
+  - stranger-wait/slot holds ONE waiting user {uid,t}. A newcomer runs a transaction on it:
+    slot taken & fresh -> claim it (set null), create a room, write the room id to stranger-match/<waiter>.
+    slot empty/stale   -> put myself in it and wait on stranger-match/<me>.
+  - Room: stranger-rooms/<rid>/{members,msgs,left,gone,again,seen,typing}
+*/
+const Transport = (() => {
+  const h = {};
+  let uid = null, rid = null, other = null, finding = 0;
+  let unsub = [], hb = null, matchRef = null, matchFn = null, entering = false;
+  let epoch = 0, seenLeft = 0, leftSent = false, againCb = null, lastKey = null, seenKey = null;
+  let typingOn = false, typingT = null, conn = 0 /* 0 never, 1 up, 2 dropped */;
+
+  const slot = () => db.ref('stranger-wait/slot');
+  const R = p => db.ref('stranger-rooms/' + rid + (p ? '/' + p : ''));
+  const listen = (ref, ev, fn) => { ref.on(ev, fn); unsub.push(() => ref.off(ev, fn)); };
+  const detach = () => { unsub.forEach(f => f()); unsub = []; clearTimeout(typingT); typingOn = false; };
+  const stopWait = () => {
+    clearInterval(hb); hb = null;
+    if(matchRef && matchFn) matchRef.off('value', matchFn);
+    matchRef = null; matchFn = null;
+  };
+  const dropSlot = () => uid ? quiet(slot().once('value').then(s => { const v = s.val(); if(v && v.uid === uid) return slot().remove(); })) : null;
+
+  function arm(){
+    R('left/' + uid).onDisconnect().set(SV);
+    R('typing/' + uid).onDisconnect().remove();
+  }
+  function disarm(base, me){
+    quiet(base.child('left/' + me).onDisconnect().cancel());
+    quiet(base.child('typing/' + me).onDisconnect().cancel());
+  }
+  function stopTyping(){
+    clearTimeout(typingT);
+    if(typingOn && rid){ typingOn = false; quiet(R('typing/' + uid).remove()); }
+    typingOn = false;
+  }
+  function checkSeen(){ if(lastKey && seenKey && seenKey >= lastKey) h.onSeen && h.onSeen(); }
+  function failAgain(){
+    const cb = againCb; againCb = null;
+    if(rid) quiet(R('again/' + uid).remove());
+    cb && cb(false);
+  }
+  function checkAgain(v){
+    if(!againCb) return;
+    const a = v[uid], b = v[other];
+    if(a && b && Math.abs(a - b) <= 60000 && Math.max(a, b) > epoch){
+      epoch = Math.max(a, b); seenLeft = 0; leftSent = false;
+      const cb = againCb; againCb = null;
+      const base = R();
+      arm();
+      setTimeout(() => quiet(base.child('again/' + uid).remove()), 5000);
+      cb(true);
+    }
+  }
+
+  function enter(r, o, cb){
+    rid = r; other = o; epoch = 0; seenLeft = 0; leftSent = false;
+    lastKey = null; seenKey = null; againCb = null; conn = 0;
+    arm();
+    listen(R('msgs'), 'child_added', s => {
+      const m = s.val(); if(!m || m.u === uid) return;
+      h.onMessage && h.onMessage(m.x);
+      quiet(R('seen/' + uid).set(s.key));
+    });
+    listen(R('left'), 'value', s => {
+      const t = (s.val() || {})[other];
+      if(t && t > epoch && t !== seenLeft){ seenLeft = t; h.onLeft && h.onLeft(); }
+    });
+    listen(R('typing/' + other), 'value', s => h.onTyping && h.onTyping(!!s.val()));
+    listen(R('seen/' + other), 'value', s => { seenKey = s.val(); checkSeen(); });
+    listen(R('again'), 'value', s => checkAgain(s.val() || {}));
+    listen(R('gone'), 'value', s => { if(againCb && (s.val() || {})[other]) failAgain(); });
+    /* our onDisconnect fired on a network drop -> the room treats us as left */
+    listen(db.ref('.info/connected'), 'value', s => {
+      if(s.val()){ if(conn === 2){ conn = 1; h.onReconnect && h.onReconnect(); } else conn = 1; }
+      else if(conn) conn = 2;
+    });
+    cb();
+  }
+
+  async function createRoom(partner){
+    const r = db.ref('stranger-rooms').push().key;
+    await db.ref('stranger-rooms/' + r).set({ c: SV, members: { [uid]: true, [partner]: true } });
+    await db.ref('stranger-match/' + partner).set(r);
+    return r;
+  }
+
+  function wait(token, cb){
+    hb = setInterval(() => quiet(slot().child('t').set(SV)), 7000);
+    matchRef = db.ref('stranger-match/' + uid);
+    entering = false;
+    matchFn = async s => {
+      const r = s.val();
+      if(!r || token !== finding || entering) return;
+      entering = true;
+      try{
+        const m = (await db.ref('stranger-rooms/' + r + '/members').once('value')).val() || {};
+        if(!m[uid]){ entering = false; return; }
+        const o = Object.keys(m).find(k => k !== uid);
+        const mr = matchRef; stopWait();
+        quiet(mr.remove());
+        enter(r, o, cb);
+      }catch(e){ entering = false; }
+    };
+    matchRef.on('value', matchFn);
+  }
+
+  async function closeRoom(){
+    if(!rid) return;
+    const base = db.ref('stranger-rooms/' + rid), me = uid, wasLeft = leftSent;
+    detach(); disarm(base, me); rid = null; againCb = null;
+    try{
+      if(!wasLeft) await base.child('left/' + me).set(SV);
+      await quiet(base.child('typing/' + me).remove());
+      await base.child('gone/' + me).set(SV);
+      const g = await base.child('gone').once('value');
+      if(g.numChildren() >= 2) await base.remove();   /* both gone -> everything is deleted */
+    }catch(e){}
+  }
+
+  return {
+    handlers: h,
+
+    find(cb){
+      const token = ++finding;
+      (async () => {
+        try{
+          const u = await authReady; uid = u.uid;
+          stopWait();
+          await closeRoom();
+          await quiet(db.ref('stranger-match/' + uid).remove());
+          for(let tries = 0; tries < 6 && token === finding; tries++){
+            let claimed = null;
+            const res = await slot().transaction(cur => {
+              claimed = null;
+              if(cur && cur.uid !== uid && srvNow() - cur.t < 20000){ claimed = cur.uid; return null; }
+              return { uid, t: SV };
+            });
+            if(!res.committed) continue;
+            if(!claimed){
+              if(token !== finding){ dropSlot(); return; }
+              wait(token, cb); return;
+            }
+            /* ghost check: the waiter must still be online */
+            const alive = (await db.ref('stranger-online/' + claimed).once('value')).exists();
+            if(!alive) continue;
+            const r = await createRoom(claimed);
+            if(token !== finding){
+              await quiet(db.ref('stranger-rooms/' + r + '/left/' + uid).set(SV));
+              await quiet(db.ref('stranger-rooms/' + r + '/gone/' + uid).set(SV));
+              return;
+            }
+            enter(r, claimed, cb); return;
+          }
+        }catch(e){
+          console.error(e);
+          if(token === finding) setTimeout(() => { if(token === finding) Transport.find(cb); }, 2500);
+        }
+      })();
+    },
+
+    cancel(){ finding++; stopWait(); dropSlot(); },
+
+    send(text){
+      if(!rid) return null;
+      stopTyping();
+      const ref = R('msgs').push();
+      lastKey = ref.key;
+      quiet(ref.set({ u: uid, x: text, t: SV }));
+      return ref.key;
+    },
+
+    typing(){
+      if(!rid) return;
+      if(!typingOn){ typingOn = true; quiet(R('typing/' + uid).set(true)); }
+      clearTimeout(typingT);
+      typingT = setTimeout(stopTyping, 2500);
+    },
+
+    /* soft leave: tell the partner, keep the room ~1 min so "Talk again" can work */
+    leave(){
+      if(!rid || leftSent) return;
+      leftSent = true; stopTyping();
+      quiet(R('left/' + uid).set(SV));
+      disarm(R(), uid);
+    },
+
+    /* hard leave: delete our side; the room is removed once both sides are gone */
+    close(){ return closeRoom(); },
+
+    report(reason){
+      this.leave();
+      quiet(db.ref('stranger-reports').push({ r: reason, t: SV }));
+    },
+
+    talkAgain(cb){
+      if(!rid){ cb(false); return; }
+      againCb = cb;
+      quiet(R('gone').once('value').then(s => {
+        if(againCb !== cb) return;
+        if((s.val() || {})[other]){ failAgain(); return; }
+        return R('again/' + uid).set(SV);
+      }));
+    },
+    cancelAgain(){ againCb = null; if(rid) quiet(R('again/' + uid).remove()); }
+  };
+})();
+
+/* ---------- chat rendering ---------- */
+function add(text, cls, key){
+  const d = document.createElement('div');
+  const bubble = cls === 'me' || cls === 'them';
+  d.className = bubble ? 'm ' + cls : cls;
+  if(bubble){
+    const tx = document.createElement('span'); tx.textContent = text;
+    const ts = document.createElement('time'); ts.className = 'ts';
+    ts.dataset.ts = Date.now(); ts.textContent = clock(Date.now());
+    d.append(tx, ts);
+  } else {
+    d.textContent = text;
+    if(key) d.dataset.k = key;
+  }
+  const p = $('panel');
+  p ? msgs.insertBefore(d, p) : msgs.appendChild(d);
+  msgs.scrollTop = msgs.scrollHeight;
+  return d;
+}
+function showConfirm(on){ $('form').hidden = on; $('confirm').hidden = !on; }
+function clearChat(){
+  msgs.innerHTML = ''; input.value = ''; $('typing').textContent = '';
+  lastMine = null; seenEl = null; clearTimeout(againTimer); showConfirm(false);
+}
+function setInputEnabled(on){
+  input.disabled = !on; sendBtn.disabled = !on;
+  if(on) input.focus();
+}
+function removePanel(){ const p = $('panel'); if(p) p.remove(); clearTimeout(againTimer); }
+
+Transport.handlers.onMessage = txt => { $('typing').textContent = ''; add(txt, 'them'); };
+Transport.handlers.onTyping = on => { $('typing').textContent = on ? t('typing') : ''; };
+Transport.handlers.onSeen = () => {
+  if(!lastMine) return;
+  if(seenEl) seenEl.remove();
+  seenEl = document.createElement('div');
+  seenEl.className = 'seen'; seenEl.dataset.k = 'seen'; seenEl.textContent = t('seen');
+  lastMine.after(seenEl);
+  msgs.scrollTop = msgs.scrollHeight;
+};
+Transport.handlers.onLeft = () => { if(chatState === 'live') endChat('left'); };
+Transport.handlers.onReconnect = () => { if(chatState === 'live') endChat('me'); };
+
+/* ---------- flow ---------- */
+function startFlow(){ search(); }
+
+function search(){
+  clearChat(); chatState = 'live'; renderHead(); go('search');
+  Transport.find(() => {
+    go('chat'); randomAvatar(); setInputEnabled(true);
+    add(t('connected'), 'pill', 'connected');
+    add(t('connectedTxt'), 'sys', 'connectedTxt');
+    const h = new Date().getHours(), late = h >= 23 || h < 5;
+    add(t(late ? 'tipLate' : 'tip'), 'tip', late ? 'tipLate' : 'tip');
+  });
+}
+
+function endChat(kind){
+  if(kind !== 'left') Transport.leave();
+  removePanel(); showConfirm(false);
+  chatState = kind; renderHead(); setInputEnabled(false);
+  $('typing').textContent = '';
+  const p = document.createElement('div');
+  p.className = 'panel'; p.id = 'panel';
+  p.innerHTML =
+    '<div class="over ' + kind + '" data-i18n="over_' + kind + '"></div>' +
+    (kind !== 'reported'
+      ? '<button class="again" id="again" data-i18n="talkAgain"></button><p class="hint" data-i18n="talkHint"></p><hr>'
+      : '') +
+    '<p class="q" data-i18n="overQ"></p>' +
+    '<div class="row"><button class="soft" id="pHome" data-i18n="home"></button>' +
+    '<button class="main" id="pNew" data-i18n="newChat"></button></div>';
+  msgs.appendChild(p);
+  applyLang();
+  msgs.scrollTop = msgs.scrollHeight;
+  $('pHome').onclick = () => { Transport.close(); clearChat(); go('home'); };
+  $('pNew').onclick = () => { search(); };
+  const again = $('again');
+  if(again){
+    again.onclick = () => {
+      setAgain('waiting', true);
+      clearTimeout(againTimer);
+      againTimer = setTimeout(() => { Transport.cancelAgain(); setAgain('timeUp', true); }, 60000);
+      Transport.talkAgain(ok => {
+        if(!$('again')) return;
+        if(ok){
+          clearTimeout(againTimer); removePanel();
+          chatState = 'live'; renderHead(); setInputEnabled(true);
+          add(t('resumed'), 'sys', 'resumed');
+        } else { clearTimeout(againTimer); setAgain('noResp', true); }
+      });
+    };
+    againTimer = setTimeout(() => setAgain('timeUp', true), 60000);
+  }
+}
+function setAgain(key, disabled){
+  const a = $('again'); if(!a) return;
+  a.dataset.i18n = key; a.textContent = t(key); a.disabled = disabled;
+}
+
+/* ---------- events ---------- */
+$('start').onclick = startFlow;
+$('cancel').onclick = () => { Transport.cancel(); go('home'); };
+
+/* Next: live chat -> inline "Leave this chat?" in the same spot */
+$('next').onclick = () => {
+  if(chatState === 'live'){ showConfirm(true); $('stay').focus(); }
+  else { search(); }
+};
+$('stay').onclick = () => { showConfirm(false); input.focus(); };
+$('leave').onclick = () => endChat('me');
+document.addEventListener('keydown', e => { if(e.key === 'Escape' && !$('confirm').hidden) showConfirm(false); });
+
+input.addEventListener('input', () => { if(chatState === 'live') Transport.typing(); });
+
+$('form').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = input.value.trim();
+  if(!v || chatState !== 'live') return;
+  lastMine = add(v, 'me');
+  if(seenEl){ seenEl.remove(); seenEl = null; }
+  input.value = '';
+  Transport.send(v);
+});
+
+/* menu + report */
+const menu = $('menu'), modal = $('modal');
+$('kebab').onclick = e => { e.stopPropagation(); menu.classList.toggle('on'); };
+document.addEventListener('click', e => { if(!menu.contains(e.target)) menu.classList.remove('on'); });
+$('mReport').onclick = () => { menu.classList.remove('on'); modal.classList.add('on'); };
+$('mNext').onclick = () => { menu.classList.remove('on'); $('next').onclick(); };
+$('mclose').onclick = () => modal.classList.remove('on');
+modal.addEventListener('click', e => { if(e.target === modal) modal.classList.remove('on'); });
+document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+  modal.classList.remove('on');
+  Transport.report(b.dataset.r);
+  endChat('reported');
+});
+
+randomAvatar();
+applyLang();
+</script>
+</body>
+</html>
