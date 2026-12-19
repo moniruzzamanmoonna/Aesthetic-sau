@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stranger Moderation</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0710">
+<style>
+:root{
+  --bg:#0d0710; --glass:rgba(255,255,255,.055); --glass2:rgba(255,255,255,.09); --line:rgba(255,170,210,.16);
+  --txt:#fdf1f7; --mute:#b39aaa; --p:#ff4d8d; --p2:#ff9bd0; --ink:#1d0814; --danger:#ff6b81; --ok:#46e39a; --warn:#ffc65c;
+  --grad:linear-gradient(135deg,#ff4d8d,#ff8fc4); --panel:#1b0f1a; --badbg:rgba(255,107,129,.13); --bar:rgba(13,7,16,.88);
+  color-scheme:dark;
+}
+@media(prefers-color-scheme:light){:root{
+  --bg:#fff4f9; --glass:rgba(255,77,141,.07); --glass2:rgba(255,77,141,.13); --line:rgba(190,50,110,.24);
+  --txt:#2a1020; --mute:#7a5568; --p:#e6307a; --p2:#c01f5b; --danger:#e11d48; --ok:#12975f; --warn:#b7791f;
+  --panel:#fff; --badbg:rgba(225,29,72,.09); --bar:rgba(255,244,249,.9); color-scheme:light;
+}}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);min-height:100dvh;font-family:system-ui,-apple-system,"Segoe UI","Noto Sans Bengali","Hind Siliguri",sans-serif;font-size:15px;line-height:1.55}
+button,textarea{font:inherit;color:inherit}
+button{border:0;cursor:pointer;background:none}
+button:disabled{opacity:.45;cursor:default}
+[hidden],.hidden{display:none!important}
+small{font-size:12px}
+.mute{color:var(--mute)}
+.err{color:var(--danger)}
+
+/* login */
+#login{min-height:100dvh;display:grid;place-items:center;padding:24px}
+.lbox{width:min(380px,100%);text-align:center;display:grid;gap:14px;background:var(--glass);border:1px solid var(--line);border-radius:24px;padding:32px 22px}
+.lbox .logo{font-size:44px}
+.lbox h1{font-size:24px}
+
+/* app shell */
+#app{width:min(760px,100%);margin:0 auto;padding:0 12px 60px}
+header{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 4px;padding-top:max(12px,env(safe-area-inset-top));background:var(--bar);backdrop-filter:blur(12px)}
+header b{font-size:18px}
+header small{display:block;color:var(--mute)}
+.banner{background:var(--badbg);border:1px solid var(--danger);color:var(--danger);border-radius:14px;padding:10px 14px;margin:6px 0 10px;font-size:13.5px;white-space:pre-line}
+.tabs{display:flex;gap:6px;margin:8px 0 14px;background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:4px}
+.tabs button{flex:1;padding:9px 6px;border-radius:99px;color:var(--mute);font-size:14px;font-weight:600}
+.tabs button.on{background:var(--grad);color:var(--ink);font-weight:800}
+.tabs i{font-style:normal;opacity:.8;margin-left:4px}
+
+/* buttons */
+.btn{padding:11px 16px;border-radius:12px;font-weight:700;background:var(--glass2);border:1px solid var(--line)}
+.btn.primary{background:var(--grad);color:var(--ink);border:0}
+.btn.warn{background:rgba(255,198,92,.16);border-color:var(--warn);color:var(--warn)}
+.btn.danger{background:var(--badbg);border-color:var(--danger);color:var(--danger)}
+.btn.sm{padding:6px 12px;font-size:13px;border-radius:10px}
+.btn.full{width:100%}
+.link{color:var(--p2);font-size:13px;text-decoration:underline;padding:2px 4px}
+
+/* report cards */
+.card{background:var(--glass);border:1px solid var(--line);border-radius:18px;margin-bottom:10px;overflow:hidden}
+.card.done{opacity:.85}
+.ch{width:100%;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:13px 14px;text-align:left}
+.when{color:var(--mute);font-size:13px;margin-left:auto}
+.badge,.st{border-radius:99px;padding:3px 11px;font-size:12.5px;font-weight:700;border:1px solid var(--line);background:var(--glass2)}
+.badge.abuse{color:var(--danger);border-color:var(--danger)}
+.badge.sexual{color:#ff7bd5;border-color:#ff7bd5}
+.badge.spam{color:var(--warn);border-color:var(--warn)}
+.badge.other{color:var(--mute)}
+.st.new{background:var(--grad);color:var(--ink);border:0}
+.st.warn{color:var(--warn);border-color:var(--warn)}
+.st.ban{color:var(--danger);border-color:var(--danger)}
+.st.dismiss{color:var(--ok);border-color:var(--ok)}
+.body{padding:0 14px 16px;display:grid;gap:12px;border-top:1px solid var(--line);padding-top:12px}
+.done-note{border-radius:12px;padding:9px 12px;background:var(--glass2);font-size:14px}
+.done-note.ban{border-left:3px solid var(--danger)}
+.done-note.warn{border-left:3px solid var(--warn)}
+.done-note.dismiss{border-left:3px solid var(--ok)}
+.info{display:grid;gap:4px;font-size:13.5px;color:var(--mute)}
+.info b{color:var(--txt)}
+.info code{font-family:ui-monospace,Menlo,monospace;background:var(--glass2);padding:1px 6px;border-radius:6px;color:var(--txt)}
+.flt{display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer}
+.flt input{width:18px;height:18px;accent-color:var(--p)}
+
+/* transcript */
+.tr{max-height:55vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:12px 10px;background:var(--glass);border:1px solid var(--line);border-radius:16px}
+.bub{max-width:86%;padding:8px 12px 6px;border-radius:16px;white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.bub .who{display:block;font-size:11px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;opacity:.75}
+.bub .ts{display:block;text-align:right;font-size:10.5px;opacity:.6;margin-top:2px}
+.bub .q{font-size:12.5px;opacity:.75;border-left:2px solid currentColor;padding-left:8px;margin:3px 0;white-space:pre-wrap}
+.bub.bad{align-self:flex-start;background:var(--badbg);border:1px solid var(--danger);border-bottom-left-radius:4px}
+.bub.bad .who{color:var(--danger)}
+.bub.rep{align-self:flex-end;background:var(--glass2);border:1px solid var(--line);border-bottom-right-radius:4px}
+.bub.oth{align-self:center;background:var(--glass2);border:1px dashed var(--line)}
+.empty{text-align:center;color:var(--mute);padding:36px 12px}
+
+/* action panels */
+.sec{display:grid;gap:9px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:12px}
+.sec h4{font-size:14px}
+.sec textarea{width:100%;min-height:78px;resize:vertical;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;outline:none}
+.sec textarea:focus{border-color:var(--p)}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{padding:7px 13px;border-radius:99px;border:1px solid var(--line);background:var(--glass2);font-size:13.5px}
+.chip.on{background:var(--grad);color:var(--ink);border:0;font-weight:800}
+.row{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ban list */
+.ban-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.ban-row .grow{flex:1;min-width:150px;display:grid;gap:2px}
+
+#toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translate(-50%,30px);background:var(--panel);border:1px solid var(--line);border-radius:99px;padding:10px 18px;font-size:14px;opacity:0;pointer-events:none;transition:.25s;z-index:50;max-width:92vw;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast.bad{border-color:var(--danger);color:var(--danger)}
+</style>
+</head>
+<body>
+
+<section id="login" class="hidden">
+  <div class="lbox">
+    <div class="logo">🛡️</div>
+    <h1>Stranger Moderation</h1>
+    <p class="mute">শুধু admin-দের জন্য। Admin Google account দিয়ে sign in করো।</p>
+    <button class="btn primary full" id="gbtn">Google দিয়ে Sign in</button>
+    <p class="err" id="lerr"></p>
+  </div>
+</section>
+
+<div id="app" class="hidden">
+  <header>
+    <div><b>🛡️ Stranger Moderation</b><small id="who"></small></div>
+    <button class="btn sm" id="out">Sign out</button>
+  </header>
+  <div id="banner" class="banner hidden"></div>
+  <nav class="tabs" id="tabs"></nav>
+  <main id="list"></main>
+</div>
+<div id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+/* ------------------------------------------------------------------
+   Stranger Moderation (admin only)
+   - Reads stranger-reports, opens the reported room (stranger-rooms/<rid>) and shows the chat text.
+   - Warning  -> stranger-warnings/<uid>   (the user sees it as a popup, then it clears)
+   - Ban      -> stranger-bans/<uid>       ({until} for N days, {perm:true} for forever)
+   - Admin bookkeeping lives in stranger-mod/{handled,bans,users}
+   ------------------------------------------------------------------ */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyD5Ee8qZulCbxGPa3w7UdgEwYscfb8pxck",
+  authDomain: "aesthetic-sau.firebaseapp.com",
+  databaseURL: "https://aesthetic-sau-default-rtdb.firebaseio.com",
+  projectId: "aesthetic-sau",
+  appId: "1:584202645287:web:7893dd0af00cdb04d30302"
+};
+/* UI gate only. The real protection is the database rules (same two emails). */
+const ADMINS = ['aestheticsau3100@gmail.com', 'moniruzzamanmoonna@gmail.com'];
+
+firebase.initializeApp(FIREBASE_CONFIG);
+const auth = firebase.auth(), db = firebase.database();
+const SV = firebase.database.ServerValue.TIMESTAMP;
+let offset = 0;
+db.ref('.info/serverTimeOffset').on('value', s => { offset = s.val() || 0; });
+const srvNow = () => Date.now() + offset;
+
+const $ = id => document.getElementById(id);
+const REASON = { abuse: 'গালাগালি / হয়রানি', sexual: 'অশ্লীল / যৌন', spam: 'স্প্যাম', other: 'অন্য কিছু' };
+const PRESET = {
+  abuse: 'গালাগালি বা অসম্মানজনক ভাষা ব্যবহার করো না। আবার হলে তোমাকে ban করা হবে।',
+  sexual: 'অশ্লীল বা যৌন কথাবার্তা এখানে সম্পূর্ণ নিষেধ। আবার হলে তোমাকে ban করা হবে।',
+  spam: 'স্প্যাম বা বারবার একই মেসেজ পাঠিও না। আবার হলে তোমাকে ban করা হবে।'
+};
+const DAYS = [1, 3, 7, 30, 0];   /* 0 = forever */
+
+const S = { tab: 'pending', reports: {}, handled: {}, bans: {}, users: {}, rooms: {}, draft: {},
+            open: null, trTop: null, busy: false, pending: false, loaded: false, errs: new Set() };
+let me = null, offs = [];
+
+/* ---------- helpers ---------- */
+function h(tag, a, ...kids){
+  const e = document.createElement(tag);
+  if(a) for(const k in a){
+    const v = a[k];
+    if(v == null || v === false) continue;
+    if(k === 'class') e.className = v;
+    else if(k.slice(0, 2) === 'on') e.addEventListener(k.slice(2), v);
+    else if(k === 'value' || k === 'checked') e[k] = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for(const c of kids.flat(Infinity)){ if(c == null || c === false) continue; e.append(c instanceof Node ? c : String(c)); }
+  return e;
+}
+const bn = n => Number(n).toLocaleString('bn-BD');
+const tm = t => t ? new Date(t).toLocaleTimeString('bn-BD', { hour: '2-digit', minute: '2-digit' }) : '';
+const dt = t => t ? new Date(t).toLocaleString('bn-BD', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
+function ago(t){
+  if(!t) return '';
+  const m = Math.max(0, Math.round((srvNow() - t) / 60000));
+  if(m < 1) return 'এইমাত্র';
+  if(m < 60) return bn(m) + ' মিনিট আগে';
+  if(m < 1440) return bn(Math.round(m / 60)) + ' ঘণ্টা আগে';
+  return bn(Math.round(m / 1440)) + ' দিন আগে';
+}
+const short = u => u ? u.slice(0, 6) + '…' + u.slice(-3) : '?';
+const errMsg = e => (e && (e.code === 'PERMISSION_DENIED' || /permission/i.test(e.message || '')))
+  ? 'Permission denied — rules-patch.txt-এর বদলগুলো Firebase rules-এ publish করেছ?'
+  : 'Error: ' + ((e && (e.code || e.message)) || e);
+let toastT = null;
+function toast(msg, bad){
+  const t = $('toast'); t.textContent = msg; t.className = 'on' + (bad ? ' bad' : '');
+  clearTimeout(toastT); toastT = setTimeout(() => { t.className = ''; }, bad ? 5000 : 2200);
+}
+function banner(msg){
+  S.errs.add(msg);
+  const b = $('banner'); b.textContent = [...S.errs].join('\n'); b.classList.remove('hidden');
+}
+function copy(u){
+  try{ navigator.clipboard.writeText(u); toast('ID copy হয়েছে'); }catch(_){ toast(u); }
+}
+
+/* ---------- auth ---------- */
+$('gbtn').onclick = async () => {
+  $('lerr').textContent = '';
+  const p = new firebase.auth.GoogleAuthProvider();
+  p.setCustomParameters({ prompt: 'select_account' });
+  try{ await auth.signInWithPopup(p); }
+  catch(e){ $('lerr').textContent = (e && e.code) === 'auth/popup-closed-by-user' ? '' : 'Sign in হয়নি: ' + ((e && (e.code || e.message)) || e); }
+};
+$('out').onclick = () => auth.signOut();
+
+auth.onAuthStateChanged(u => {
+  detach();
+  me = null;
+  if(!u){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); return; }
+  const ok = !u.isAnonymous && u.emailVerified && ADMINS.includes((u.email || '').toLowerCase());
+  if(!ok){
+    $('app').classList.add('hidden'); $('login').classList.remove('hidden');
+    $('lerr').textContent = (u.email ? u.email : 'এই account') + ' admin না। অন্য account দিয়ে ঢোকো।';
+    return;
+  }
+  me = u;
+  $('who').textContent = u.email;
+  $('login').classList.add('hidden'); $('app').classList.remove('hidden');
+  attach();
+});
+
+function listen(ref, fn, label, first){
+  const cb = s => { fn(s.val() || {}); if(first) S.loaded = true; render(); };
+  const eb = e => banner(label + ' পড়া যাচ্ছে না: ' + errMsg(e));
+  ref.on('value', cb, eb);
+  offs.push(() => ref.off('value', cb));
+}
+function attach(){
+  listen(db.ref('stranger-reports').orderByKey().limitToLast(200), v => { S.reports = v; }, 'stranger-reports', true);
+  listen(db.ref('stranger-mod/handled'), v => { S.handled = v; }, 'stranger-mod');
+  listen(db.ref('stranger-mod/bans'), v => { S.bans = v; }, 'stranger-mod');
+  listen(db.ref('stranger-mod/users'), v => { S.users = v; }, 'stranger-mod');
+}
+function detach(){
+  offs.forEach(f => f()); offs = [];
+  Object.assign(S, { reports: {}, handled: {}, bans: {}, users: {}, rooms: {}, draft: {}, open: null, loaded: false });
+  S.errs.clear(); $('banner').classList.add('hidden');
+}
+
+/* ---------- room loading ---------- */
+function loadRoom(rid){
+  if(!rid || S.rooms[rid]) return;
+  S.rooms[rid] = { st: 'loading' };
+  db.ref('stranger-rooms/' + rid).once('value')
+    .then(s => { S.rooms[rid] = s.exists() ? { st: 'ok', data: s.val() } : { st: 'missing' }; render(); })
+    .catch(e => { S.rooms[rid] = { st: 'err', err: errMsg(e) }; render(); });
+}
+
+/* ---------- actions ---------- */
+async function run(okMsg, fn){
+  if(S.busy) return;
+  S.busy = true; render(true);
+  try{ await fn(); toast(okMsg); }
+  catch(e){ console.error(e); toast(errMsg(e), true); }
+  S.busy = false; render(true);
+}
+const ACT = {
+  warn(id, r, uid, text){
+    const w = (S.users[uid] && S.users[uid].w) || 0;
+    return db.ref().update({
+      ['stranger-warnings/' + uid]: { msg: text, t: SV },
+      ['stranger-mod/handled/' + id]: { a: 'warn', uid, rid: r.rid, msg: text, at: SV, by: me.email },
+      ['stranger-mod/users/' + uid + '/w']: w + 1
+    });
+  },
+  ban(id, r, uid, days){
+    const b = (S.users[uid] && S.users[uid].b) || 0;
+    const until = days ? srvNow() + days * 86400000 : 0;
+    const rec = days ? { until, t: SV, reason: r.r || 'other' } : { perm: true, t: SV, reason: r.r || 'other' };
+    return db.ref().update({
+      ['stranger-bans/' + uid]: rec,
+      ['stranger-mod/bans/' + uid]: Object.assign({ at: SV, rid: r.rid, by: me.email }, rec),
+      ['stranger-mod/handled/' + id]: { a: 'ban', uid, rid: r.rid, days, until, at: SV, by: me.email },
+      ['stranger-mod/users/' + uid + '/b']: b + 1
+    });
+  },
+  dismiss(id, r){
+    return db.ref('stranger-mod/handled/' + id).set({ a: 'dismiss', rid: r.rid || '', at: SV, by: me.email });
+  },
+  async del(id, r){
+    const up = { ['stranger-reports/' + id]: null, ['stranger-mod/handled/' + id]: null };
+    if(r.rid) up['stranger-rooms/' + r.rid] = null;
+    await db.ref().update(up);
+    delete S.rooms[r.rid]; delete S.draft[id];
+    if(S.open === id) S.open = null;
+  },
+  unban(uid){
+    return db.ref().update({ ['stranger-bans/' + uid]: null, ['stranger-mod/bans/' + uid]: null });
+  }
+};
+
+/* ---------- rendering ---------- */
+function handledText(x){
+  if(x.a === 'warn') return '⚠ Warning পাঠানো হয়েছে: “' + (x.msg || '') + '”';
+  if(x.a === 'ban') return x.until ? '⛔ ' + bn(x.days) + ' দিনের ban (শেষ: ' + dt(x.until) + ')' : '⛔ চিরতরে ban';
+  return '✔ Dismiss (কোনো action নেই)';
+}
+const stLabel = x => x.a === 'warn' ? '⚠ Warning' : x.a === 'ban' ? '⛔ Ban' : '✔ Dismiss';
+const draftOf = (id, r) => S.draft[id] || (S.draft[id] = { warn: PRESET[r.r] || '', days: 3, only: false });
+
+function transcript(room, reporter, reported, d){
+  const m = room.data.members || {};
+  const roleOf = u => u === reported ? 'bad' : u === reporter ? 'rep' : 'oth';
+  const nameOf = u => u === reported ? 'Reported' : u === reporter ? 'Reporter' : (u === m.a ? 'A' : 'B');
+  const all = Object.entries(room.data.msgs || {}).map(([k, v]) => Object.assign({ k }, v))
+    .sort((x, y) => (x.t || 0) - (y.t || 0) || (x.k < y.k ? -1 : 1));
+  const shown = all.filter(x => !d.only || x.u === reported);
+  const cReported = all.filter(x => x.u === reported).length, cReporter = all.filter(x => x.u === reporter).length;
+  const tr = h('div', { class: 'tr', onscroll: e => { S.trTop = e.target.scrollTop; } });
+  if(!shown.length) tr.append(h('div', { class: 'empty' }, all.length ? 'Reported কোনো মেসেজ পাঠায়নি।' : 'এই chat-এ কোনো মেসেজ নেই।'));
+  shown.forEach(x => {
+    const q = x.r && x.r.x ? h('div', { class: 'q' }, nameOf(x.r.u) + ': ' + x.r.x) : null;
+    tr.append(h('div', { class: 'bub ' + roleOf(x.u) },
+      h('small', { class: 'who' }, nameOf(x.u)), q, h('div', null, x.x || ''), h('small', { class: 'ts' }, tm(x.t))));
+  });
+  return { tr, total: all.length, cReported, cReporter };
+}
+
+function actionPanel(id, r, reported, d, canAct){
+  const dis = S.busy;
+  const wrap = h('div', { style: 'display:grid;gap:12px' });
+  if(canAct){
+    const wtxt = h('textarea', { maxlength: 200, placeholder: 'Warning-এর লেখা (user এটাই দেখবে)…', value: d.warn, oninput: e => { d.warn = e.target.value; } });
+    wrap.append(h('div', { class: 'sec' },
+      h('h4', null, '⚠ Warning পাঠাও'),
+      h('div', { class: 'chips' }, ['abuse', 'sexual', 'spam'].map(k =>
+        h('button', { class: 'chip', onclick: () => { d.warn = PRESET[k]; render(true); } }, REASON[k]))),
+      wtxt,
+      h('button', { class: 'btn warn full', disabled: dis, onclick: () => {
+        const t = (d.warn || '').trim(); if(!t) return toast('আগে warning লেখো', true);
+        run('Warning পাঠানো হয়েছে', () => ACT.warn(id, r, reported, t));
+      } }, 'Warning পাঠাও')));
+    wrap.append(h('div', { class: 'sec' },
+      h('h4', null, '⛔ Ban দাও'),
+      h('div', { class: 'chips' }, DAYS.map(n =>
+        h('button', { class: 'chip' + (d.days === n ? ' on' : ''), onclick: () => { d.days = n; render(true); } }, n ? bn(n) + ' দিন' : 'চিরতরে'))),
+      h('button', { class: 'btn danger full', disabled: dis, onclick: () => {
+        const label = d.days ? bn(d.days) + ' দিন' : 'চিরতরে';
+        if(!confirm('এই user-কে ' + label + ' ban করবে?')) return;
+        run('Ban দেওয়া হয়েছে', () => ACT.ban(id, r, reported, d.days));
+      } }, 'Ban দাও (' + (d.days ? bn(d.days) + ' দিন' : 'চিরতরে') + ')')));
+  }
+  wrap.append(h('div', { class: 'row' },
+    h('button', { class: 'btn', disabled: dis, onclick: () => run('Dismiss করা হয়েছে', () => ACT.dismiss(id, r)) }, '✔ কোনো action নেই (Dismiss)'),
+    h('button', { class: 'btn danger', disabled: dis, onclick: () => {
+      if(!confirm('এই report আর chat-টা চিরতরে মুছে যাবে। ঠিক আছে?')) return;
+      run('মুছে ফেলা হয়েছে', () => ACT.del(id, r));
+    } }, '🗑 Chat ও report মুছো')));
+  return wrap;
+}
+
+function detail(id, r){
+  const hd = S.handled[id], d = draftOf(id, r);
+  const box = h('div', { class: 'body' });
+  if(hd) box.append(h('div', { class: 'done-note ' + hd.a }, handledText(hd),
+    h('small', { class: 'mute' }, ' · ' + dt(hd.at) + (hd.by ? ' · ' + hd.by.split('@')[0] : ''))));
+  let rm = S.rooms[r.rid]; if(!rm){ loadRoom(r.rid); rm = S.rooms[r.rid] || { st: 'missing' }; }
+  let reported = null, canAct = false;
+  const reporter = r.by;
+
+  if(rm.st === 'loading') box.append(h('p', { class: 'mute' }, 'Chat লোড হচ্ছে…'));
+  else if(rm.st === 'err') box.append(h('p', { class: 'err' }, 'Chat পড়া যায়নি: ' + rm.err));
+  else if(rm.st === 'missing') box.append(h('p', { class: 'mute' }, 'এই chat আর নেই (মুছে গেছে), তাই মেসেজ দেখানো বা user ধরা যাচ্ছে না।'));
+  else{
+    const m = rm.data.members || {};
+    if(m.a !== reporter && m.b !== reporter){
+      box.append(h('p', { class: 'err' }, '⚠ Reporter এই room-এর member না। Report সন্দেহজনক, কাউকে action দিও না।'));
+    }else{
+      reported = m.a === reporter ? m.b : m.a; canAct = !!reported;
+    }
+    const t = transcript(rm, reporter, reported, d);
+    const u = reported && S.users[reported] || {};
+    const both = rm.data.reported && Object.keys(rm.data.reported).length > 1;
+    box.append(h('div', { class: 'info' },
+      h('div', null, 'Reporter: ', h('code', null, short(reporter)), ' ', h('button', { class: 'link', onclick: () => copy(reporter) }, 'copy')),
+      reported ? h('div', null, 'Reported: ', h('code', null, short(reported)), ' ', h('button', { class: 'link', onclick: () => copy(reported) }, 'copy')) : null,
+      reported ? h('div', null, 'আগের record: ⚠ ', h('b', null, bn(u.w || 0)), ' warning · ⛔ ', h('b', null, bn(u.b || 0)), ' ban') : null,
+      h('div', null, 'মোট মেসেজ ', h('b', null, bn(t.total)), ' (Reported ', h('b', null, bn(t.cReported)), ', Reporter ', h('b', null, bn(t.cReporter)), ')'),
+      both ? h('div', null, 'দুজনেই একে অপরকে report করেছে।') : null));
+    box.append(h('label', { class: 'flt' },
+      h('input', { type: 'checkbox', checked: d.only, onchange: e => { d.only = e.target.checked; S.trTop = null; render(true); } }),
+      'শুধু Reported-এর মেসেজ দেখাও'));
+    box.append(t.tr);
+  }
+  box.append(actionPanel(id, r, reported, d, canAct));
+  return box;
+}
+
+function reportCard(id, r){
+  const hd = S.handled[id], open = S.open === id;
+  return h('div', { class: 'card' + (hd ? ' done' : '') },
+    h('button', { class: 'ch', onclick: () => { S.open = open ? null : id; S.trTop = null; render(true); } },
+      h('span', { class: 'badge ' + (REASON[r.r] ? r.r : 'other') }, REASON[r.r] || r.r || '?'),
+      hd ? h('span', { class: 'st ' + hd.a }, stLabel(hd)) : h('span', { class: 'st new' }, 'নতুন'),
+      h('span', { class: 'when' }, ago(r.t))),
+    open ? detail(id, r) : null);
+}
+
+function banList(){
+  const rows = Object.entries(S.bans).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  if(!rows.length) return [h('div', { class: 'empty' }, 'কোনো ban নেই।')];
+  return rows.map(([uid, b]) => {
+    const expired = b.until && b.until < srvNow();
+    return h('div', { class: 'ban-row' },
+      h('div', { class: 'grow' },
+        h('div', null, h('code', null, short(uid)), ' ', h('button', { class: 'link', onclick: () => copy(uid) }, 'copy')),
+        h('small', { class: 'mute' }, (b.until ? 'শেষ: ' + dt(b.until) : 'চিরতরে') + ' · ' + (REASON[b.reason] || '') + ' · ' + dt(b.at))),
+      h('span', { class: 'st ' + (expired ? 'dismiss' : 'ban') }, expired ? 'মেয়াদ শেষ' : 'চালু'),
+      h('button', { class: 'btn sm', disabled: S.busy, onclick: () => {
+        if(!expired && !confirm('Ban তুলে নেবে?')) return;
+        run(expired ? 'মুছে ফেলা হয়েছে' : 'Unban হয়েছে', () => ACT.unban(uid));
+      } }, expired ? 'মুছো' : 'Unban'));
+  });
+}
+
+function render(force){
+  const a = document.activeElement;
+  if(!force && a && $('list').contains(a) && /^(TEXTAREA|INPUT)$/.test(a.tagName)){ S.pending = true; return; }
+  S.pending = false;
+  if(!me) return;
+  const ids = Object.keys(S.reports).sort().reverse();
+  const pend = ids.filter(i => !S.handled[i]), done = ids.filter(i => S.handled[i]);
+  const activeBans = Object.values(S.bans).filter(b => !b.until || b.until >= srvNow()).length;
+  const tabs = [['pending', 'নতুন', pend.length], ['done', 'সম্পন্ন', done.length], ['bans', 'Ban list', activeBans]];
+  $('tabs').replaceChildren(...tabs.map(([k, l, n]) =>
+    h('button', { class: S.tab === k ? 'on' : '', onclick: () => { S.tab = k; render(true); } }, l, h('i', null, bn(n)))));
+
+  const list = $('list'); let nodes;
+  if(!S.loaded && !S.errs.size) nodes = [h('div', { class: 'empty' }, 'লোড হচ্ছে…')];
+  else if(S.tab === 'bans') nodes = banList();
+  else{
+    const src = S.tab === 'pending' ? pend : done.sort((x, y) => ((S.handled[y].at || 0) - (S.handled[x].at || 0)));
+    nodes = src.length ? src.map(i => reportCard(i, S.reports[i] || {}))
+      : [h('div', { class: 'empty' }, S.tab === 'pending' ? 'কোনো নতুন report নেই 🎉' : 'এখনো কিছু সম্পন্ন হয়নি।')];
+  }
+  list.replaceChildren(...nodes);
+  const tr = list.querySelector('.tr');
+  if(tr) tr.scrollTop = S.trTop == null ? tr.scrollHeight : S.trTop;
+}
+document.addEventListener('focusout', () => { if(S.pending) setTimeout(() => render(), 80); });
+setInterval(() => { if(me) render(); }, 60000);   /* refresh "x min ago" + ban expiry */
+</script>
+</body>
+</html>
