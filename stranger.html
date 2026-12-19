@@ -304,6 +304,7 @@ h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text
    - Backend: Firebase Realtime Database + Anonymous Auth (see Transport below).
    - Fill FIREBASE_CONFIG. Rules: database.rules.json (stranger-* nodes).
    - Nothing is saved on the device: no localStorage, cookies. Rooms are deleted when both leave.
+   - Only two anonymous counters are kept: stranger-stats/matches and stranger-stats/messages (numbers only, no content).
    ------------------------------------------------------------------ */
 const I18N = {
   bn: {
@@ -487,6 +488,9 @@ const quiet = p => Promise.resolve(p).catch(() => {});
 const dbg = m => { const el = $('sErr'); if(el) el.textContent = m || ''; };
 const dbgErr = e => { console.error(e); dbg('⚠ ' + ((e && (e.code || e.message)) || e) + (e && e.code && e.message ? ' — ' + e.message : '')); };
 
+/* anonymous counters: only numbers are stored (stranger-stats/matches, stranger-stats/messages), never message content */
+const bump = k => quiet(db.ref('stranger-stats/' + k).transaction(n => (n || 0) + 1));
+
 /* reuse an existing sign-in on this origin, otherwise sign in anonymously */
 document.addEventListener('visibilitychange', () => { if(!document.hidden) db.goOnline(); });
 
@@ -659,6 +663,7 @@ const Transport = (() => {
       const m = await tryMatch(token);
       if(m && token === finding && !entering){
         entering = true;
+        bump('matches');      /* only the side that starts the match counts it, so one match = +1 */
         stopWait();
         quiet(mRef().remove()); quiet(qRef().onDisconnect().cancel()); quiet(qRef().remove());
         enter(m.r, m.other, cb);
@@ -750,6 +755,7 @@ const Transport = (() => {
       const ref = R('msgs').push();
       lastKey = ref.key;
       quiet(ref.set({ u: uid, x: text, t: SV }));
+      bump('messages');       /* counts every message sent (number only, content is never stored in stats) */
       return ref.key;
     },
 
