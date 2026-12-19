@@ -523,10 +523,9 @@ $('bOk').onclick = () => $('bmodal').classList.remove('on');
 
 /*
   Matchmaking (no Cloud Functions):
-  - stranger-wait/slot holds ONE waiting user {uid,t}. A newcomer runs a transaction on it:
-    slot taken & fresh -> claim it (set null), create a room, write the room id to stranger-match/<waiter>.
-    slot empty/stale   -> put myself in it and wait on stranger-match/<me>.
-  - Room: stranger-rooms/<rid>/{members,msgs,left,gone,again,seen,typing}
+  - stranger-queue/<uid> lists everyone waiting (removed automatically on disconnect). A newcomer picks someone older
+    and claims them by writing stranger-match/<them> (first writer wins, enforced by the rules).
+  - Room: stranger-rooms/<rid>/{members,msgs,left,off,gone,again,seen,typing}
 */
 const Transport = (() => {
   const h = {};
@@ -536,16 +535,24 @@ const Transport = (() => {
   let typingOn = false, typingT = null, awayT = null;
   const GRACE = 120000;   /* how long a disconnected stranger may stay away before the chat ends */
 
-  const slot = () => db.ref('stranger-wait/slot');
+  const qRef = () => db.ref('stranger-queue/' + uid);
+  const mRef = () => db.ref('stranger-match/' + uid);
   const R = p => db.ref('stranger-rooms/' + rid + (p ? '/' + p : ''));
   const listen = (ref, ev, fn) => { ref.on(ev, fn); unsub.push(() => ref.off(ev, fn)); };
   const detach = () => { unsub.forEach(f => f()); unsub = []; clearTimeout(typingT); clearTimeout(awayT); typingOn = false; };
+  let connRef = null, connFn = null, connFirst = true, scanning = false;
   const stopWait = () => {
     clearInterval(hb); hb = null;
     if(matchRef && matchFn) matchRef.off('value', matchFn);
     matchRef = null; matchFn = null;
+    if(connRef && connFn) connRef.off('value', connFn);
+    connRef = null; connFn = null;
   };
-  const dropSlot = () => uid ? quiet(slot().once('value').then(s => { const v = s.val(); if(v && v.uid === uid) return slot().remove(); })) : null;
+  const leaveQueue = () => { if(!uid) return; quiet(qRef().onDisconnect().cancel()); quiet(qRef().remove()); quiet(mRef().remove()); };
+  async function enqueue(){
+    await qRef().set({ t: SV });
+    quiet(qRef().onDisconnect().remove());      /* a closed/asleep tab leaves the queue by itself */
+  }
 
   function arm(){
     R('off/' + uid).onDisconnect().set(SV);      /* a dropped connection only marks us "away" */
@@ -617,31 +624,77 @@ const Transport = (() => {
     cb();
   }
 
-  async function createRoom(partner){
-    const r = db.ref('stranger-rooms').push().key;
-    await db.ref('stranger-rooms/' + r).set({ c: SV, members: { a: uid, b: partner } });
-    await db.ref('stranger-match/' + partner).set(r);
-    return r;
+  /* Queue matchmaking: everyone waiting sits in stranger-queue/<uid> {t}. A newcomer only starts a chat with someone OLDER than
+     itself, so two people never pick each other at once. "busy" in stranger-match/<me> stops others claiming me meanwhile;
+     the first write to stranger-match/<other> wins (rules: only if empty). */
+  async function tryMatch(token){
+    const tried = {};
+    for(let i = 0; i < 6 && token === finding; i++){
+      const q = (await db.ref('stranger-queue').once('value')).val() || {};
+      const me = q[uid]; if(!me || !me.t) return null;
+      const older = Object.keys(q).filter(k => k !== uid && !tried[k] && q[k] && q[k].t && (q[k].t < me.t || (q[k].t === me.t && k < uid)))
+        .sort((x, y) => q[x].t - q[y].t);
+      if(!older.length) return null;
+      const other = older[0]; tried[other] = 1;
+      try{ await mRef().set('busy'); }catch(e){ return null; }       /* somebody already claimed me */
+      const r = db.ref('stranger-rooms').push().key;
+      try{
+        await db.ref('stranger-rooms/' + r).set({ c: SV, members: { a: uid, b: other } });
+        await db.ref('stranger-match/' + other).set(r);
+      }catch(e){
+        quiet(db.ref('stranger-rooms/' + r).remove());
+        quiet(mRef().remove());
+        continue;
+      }
+      return { r, other };
+    }
+    return null;
+  }
+
+  async function scan(token, cb){
+    if(scanning || entering || token !== finding) return;
+    scanning = true;
+    try{
+      dbg('in queue as ' + uid.slice(0, 6) + ', looking…');
+      const m = await tryMatch(token);
+      if(m && token === finding && !entering){
+        entering = true;
+        stopWait();
+        quiet(mRef().remove()); quiet(qRef().onDisconnect().cancel()); quiet(qRef().remove());
+        enter(m.r, m.other, cb);
+      }else if(m){
+        await quiet(db.ref('stranger-rooms/' + m.r + '/left/' + uid).set(SV));
+        await quiet(db.ref('stranger-rooms/' + m.r + '/gone/' + uid).set(SV));
+        leaveQueue();
+      }else if(token === finding && !entering){
+        dbg('in queue as ' + uid.slice(0, 6) + ', waiting for someone…');
+      }
+    }catch(e){ dbgErr(e); }
+    finally{ scanning = false; }
   }
 
   function wait(token, cb){
-    hb = setInterval(() => quiet(slot().child('t').set(SV)), 7000);
-    matchRef = db.ref('stranger-match/' + uid);
+    hb = setInterval(() => scan(token, cb), 5000);
+    matchRef = mRef();
     entering = false;
     matchFn = async s => {
       const r = s.val();
-      if(!r || token !== finding || entering) return;
+      if(!r || r === 'busy' || token !== finding || entering) return;
       entering = true;
       try{
         const m = (await db.ref('stranger-rooms/' + r + '/members').once('value')).val() || {};
         if(m.a !== uid && m.b !== uid){ entering = false; return; }
         const o = m.a === uid ? m.b : m.a;
         const mr = matchRef; stopWait();
-        quiet(mr.remove());
+        quiet(mr.remove()); quiet(qRef().onDisconnect().cancel()); quiet(qRef().remove());
         enter(r, o, cb);
       }catch(e){ entering = false; dbgErr(e); }
     };
     matchRef.on('value', matchFn, e => dbgErr(e));
+    /* after a network drop the queue entry was removed by onDisconnect: put it back */
+    connRef = db.ref('.info/connected'); connFirst = true;
+    connFn = s => { if(!s.val()) return; if(connFirst){ connFirst = false; return; } quiet(enqueue()); };
+    connRef.on('value', connFn);
   }
 
   async function closeRoom(){
@@ -677,33 +730,11 @@ const Transport = (() => {
           dbg('signed in as ' + uid.slice(0, 6) + ', finding…');
           stopWait();
           await closeRoom();
-          await quiet(db.ref('stranger-match/' + uid).remove());
-          for(let tries = 0; tries < 6 && token === finding; tries++){
-            let claimed = null;
-            const res = await slot().transaction(cur => {
-              claimed = null;
-              if(cur && cur.uid !== uid && srvNow() - cur.t < 20000){ claimed = cur.uid; return null; }
-              return { uid, t: SV };
-            });
-            if(!res.committed) continue;
-            if(!claimed){
-              if(token !== finding){ dropSlot(); return; }
-              dbg('in queue as ' + uid.slice(0, 6) + ', waiting for someone…');
-              wait(token, cb); return;
-            }
-            /* ghost check: the waiter must still be online */
-            dbg('found someone, connecting…');
-            let alive = true;
-            try{ alive = (await db.ref('stranger-online/' + claimed).once('value')).exists(); }catch(e){ console.warn('presence check skipped', e); }
-            if(!alive) continue;
-            const r = await createRoom(claimed);
-            if(token !== finding){
-              await quiet(db.ref('stranger-rooms/' + r + '/left/' + uid).set(SV));
-              await quiet(db.ref('stranger-rooms/' + r + '/gone/' + uid).set(SV));
-              return;
-            }
-            enter(r, claimed, cb); return;
-          }
+          await quiet(mRef().remove());
+          await enqueue();
+          if(token !== finding){ leaveQueue(); return; }
+          wait(token, cb);
+          scan(token, cb);
         }catch(e){
           dbgErr(e);
           if(token === finding) setTimeout(() => { if(token === finding) Transport.find(cb); }, 2500);
@@ -711,7 +742,7 @@ const Transport = (() => {
       })();
     },
 
-    cancel(){ finding++; stopWait(); dropSlot(); dbg(''); },
+    cancel(){ finding++; stopWait(); leaveQueue(); dbg(''); },
 
     send(text){
       if(!rid) return null;
