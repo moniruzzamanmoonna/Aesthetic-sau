@@ -81,6 +81,20 @@ h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text
 .chips span::before{content:"\2726";color:var(--p);margin-right:7px}
 .fine{margin-top:22px;color:var(--fine);font-size:12.5px;line-height:1.7;max-width:420px}
 
+/* RULES */
+#s-rules{align-items:center;overflow-y:auto;padding:6px 18px 30px}
+.rw{width:min(520px,100%);margin:auto;display:grid;gap:12px}
+.rw h2{font-size:clamp(28px,8vw,40px);font-weight:800;letter-spacing:-.5px}
+.rw h2 span{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.rw .sub{margin:0 0 4px;font-size:15.5px}
+.rule{display:flex;gap:12px;align-items:flex-start;background:var(--glass);border:1px solid var(--line);border-left:3px solid var(--p);border-radius:16px;padding:13px 14px;font-size:15.5px;line-height:1.55;backdrop-filter:blur(10px)}
+.rule i{font-style:normal;font-size:20px;line-height:1.3;flex:none}
+.agree{display:flex;gap:12px;align-items:flex-start;padding:6px 4px;font-size:15px;line-height:1.55;cursor:pointer}
+.agree input{width:22px;height:22px;flex:none;margin-top:2px;accent-color:var(--p)}
+#go{background:var(--grad);color:var(--ink);font-weight:800;font-size:17px;padding:16px;border-radius:99px;box-shadow:0 8px 30px rgba(255,77,141,.35)}
+#go:disabled{opacity:.4;box-shadow:none;cursor:default}
+#back{color:var(--mute);font-size:14px;padding:8px}
+
 /* SEARCH */
 .mid{align-items:center;justify-content:center;text-align:center;gap:18px;padding:24px}
 .finder{position:relative;width:130px;height:80px}
@@ -198,6 +212,26 @@ h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text
   </section>
 
 
+  <!-- RULES -->
+  <section class="screen" id="s-rules">
+    <div class="rw">
+      <p class="tag" style="margin-bottom:0">SAU Strangers</p>
+      <h2><span data-i18n="rulesTitle"></span></h2>
+      <p class="sub" data-i18n="rulesSub"></p>
+      <div class="rule"><i>&#128286;</i><span data-i18n="ru1"></span></div>
+      <div class="rule"><i>&#128683;</i><span data-i18n="ru2"></span></div>
+      <div class="rule"><i>&#128584;</i><span data-i18n="ru3"></span></div>
+      <div class="rule"><i>&#128245;</i><span data-i18n="ru4"></span></div>
+      <div class="rule"><i>&#128226;</i><span data-i18n="ru5"></span></div>
+      <div class="rule"><i>&#128373;</i><span data-i18n="ru6"></span></div>
+      <div class="rule"><i>&#9888;&#65039;</i><span data-i18n="ru7"></span></div>
+      <div class="rule"><i>&#128737;&#65039;</i><span data-i18n="ru8"></span></div>
+      <label class="agree"><input type="checkbox" id="agree"><span data-i18n="rulesAgree"></span></label>
+      <button id="go" disabled data-i18n="rulesGo"></button>
+      <button id="back" data-i18n="rulesBack"></button>
+    </div>
+  </section>
+
   <!-- SEARCH -->
   <section class="screen mid" id="s-search">
     <div class="finder"><i></i><i></i></div>
@@ -297,6 +331,17 @@ const I18N = {
     rTitle:"রিপোর্ট করবে?", rLead:"কারণটা বেছে নাও। রিপোর্ট করলে সাথে সাথে চ্যাট বন্ধ হয়ে যাবে।",
     r1:"গালিগালাজ / হয়রানি", r2:"অশ্লীল কনটেন্ট", r3:"স্প্যাম / বিজ্ঞাপন", r4:"অন্য কারণ",
     hello:"হাই! 👋",
+    rulesTitle:"নিয়মাবলি", rulesSub:"মজা করো, তবে ভদ্র থাকো। শুরুর আগে নিয়মগুলো পড়ে নাও।",
+    ru1:"তোমার বয়স অবশ্যই ১৮ বা তার বেশি হতে হবে।",
+    ru2:"হয়রানি, হুমকি, বুলিং বা ঘৃণামূলক কথা নয়।",
+    ru3:"অশ্লীল বা যৌন কনটেন্ট পাঠানো যাবে না।",
+    ru4:"ফোন নম্বর, বাসার ঠিকানা বা ব্যক্তিগত তথ্য দিও না।",
+    ru5:"স্প্যাম, বিজ্ঞাপন বা লিংক পাঠানো নিষেধ।",
+    ru6:"অন্যের পরিচয় বা কথা ফাঁস করা যাবে না।",
+    ru7:"একা কোনো অচেনা মানুষের সাথে দেখা করতে রাজি হয়ো না।",
+    ru8:"নিয়ম ভাঙলে রিপোর্ট হতে পারে। রিপোর্ট করা চ্যাট মডারেটররা দেখবেন, আর সতর্কতা বা ব্যান হতে পারে।",
+    rulesAgree:"আমি ১৮ বা তার বেশি বয়সী এবং নিয়মগুলো মেনে চলব।", rulesGo:"সম্মত, চ্যাট শুরু করো", rulesBack:"ফিরে যাও",
+    away:"অচেনা মানুষ একটু দূরে আছে, ফিরলে চ্যাট চলবে...",
     toLight:"লাইট মোড", toDark:"ডার্ক মোড",
     warnT:"মডারেটরের সতর্কতা", warnOk:"বুঝেছি", banT:"তুমি ব্যান হয়েছ", banTxt:"নিয়ম ভাঙার কারণে তোমার জন্য চ্যাট বন্ধ করা হয়েছে।", banOk:"ঠিক আছে",
     replies:["হাই! তুমি কোন বিভাগের?","হ্যালো 😄 কেমন আছো?","আমি সেকেন্ড ইয়ারে, তুমি?",
@@ -328,6 +373,17 @@ const I18N = {
     rTitle:"Report this chat?", rLead:"Pick a reason. The chat will close immediately.",
     r1:"Abuse / harassment", r2:"Sexual content", r3:"Spam / advertising", r4:"Something else",
     hello:"Hi! 👋",
+    rulesTitle:"Rules", rulesSub:"Have fun, but be kind. Read the rules before you start.",
+    ru1:"You must be 18 or older.",
+    ru2:"No harassment, threats, bullying or hate.",
+    ru3:"No sexual or explicit content.",
+    ru4:"Never share your phone number, home address or personal details.",
+    ru5:"No spam, ads or links.",
+    ru6:"Do not expose anyone's identity or private words.",
+    ru7:"Never agree to meet a stranger alone.",
+    ru8:"Breaking the rules can get you reported. Reported chats are reviewed by moderators and can lead to a warning or a ban.",
+    rulesAgree:"I am 18 or older and I will follow the rules.", rulesGo:"Agree and start chatting", rulesBack:"Go back",
+    away:"Stranger stepped away. The chat continues when they are back...",
     toLight:"Light mode", toDark:"Dark mode",
     warnT:"Warning from moderators", warnOk:"Got it", banT:"You are banned", banTxt:"Chat has been turned off for you because of rule violations.", banOk:"OK",
     replies:["Hey! Which department are you from?","Hello 😄 how are you?","I'm in 2nd year, you?",
@@ -407,7 +463,7 @@ document.querySelectorAll('[data-theme-toggle]').forEach(b => b.onclick = () => 
 });
 
 function go(name){
-  ['home','search','chat'].forEach(s => $('s-' + s).classList.toggle('on', s === name));
+  ['home','rules','search','chat'].forEach(s => $('s-' + s).classList.toggle('on', s === name));
   document.body.classList.toggle('chatting', name === 'chat');
 }
 
@@ -419,8 +475,9 @@ const FIREBASE_CONFIG = {
   projectId: "aesthetic-sau",
   appId: "1:584202645287:web:7893dd0af00cdb04d30302"
 };
-firebase.initializeApp(FIREBASE_CONFIG);
-const auth = firebase.auth(), db = firebase.database();
+/* separate named app = separate anonymous identity, never the Google login used on the rest of the site */
+const fbApp = firebase.initializeApp(FIREBASE_CONFIG, 'stranger');
+const auth = fbApp.auth(), db = fbApp.database();
 const SV = firebase.database.ServerValue.TIMESTAMP;
 let srvOffset = 0;
 db.ref('.info/serverTimeOffset').on('value', s => { srvOffset = s.val() || 0; });
@@ -431,6 +488,8 @@ const dbg = m => { const el = $('sErr'); if(el) el.textContent = m || ''; };
 const dbgErr = e => { console.error(e); dbg('⚠ ' + ((e && (e.code || e.message)) || e) + (e && e.code && e.message ? ' — ' + e.message : '')); };
 
 /* reuse an existing sign-in on this origin, otherwise sign in anonymously */
+document.addEventListener('visibilitychange', () => { if(!document.hidden) db.goOnline(); });
+
 const authReady = new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); })
   .then(u => u || auth.signInAnonymously().then(c => c.user));
 
@@ -474,12 +533,13 @@ const Transport = (() => {
   let uid = null, rid = null, other = null, finding = 0;
   let unsub = [], hb = null, matchRef = null, matchFn = null, entering = false;
   let epoch = 0, seenLeft = 0, leftSent = false, againCb = null, lastKey = null, seenKey = null;
-  let typingOn = false, typingT = null, conn = 0 /* 0 never, 1 up, 2 dropped */;
+  let typingOn = false, typingT = null, awayT = null;
+  const GRACE = 120000;   /* how long a disconnected stranger may stay away before the chat ends */
 
   const slot = () => db.ref('stranger-wait/slot');
   const R = p => db.ref('stranger-rooms/' + rid + (p ? '/' + p : ''));
   const listen = (ref, ev, fn) => { ref.on(ev, fn); unsub.push(() => ref.off(ev, fn)); };
-  const detach = () => { unsub.forEach(f => f()); unsub = []; clearTimeout(typingT); typingOn = false; };
+  const detach = () => { unsub.forEach(f => f()); unsub = []; clearTimeout(typingT); clearTimeout(awayT); typingOn = false; };
   const stopWait = () => {
     clearInterval(hb); hb = null;
     if(matchRef && matchFn) matchRef.off('value', matchFn);
@@ -488,11 +548,12 @@ const Transport = (() => {
   const dropSlot = () => uid ? quiet(slot().once('value').then(s => { const v = s.val(); if(v && v.uid === uid) return slot().remove(); })) : null;
 
   function arm(){
-    R('left/' + uid).onDisconnect().set(SV);
+    R('off/' + uid).onDisconnect().set(SV);      /* a dropped connection only marks us "away" */
     R('typing/' + uid).onDisconnect().remove();
   }
   function disarm(base, me){
-    quiet(base.child('left/' + me).onDisconnect().cancel());
+    quiet(base.child('off/' + me).onDisconnect().cancel());
+    quiet(base.child('off/' + me).remove());
     quiet(base.child('typing/' + me).onDisconnect().cancel());
   }
   function stopTyping(){
@@ -521,7 +582,7 @@ const Transport = (() => {
 
   function enter(r, o, cb){
     rid = r; other = o; epoch = 0; seenLeft = 0; leftSent = false;
-    lastKey = null; seenKey = null; againCb = null; conn = 0;
+    lastKey = null; seenKey = null; againCb = null;
     arm();
     listen(R('msgs'), 'child_added', s => {
       const m = s.val(); if(!m || m.u === uid) return;
@@ -536,10 +597,22 @@ const Transport = (() => {
     listen(R('seen/' + other), 'value', s => { seenKey = s.val(); checkSeen(); });
     listen(R('again'), 'value', s => checkAgain(s.val() || {}));
     listen(R('gone'), 'value', s => { if(againCb && (s.val() || {})[other]) failAgain(); });
-    /* our onDisconnect fired on a network drop -> the room treats us as left */
+    /* (re)connected, also when the browser was in the background: clear "away" and re-arm */
     listen(db.ref('.info/connected'), 'value', s => {
-      if(s.val()){ if(conn === 2){ conn = 1; h.onReconnect && h.onReconnect(); } else conn = 1; }
-      else if(conn) conn = 2;
+      if(s.val() && rid && !leftSent){ quiet(R('off/' + uid).remove()); arm(); }
+    });
+    /* partner dropped: wait GRACE before ending the chat; if they come back, nothing happens */
+    listen(R('off/' + other), 'value', s => {
+      clearTimeout(awayT);
+      const t0 = s.val();
+      if(!t0){ h.onAway && h.onAway(false); return; }
+      h.onAway && h.onAway(true);
+      awayT = setTimeout(() => {
+        if(!rid) return;
+        h.onAway && h.onAway(false);
+        softLeave();
+        h.onLeft && h.onLeft();
+      }, Math.max(0, GRACE - (srvNow() - t0)));
     });
     cb();
   }
@@ -584,6 +657,13 @@ const Transport = (() => {
     }catch(e){}
   }
 
+  function softLeave(){
+    if(!rid || leftSent) return;
+    leftSent = true; stopTyping();
+    quiet(R('left/' + uid).set(SV));
+    disarm(R(), uid);
+  }
+
   return {
     handlers: h,
 
@@ -594,7 +674,7 @@ const Transport = (() => {
           if(FIREBASE_CONFIG.apiKey === 'REPLACE_ME') throw new Error('FIREBASE_CONFIG is not filled in');
           dbg('signing in…');
           const u = await authReady; uid = u.uid;
-          dbg('signed in, finding…');
+          dbg('signed in as ' + uid.slice(0, 6) + ', finding…');
           stopWait();
           await closeRoom();
           await quiet(db.ref('stranger-match/' + uid).remove());
@@ -608,7 +688,7 @@ const Transport = (() => {
             if(!res.committed) continue;
             if(!claimed){
               if(token !== finding){ dropSlot(); return; }
-              dbg('in queue, waiting for someone…');
+              dbg('in queue as ' + uid.slice(0, 6) + ', waiting for someone…');
               wait(token, cb); return;
             }
             /* ghost check: the waiter must still be online */
@@ -650,12 +730,7 @@ const Transport = (() => {
     },
 
     /* soft leave: tell the partner, keep the room ~1 min so "Talk again" can work */
-    leave(){
-      if(!rid || leftSent) return;
-      leftSent = true; stopTyping();
-      quiet(R('left/' + uid).set(SV));
-      disarm(R(), uid);
-    },
+    leave(){ softLeave(); },
 
     /* hard leave: delete our side; the room is removed once both sides are gone */
     close(){ return closeRoom(); },
@@ -722,10 +797,18 @@ Transport.handlers.onSeen = () => {
   msgs.scrollTop = msgs.scrollHeight;
 };
 Transport.handlers.onLeft = () => { if(chatState === 'live') endChat('left'); };
-Transport.handlers.onReconnect = () => { if(chatState === 'live') endChat('me'); };
+Transport.handlers.onAway = on => { if(chatState === 'live') $('typing').textContent = on ? t('away') : ''; };
 
 /* ---------- flow ---------- */
-function startFlow(){ search(); }
+let accepted = false;
+try{ accepted = sessionStorage.getItem('sau-rules') === '1'; }catch(e){}
+function startFlow(){
+  if(accepted){ search(); return; }
+  $('agree').checked = false; $('go').disabled = true; go('rules');
+}
+$('agree').onchange = () => { $('go').disabled = !$('agree').checked; };
+$('go').onclick = () => { if(!$('agree').checked) return; accepted = true; try{ sessionStorage.setItem('sau-rules', '1'); }catch(e){} search(); };
+$('back').onclick = () => go('home');
 
 function search(){
   if(banned){ go('home'); $('bmodal').classList.add('on'); return; }
