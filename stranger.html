@@ -512,9 +512,9 @@ const LINK_RE = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|co|bd|xyz|app|l
 const isBad = s => BAD_RE.test(norm(s)) || BAD_BN.some(w => s.includes(w));
 const warnInput = k => { $('typing').textContent = t(k); setTimeout(() => { if($('typing').textContent === t(k)) $('typing').textContent = ''; }, 3000); };
 
-/* online count: fake, kept between 10 and 30 */
-let online = 10 + Math.floor(Math.random() * 21);   /* fake count, always 10-30 */
-setInterval(() => { online = Math.min(30, Math.max(10, online + Math.floor(Math.random() * 5) - 2)); renderOnline(); }, 4000);
+/* online count: real presence (stranger-online) shown boosted: x3 plus a small random bonus, at least 5 */
+let realOnline = 0, onlineJit = 0;
+const shownOnline = () => realOnline < 3 ? 5 : realOnline * 3 + onlineJit;
 let statM = 0, statT = 0;
 const shown = { stM: 0, stT: 0 }, statRaf = {};
 function renderStats(){ if($('stM')) $('stM').textContent = nf(Math.round(shown.stM)); if($('stT')) $('stT').textContent = nf(Math.round(shown.stT)); }
@@ -530,7 +530,7 @@ function animStat(id, target){
   };
   statRaf[id] = requestAnimationFrame(step);
 }
-function renderOnline(){ document.querySelectorAll('.onl').forEach(e => e.textContent = nf(online)); }
+function renderOnline(){ document.querySelectorAll('.onl').forEach(e => e.textContent = nf(shownOnline())); }
 
 /* random agriculture avatar for each new stranger */
 const AG_ICONS = [
@@ -626,6 +626,15 @@ const authReady = new Promise(res => { const off = auth.onAuthStateChanged(u => 
 authReady.then(u => {
   const me = db.ref('stranger-online/' + u.uid);
   db.ref('.info/connected').on('value', s => { if(s.val()){ me.onDisconnect().remove(); me.set(SV).catch(e => console.error('presence', e)); } });
+}).catch(console.error);
+
+/* count everyone currently online (each tab/user has one node, removed on disconnect) */
+authReady.then(() => {
+  db.ref('stranger-online').on('value', sn => {
+    const n = sn.numChildren();
+    if(n !== realOnline){ realOnline = n; onlineJit = Math.floor(Math.random() * 3); }
+    renderOnline();
+  }, e => console.error('online', e));
 }).catch(console.error);
 
 /* moderation: warnings and bans are written by admins in the console (stranger-warnings/<uid>, stranger-bans/<uid>) */
