@@ -79,6 +79,10 @@ h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text
 .chips{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:28px}
 .chips span{background:var(--glass);border:1px solid var(--line);border-radius:99px;padding:8px 15px;font-size:14px;backdrop-filter:blur(10px)}
 .chips span::before{content:"\2726";color:var(--p);margin-right:7px}
+.stats{display:flex;justify-content:center;gap:12px;margin-top:20px;width:min(420px,100%)}
+.stats div{flex:1;background:var(--glass);border:1px solid var(--line);border-radius:18px;padding:12px 8px;backdrop-filter:blur(10px);display:grid;gap:2px}
+.stats b{font-size:24px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;font-variant-numeric:tabular-nums}
+.stats span{font-size:12.5px;color:var(--mute)}
 .fine{margin-top:22px;color:var(--fine);font-size:12.5px;line-height:1.7;max-width:420px}
 
 /* RULES */
@@ -252,6 +256,7 @@ h1 span{background:var(--grad);-webkit-background-clip:text;background-clip:text
     <p class="sub" data-i18n="homeSub"></p>
     <button class="cta" id="start" data-i18n="start"></button>
     <div class="chips"><span data-i18n="c1"></span><span data-i18n="c2"></span><span data-i18n="c3"></span></div>
+    <div class="stats"><div><b id="stM">0</b><span data-i18n="statM"></span></div><div><b id="stT">0</b><span data-i18n="statT"></span></div></div>
     <p class="fine" data-i18n="note"></p>
   </section>
 
@@ -401,6 +406,10 @@ const I18N = {
     away:"অচেনা মানুষ একটু দূরে আছে, ফিরলে চ্যাট চলবে...",
     toLight:"লাইট মোড", toDark:"ডার্ক মোড",
     warnT:"মডারেটরের সতর্কতা", warnOk:"বুঝেছি", banT:"তুমি ব্যান হয়েছ", banTxt:"নিয়ম ভাঙার কারণে তোমার জন্য চ্যাট বন্ধ করা হয়েছে।", banOk:"ঠিক আছে",
+    statM:"চ্যাট শুরু হয়েছে", statT:"মেসেজ পাঠানো হয়েছে",
+    friendsOn:"১৫টি মেসেজ হয়ে গেছে! এখন তোমরা বন্ধু হতে পারো, আর লিংক শেয়ার করতে পারবে।",
+    noLink:"১৫টি মেসেজের আগে লিংক পাঠানো যাবে না।",
+    noBad:"এই ধরনের শব্দ পাঠানো যাবে না।",
     replies:["হাই! তুমি কোন বিভাগের?","হ্যালো 😄 কেমন আছো?","আমি সেকেন্ড ইয়ারে, তুমি?",
       "আজ ক্যাম্পাসে অনেক গরম ছিল, তাই না?","হুম, ঠিকই বলেছ।","ক্যাম্পাসে তোমার প্রিয় জায়গা কোনটা?",
       "হাহা সত্যি 😂","পরে চা খেতে যাবে নাকি?","মজার তো! আরও বলো।","পরীক্ষার প্রস্তুতি কেমন চলছে?"]
@@ -446,6 +455,10 @@ const I18N = {
     away:"Stranger stepped away. The chat continues when they are back...",
     toLight:"Light mode", toDark:"Dark mode",
     warnT:"Warning from moderators", warnOk:"Got it", banT:"You are banned", banTxt:"Chat has been turned off for you because of rule violations.", banOk:"OK",
+    statM:"chats started", statT:"messages sent",
+    friendsOn:"15 messages done! Now you can become friends and share links.",
+    noLink:"Links are allowed only after 15 messages.",
+    noBad:"These kinds of words are not allowed.",
     replies:["Hey! Which department are you from?","Hello 😄 how are you?","I'm in 2nd year, you?",
       "It was so hot on campus today, wasn't it?","Yeah, true.","What's your favourite spot on campus?",
       "Haha so true 😂","Want to grab tea later?","Interesting! Tell me more.","How's your exam prep going?"]
@@ -467,9 +480,27 @@ let replyTo = null, actMid = null, hintShown = false;
 const REACTIONS = ['❤️', '😂', '😮', '😢', '👍', '🔥'];
 const MSGS = {};                 // message key -> { el, u, x, rx }
 
+/* friends unlock + word filter */
+const FRIEND_AT = 15;
+let msgTotal = 0, linksOn = false;
+const LEET = {'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i'};
+const col = s => s.replace(/(.)\1+/g, '$1');
+const norm = s => col(s.toLowerCase()
+  .replace(/[013457@$!]/g, c => LEET[c])
+  .replace(/([a-z])[.\-_*]+(?=[a-z])/g, '$1'));
+const STRONG = ['fuck','fuk','fck','suck','xnxx','xvideos','pornhub','porn','chod','chud','bokachoda','boka choda','khanki','pussy','bitch','slut','whore','nude','horny','asshole'];
+const EXACT  = ['sex','cum','dick','cock','nunu','boobs','magi','magir'];
+const BAD_BN = ['চুদ','চোদা','চোদন','খানকি','মাগি','মাগী','নুনু','পর্ন','বোকাচোদা'];
+const BAD_RE = new RegExp('(^|[^a-z])(' + STRONG.map(w => col(w).replace(/ /g, '\\s?')).join('|') + ')|(^|[^a-z])(' + EXACT.map(col).join('|') + ')(?![a-z])');
+const LINK_RE = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|co|bd|xyz|app|link|ly|gl|gg|tv|fm|info|site|online)\b|\bt\.me|\bwa\.me)/i;
+const isBad = s => BAD_RE.test(norm(s)) || BAD_BN.some(w => s.includes(w));
+const warnInput = k => { $('typing').textContent = t(k); setTimeout(() => { if($('typing').textContent === t(k)) $('typing').textContent = ''; }, 3000); };
+
 /* online count: fake, kept between 10 and 30 */
 let online = 10 + Math.floor(Math.random() * 21);   /* fake count, always 10-30 */
 setInterval(() => { online = Math.min(30, Math.max(10, online + Math.floor(Math.random() * 5) - 2)); renderOnline(); }, 4000);
+let statM = 0, statT = 0;
+function renderStats(){ if($('stM')) $('stM').textContent = nf(statM); if($('stT')) $('stT').textContent = nf(statT); }
 function renderOnline(){ document.querySelectorAll('.onl').forEach(e => e.textContent = nf(online)); }
 
 /* random agriculture avatar for each new stranger */
@@ -503,7 +534,7 @@ function applyLang(){
   msgs.querySelectorAll('[data-k]').forEach(e => e.textContent = t(e.dataset.k));
   msgs.querySelectorAll('.ts').forEach(e => e.textContent = clock(+e.dataset.ts));
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
-  renderHead(); renderOnline();
+  renderHead(); renderOnline(); renderStats();
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; applyLang(); });
 
@@ -549,6 +580,9 @@ const quiet = p => Promise.resolve(p).catch(() => {});
 /* tiny status line on the search screen (debug help): stage + any Firebase error */
 const dbg = m => { const el = $('sErr'); if(el) el.textContent = m || ''; };
 const dbgErr = e => { console.error(e); dbg('⚠ ' + ((e && (e.code || e.message)) || e) + (e && e.code && e.message ? ' — ' + e.message : '')); };
+
+/* live totals on the home page (stranger-stats is publicly readable, numbers only) */
+db.ref('stranger-stats').on('value', sn => { const v = sn.val() || {}; statM = +v.matches || 0; statT = +v.messages || 0; renderStats(); }, e => console.error('stats', e));
 
 /* anonymous counters: only numbers are stored (stranger-stats/matches, stranger-stats/messages), never message content */
 const bump = k => quiet(db.ref('stranger-stats/' + k).transaction(n => (n || 0) + 1));
@@ -903,6 +937,7 @@ function add(text, cls, key, o){
   const p = $('panel');
   p ? msgs.insertBefore(d, p) : msgs.appendChild(d);
   msgs.scrollTop = msgs.scrollHeight;
+  if(bubble && o && o.mid && ++msgTotal === FRIEND_AT){ linksOn = true; add(t('friendsOn'), 'tip', 'friendsOn'); }
   return d;
 }
 function showConfirm(on){ $('form').hidden = on; $('confirm').hidden = !on; renderReplyBar(); }
@@ -910,6 +945,7 @@ function clearChat(){
   msgs.innerHTML = ''; input.value = ''; $('typing').textContent = '';
   lastMine = null; seenEl = null; lastMinute = null; clearTimeout(againTimer);
   replyTo = null; closeActions(); for(const k in MSGS) delete MSGS[k];
+  msgTotal = 0; linksOn = false;
   showConfirm(false);
 }
 function setInputEnabled(on){
@@ -920,6 +956,7 @@ function removePanel(){ const p = $('panel'); if(p) p.remove(); clearTimeout(aga
 
 Transport.handlers.onMessage = (key, m) => {
   $('typing').textContent = '';
+  if(isBad(m.x) || (!linksOn && LINK_RE.test(m.x))) m = Object.assign({}, m, { x: '•••' });
   add(m.x, 'them', null, { mid: key, reply: m.r, u: m.u });
   if(m.rx) renderRx(key, m.rx);
 };
@@ -1023,6 +1060,8 @@ $('form').addEventListener('submit', e => {
   e.preventDefault();
   const v = input.value.trim();
   if(!v || chatState !== 'live') return;
+  if(isBad(v)){ warnInput('noBad'); return; }
+  if(!linksOn && LINK_RE.test(v)){ warnInput('noLink'); return; }
   const rp = replyTo;
   const key = Transport.send(v, rp);
   if(!key) return;
