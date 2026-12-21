@@ -121,6 +121,15 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
 .lead{color:var(--mute);line-height:1.7}
 .ghost{border:1px solid var(--line);border-radius:99px;padding:9px 20px;color:var(--mute);font-size:14px;background:var(--glass)}
 
+/* matchmaking orbit */
+#s-search{position:relative;overflow:hidden}
+#s-search > *{position:relative;z-index:1}
+#s-search > .orbit{position:absolute;inset:0;z-index:0;pointer-events:none}
+.orb{position:absolute;left:50%;top:50%;display:flex;align-items:center;gap:6px;white-space:nowrap;font-size:11.5px;font-weight:600;color:var(--p2);
+  background:var(--glass2);border:1px solid var(--line);border-radius:99px;padding:6px 11px;will-change:transform,opacity;opacity:0}
+.orb.hall{color:var(--mute)}
+.orb.ppl{width:36px;height:36px;padding:0;justify-content:center;font-size:19px;border-radius:50%}
+
 /* CHAT */
 #s-chat{padding-top:max(8px,env(safe-area-inset-top))}
 .cw{width:min(660px,100%);margin:0 auto;flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
@@ -297,6 +306,7 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
 
   <!-- SEARCH -->
   <section class="screen mid" id="s-search">
+    <div class="orbit" id="orbit" aria-hidden="true"></div>
     <div class="finder"><i></i><i></i></div>
     <p class="lead" data-i18n="searching"></p>
     <p class="lead" id="sErr" style="font-size:12px;opacity:.75;max-width:320px;word-break:break-word"></p>
@@ -490,6 +500,7 @@ const nf = n => new Intl.NumberFormat(loc()).format(n);
 const clock = ts => new Date(ts).toLocaleTimeString(loc(), {hour:'2-digit', minute:'2-digit'});
 
 const msgs = $('msgs'), input = $('input'), sendBtn = $('sendBtn');
+const orbitCtl = { start(){}, stop(){}, relabel(){} };   /* filled in by the Orbit block below */
 let chatState = 'live';          // live | left | me | reported
 let lastMine = null, seenEl = null, againTimer = null, lastMinute = null;
 let replyTo = null, actMid = null, hintShown = false;
@@ -563,7 +574,7 @@ function applyLang(){
   msgs.querySelectorAll('[data-k]').forEach(e => e.textContent = t(e.dataset.k));
   msgs.querySelectorAll('.ts').forEach(e => e.textContent = clock(+e.dataset.ts));
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
-  renderHead(); renderOnline(); renderStats();
+  renderHead(); renderOnline(); renderStats(); orbitCtl.relabel();
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; applyLang(); });
 
@@ -588,6 +599,7 @@ document.querySelectorAll('[data-theme-toggle]').forEach(b => b.onclick = () => 
 function go(name){
   ['home','rules','search','chat'].forEach(s => $('s-' + s).classList.toggle('on', s === name));
   document.body.classList.toggle('chatting', name === 'chat');
+  name === 'search' ? orbitCtl.start() : orbitCtl.stop();
 }
 
 /* ---------- Firebase backend (Realtime Database + Anonymous Auth) ---------- */
@@ -1277,6 +1289,77 @@ msgs.addEventListener('click', e => {
   const q = e.target.closest('.quote');
   if(q) jumpTo(q.dataset.to);
 });
+
+/* ---------- matchmaking background: faculties, halls, boys and girls orbiting ---------- */
+(function(){
+  const box = $('orbit'); if(!box) return;
+  /* edit these lists freely: [emoji, English, Bangla] */
+  const FAC = [
+    ['\u{1F404}','Veterinary & Biomedical','ভেটেরিনারি ও বায়োমেডিকেল'],
+    ['\u{1F33E}','Agriculture','কৃষি'],
+    ['\u{1F41F}','Fisheries','ফিশারিজ'],
+    ['\u{1F4C8}','Agri. Economics','কৃষি অর্থনীতি'],
+    ['\u2699\uFE0F','Agri. Engineering','কৃষি প্রকৌশল'],
+    ['\u{1F9EC}','Biotech & Genetics','বায়োটেক ও জেনেটিক্স']
+  ];
+  const HALLS = [
+    ['\u{1F3E0}','M Saifur Rahman Hall','এম সাইফুর রহমান হল'],
+    ['\u{1F3E0}','Shahid Zia Hall','শহীদ জিয়া হল'],
+    ['\u{1F3E0}','Durre Samad Rahman Hall','দুররে সামাদ রহমান হল'],
+    ['\u{1F3E0}','Hazrat Shahjalal (R.) Hall','হযরত শাহজালাল (রহ.) হল'],
+    ['\u{1F3E0}','Gen. M A G Osmani Hall','জেনারেল এম এ জি ওসমানী হল'],
+    ['\u{1F3E0}','Suhasini Das Hall','সুহাসিনী দাস হল']
+  ];
+  const AV = []; for(let i = 0; i < 10; i++) AV.push([i % 2 ? '\u{1F467}' : '\u{1F466}']);
+  /* rx / ry are fractions of the screen, sp is radians per second (sign = direction) */
+  const RINGS = [
+    { cls:'fac',  data:FAC,   rx:.28, ry:.34,  sp: .16, op:.75 },
+    { cls:'hall', data:HALLS, rx:.20, ry:.215, sp:-.22, op:.6  },
+    { cls:'ppl',  data:AV,    rx:.40, ry:.43,  sp: .10, op:.55 }
+  ];
+  let items = [], raf = 0, W = 0, H = 0, t0 = 0;
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function build(){
+    box.innerHTML = ''; items = [];
+    RINGS.forEach((r, ri) => r.data.forEach((d, i) => {
+      const el = document.createElement('div');
+      el.className = 'orb ' + r.cls;
+      let txt = null;
+      if(r.cls === 'ppl'){ el.textContent = d[0]; }
+      else {
+        const ic = document.createElement('span'); ic.textContent = d[0];
+        txt = document.createElement('span'); el.append(ic, txt);
+      }
+      box.appendChild(el);
+      items.push({ el, txt, d, r, a0: (i / r.data.length) * Math.PI * 2 + ri * 0.7 });
+    }));
+    relabel();
+  }
+  function relabel(){
+    items.forEach(it => { if(it.txt) it.txt.textContent = lang === 'bn' ? it.d[2] : it.d[1]; });
+  }
+  function place(now){
+    const t = (now - t0) / 1000;
+    items.forEach(it => {
+      const a = it.a0 + t * it.r.sp, c = Math.cos(a), s = Math.sin(a);
+      const rx = Math.min(it.r.rx * W, 380), ry = Math.min(it.r.ry * H, 340);
+      const depth = (s + 1) / 2;                           /* 0 back .. 1 front */
+      it.el.style.transform = 'translate(-50%,-50%) translate(' + (c * rx).toFixed(1) + 'px,' + (s * ry).toFixed(1) + 'px) scale(' + (0.78 + 0.22 * depth).toFixed(3) + ')';
+      it.el.style.opacity = (it.r.op * (0.35 + 0.65 * depth)).toFixed(2);
+    });
+  }
+  function frame(now){ place(now); raf = requestAnimationFrame(frame); }
+  function measure(){ W = box.clientWidth; H = box.clientHeight; }
+  function start(){
+    if(!items.length) build();
+    cancelAnimationFrame(raf); measure(); t0 = performance.now();
+    if(reduce) place(t0); else raf = requestAnimationFrame(frame);
+  }
+  function stop(){ cancelAnimationFrame(raf); raf = 0; }
+  addEventListener('resize', () => { if($('s-search').classList.contains('on')){ measure(); if(reduce) place(performance.now()); } });
+  Object.assign(orbitCtl, { start, stop, relabel });
+})();
 
 randomAvatar();
 applyLang();
