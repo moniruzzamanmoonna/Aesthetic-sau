@@ -92,6 +92,9 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
 :root[data-theme="light"] .rings #rg2 stop:last-child{stop-color:#22a35a}
 :root[data-theme="light"] #s-home .chips span{background:rgba(22,130,72,.12);border-color:rgba(22,130,72,.35)}
 :root[data-theme="light"] #s-home .sub{color:#3d6450}
+.uni{margin-top:8px;font-size:12.5px;letter-spacing:.4px;color:var(--mute)}
+.credit{margin-top:14px;font-size:11px;letter-spacing:.3px;color:var(--fine);opacity:.85}
+.credit a{color:var(--p2);font-weight:700;text-decoration:none;border-bottom:1px solid var(--line)}
 .fine{margin-top:22px;color:var(--fine);font-size:12.5px;line-height:1.7;max-width:420px}
 
 /* RULES */
@@ -262,11 +265,13 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
     </svg>
     <p class="tag">SAU Strangers</p>
     <h1 data-i18n-html="homeTitle"></h1>
+    <p class="uni" data-i18n="uni"></p>
     <p class="sub" data-i18n="homeSub"></p>
     <button class="cta" id="start" data-i18n="start"></button>
     <div class="chips"><span data-i18n="c1"></span><span data-i18n="c2"></span><span data-i18n="c3"></span></div>
     <div class="stats"><div><b id="stM">0</b><span data-i18n="statM"></span></div><div><b id="stT">0</b><span data-i18n="statT"></span></div></div>
     <p class="fine" data-i18n="note"></p>
+    <p class="credit">Powered by <a href="https://aesthetic-sau.web.app/">Aesthetic SAU</a>, Sylhet</p>
   </section>
 
 
@@ -415,6 +420,7 @@ const I18N = {
     away:"অচেনা মানুষ একটু দূরে আছে, ফিরলে চ্যাট চলবে...",
     toLight:"লাইট মোড", toDark:"ডার্ক মোড",
     warnT:"মডারেটরের সতর্কতা", warnOk:"বুঝেছি", banT:"তুমি ব্যান হয়েছ", banTxt:"নিয়ম ভাঙার কারণে তোমার জন্য চ্যাট বন্ধ করা হয়েছে।", banOk:"ঠিক আছে",
+    uni:"সিলেট কৃষি বিশ্ববিদ্যালয়",
     statM:"চ্যাট শুরু হয়েছে", statT:"মেসেজ পাঠানো হয়েছে",
     friendsOn:"১৫টি মেসেজ হয়ে গেছে! এখন তোমরা বন্ধু হতে পারো, আর লিংক শেয়ার করতে পারবে।",
     noLink:"১৫টি মেসেজের আগে লিংক পাঠানো যাবে না।",
@@ -464,6 +470,7 @@ const I18N = {
     away:"Stranger stepped away. The chat continues when they are back...",
     toLight:"Light mode", toDark:"Dark mode",
     warnT:"Warning from moderators", warnOk:"Got it", banT:"You are banned", banTxt:"Chat has been turned off for you because of rule violations.", banOk:"OK",
+    uni:"Sylhet Agricultural University",
     statM:"chats started", statT:"messages sent",
     friendsOn:"15 messages done! Now you can become friends and share links.",
     noLink:"Links are allowed only after 15 messages.",
