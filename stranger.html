@@ -523,7 +523,7 @@ const LINK_RE = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|co|bd|xyz|app|l
 const isBad = s => BAD_RE.test(norm(s)) || BAD_BN.some(w => s.includes(w));
 const warnInput = k => { $('typing').textContent = t(k); setTimeout(() => { if($('typing').textContent === t(k)) $('typing').textContent = ''; }, 3000); };
 
-/* online count: real presence (stranger-online) shown boosted: x3 plus a small random bonus, at least 5 */
+/* online count: real presence (stranger-online) shown boosted: x3, plus or minus 1, at least 5 */
 let realOnline = 0, onlineJit = 0;
 const shownOnline = () => realOnline < 3 ? 5 : realOnline * 3 + onlineJit;
 let statM = 0, statT = 0;
@@ -644,7 +644,7 @@ authReady.then(u => {
 authReady.then(() => {
   db.ref('stranger-online').on('value', sn => {
     const n = sn.numChildren();
-    if(n !== realOnline){ realOnline = n; onlineJit = Math.floor(Math.random() * 3); }
+    if(n !== realOnline){ realOnline = n; onlineJit = Math.floor(Math.random() * 3) - 1; }
     renderOnline();
   }, e => console.error('online', e));
 }).catch(console.error);
