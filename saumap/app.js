@@ -141,11 +141,14 @@ function start(D) {
     const j = k > 0.5 ? (i + 1) % L.length : i; if (drone.i !== j || drone.fresh) { drone.i = j; drone.fresh = false; $('wn').textContent = L[j].name; $('ws').textContent = 'ড্রোন ভিউ ' + bn(j + 1) + '/' + bn(L.length); }
   };
   const ext = { lock: false, path: null, race: null, frame: null }; // set by live.js while a race is on
+  // the side buttons fade to half after 10 s, and come back when touched
+  let dimT; const wake = () => { $('side').classList.remove('dim'); clearTimeout(dimT); dimT = setTimeout(() => $('side').classList.add('dim'), 10000); };
+  for (const e of ['pointerdown', 'pointerleave', 'focusin']) $('side').addEventListener(e, wake);
   const setMode = m => {
     if (ext.race && (m === 'walk' || m === 'drone')) return hint('রেস চলছে। আগে রেস শেষ করো বা ছেড়ে দাও।', 4000);
     const air = m === 'top' || m === 'drone'; if (!air) prev = m; mode = m; P.v = 0;
     kn.t = kn.r = kn.z = 0; if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = 'থামাও'; } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; }
-    $('intro').hidden = true; $('hud').hidden = false; for (const [i, k] of [['mw', 'walk'], ['mr', 'ride'], ['mt', 'top'], ['md', 'drone']]) $(i).setAttribute('aria-pressed', k === m);
+    $('intro').hidden = true; $('hud').hidden = false; wake(); for (const [i, k] of [['mw', 'walk'], ['mr', 'ride'], ['mt', 'top'], ['md', 'drone']]) $(i).setAttribute('aria-pressed', k === m);
     $('joy').classList.toggle('on', !air); $('mini').hidden = m === 'top'; if (m === 'top') where();
     if (m === 'ride') { // put the rickshaw on the road
       const n = W.nearNode(P.x, P.y), o = adj[n][0][0]; if (Math.hypot(N[n][0] - P.x, N[n][1] - P.y) > 4) { P.x = N[n][0]; P.y = N[n][1]; P.a = Math.atan2(N[o][1] - P.y, N[o][0] - P.x); } }

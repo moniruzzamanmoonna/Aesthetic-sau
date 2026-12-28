@@ -140,7 +140,7 @@ async function startLive(A) {
   const rmsg = s => { $('rm').textContent = s; };
   const others = () => peers.filter(p => !p.me);
   const cancel = quiet => { clearTimeout(offT); if (mineO || joined) B.setMe({ o: null, j: null, g: null }); mineO = joined = null; $('wait').hidden = true; if (quiet) A.hint(quiet, 5000); };
-  const waiting = () => { const n = others().length; $('wt').textContent = n ? 'এখন লাইভে থাকা আরও ' + bn(n) + ' জনের কাছে রেসের আহ্বান গেছে। কেউ রাজি হলেই শুরু হবে।' : 'এখন আর কেউ লাইভে নেই। কেউ ঢুকলেই তোমার আহ্বান দেখবে।'; };
+  const waiting = () => { const n = others().length; $('wt').textContent = n ? 'লাইভের ' + bn(n) + ' জনকে রেসে ডাকা হয়েছে। কেউ রাজি হলেই শুরু।' : 'এখন আর কেউ লাইভে নেই। কেউ ঢুকলেই ডাক দেখবে।'; };
   const offer = i => {
     if (!B) return; course = i; open(null); cancel();
     mineO = { id: Math.random().toString(36).slice(2, 10), c: i }; B.setMe({ o: mineO, j: null, g: null }); waiting(); $('wait').hidden = false; offT = setTimeout(() => cancel('কেউ সাড়া দেয়নি। একটু পরে আবার ডেকো।'), 180000);
@@ -157,7 +157,7 @@ async function startLive(A) {
     if (joined) { const h = peers.find(p => p.key === joined.key), g = h && h.d.g; if (g && g.id === joined.id) { const j = joined; clearTimeout(offT); joined = null; $('wait').hidden = true; if (g.to === B.key) begin(j.c, j.id, j.key, j.n, -1); else { B.setMe({ j: null }); A.hint('একটু দেরি হয়ে গেছে, আরেকজন আগে রাজি হয়েছে।', 5000); } return; } if (!h) return cancel(joined.n + ' চলে গেছে।'); }
     const a = $('ask'), c = !joined && !mineO && others().find(p => p.d.o && C[p.d.o.c] && typeof p.d.o.id === 'string' && !ignored.has(p.d.o.id));
     if (!c) { a.hidden = true; return; }
-    a.p = c; $('at').textContent = nameOf(c.d) + ' তোমাকে রিকশা রেসে ডাকছে!'; $('ad').textContent = C[c.d.o.c].name + ', ' + bn(Math.round(C[c.d.o.c].len / 10) * 10) + ' মিটার'; a.hidden = false;
+    a.p = c; $('at').textContent = nameOf(c.d) + ' রেসে ডাকছে'; $('ad').textContent = C[c.d.o.c].e.name + ' পর্যন্ত, ' + bn(Math.round(C[c.d.o.c].len / 10) * 10) + ' মিটার'; a.hidden = false;
   };
 
   // ---------- other visitors on the map
