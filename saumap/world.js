@@ -237,7 +237,7 @@ function buildWorld(D, scene) {
   const cells = new Map(), bagAt = (k, x, y) => { const id = k + '|' + Math.floor(x / 600) + '|' + Math.floor(y / 600); let b = cells.get(id); if (!b) cells.set(id, b = Bag()); return b; };
   const trim = { econ: '#e8f4f8', admin: '#8fb9cf', lib: '#fbeeba', vet: '#c9ccc8', aet: '#e3e5e4', tsc: '#b5654a', vetn: '#b5654a', whall: '#ffffff', blue: '#c9ced2', bank: '#b9bdb8', cream: '#f7efd8', agri: '#c3cfd8', peach: '#c3cfd8', teal: '#3f9d95' };
   let det = Bag(); const roofC = col('#c3beb1'), slab0 = col('#f3efe4'), tank = [], plinth = col('#a79a86');
-  W.places = []; const posts = [], clear = []; // things that block the walker, and spots kept free of trees
+  W.places = []; const posts = [], clear = [], doors = []; // things that block the walker, and spots kept free of trees
   const board = W.board = (x, y, e, nx, ny, w, h, f, tw = 1024) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: tex(tw, Math.round(tw * h / w), f), transparent: true, emissive: '#ffffff', emissiveIntensity: 0.0 })); m.position.set(x, e, -y); m.rotation.y = Math.atan2(nx, -ny); scene.add(m); return m; };
   const plate = (bg, fg, ...ln) => (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = h / (ln.length + 0.35); ln.forEach((t, i) => { g.font = `700 ${k * 0.72}px "Baloo Da 2","Hind Siliguri","Noto Sans Bengali",Arial,sans-serif`; g.fillText(t, w / 2, k * (i + 0.72), w * 0.95); }); };
   const nearRoad = (x, y) => { let bd = 1e9, bi = 0; D.nodes.forEach((n, i) => { const d = (n[0] - x) ** 2 + (n[1] - y) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
@@ -298,19 +298,20 @@ function buildWorld(D, scene) {
     W.places.push({ name: b.n, x, y, top: z + 5, k: b.k, node: nearRoad(...at(0, 5)) });
   };
   D.b.forEach((b, bi) => {
+    if (!b.n && D.b.some(o => o.n && o.p.length === b.p.length && o.p.every((q, i) => Math.hypot(q[0] - b.p[i][0], q[1] - b.p[i][1]) < 0.5))) return; // the same outline is in the data twice
     if (b.k === 'booth') return booth(b);
     if (b.k === 'econ') return econ(b, b.p);
     const p = b.p, n = p.length, hs = p.map(a => H(a[0], a[1]));
     const base = Math.max(...hs) + (b.u ? 0.45 : 0.15), low = Math.min(...hs) - 0.6, top = base + b.f * FH;
     const tn = tint[b.k] || ['#ffffff'], c = col(tn[(bi * 7 + p.length) % tn.length]);
     let cx = 0, cy = 0; p.forEach(a => { cx += a[0] / n; cy += a[1] / n; });
-    const bag = bagAt(b.k, cx, cy), slab = trim[b.k] ? col(trim[b.k]) : slab0; det = bagAt('det', cx, cy);
+    const bag = bagAt(b.k + (/হল/.test(b.n || '') ? '*' : ''), cx, cy), slab = trim[b.k] ? col(trim[b.k]) : slab0; det = bagAt('det', cx, cy);
     b.c = [cx, cy]; b.top = top;
     for (let i = 0; i < n; i++) {
       const a = p[i], q = p[(i + 1) % n], dx = q[0] - a[0], dy = q[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.05) continue;
       const nr = [dy / L, 0, dx / L], u = L < 1.8 ? 0.02 : Math.max(1, Math.round(L / 3.4));
       const A = e => [a[0], e, -a[1]], Q = e => [q[0], e, -q[1]];
-      quad(bag, A(base), Q(base), Q(top), A(top), nr, c, [[0, 0], [u, 0], [u, b.f], [0, b.f]]);
+      const o = (bi * 13 + i * 29) % 97; quad(bag, A(base), Q(base), Q(top), A(top), nr, c, [[o, 0], [o + u, 0], [o + u, b.f], [o, b.f]]);
       quad(det, A(low), Q(low), Q(base), A(base), nr, plinth);
       quad(det, A(top), Q(top), Q(top + 0.9), A(top + 0.9), nr, slab);
       quad(det, Q(top), A(top), A(top + 0.9), Q(top + 0.9), [-nr[0], 0, -nr[2]], slab);
@@ -335,13 +336,26 @@ function buildWorld(D, scene) {
         if (b.k === 'aud') { boxOn(det, mx + ox * 0.25, my + oy * 0.25, ux, uy, 8, 0.25, base + 0.3, base + 8.4, col('#5f8fa3')); for (let s = -8; s <= 8; s += 2) boxOn(det, mx + ox * 0.5 + ux * s, my + oy * 0.5 + uy * s, ux, uy, 0.08, 0.1, base, base + 8.5, slab0); for (const e of [2.9, 5.6, 8.4]) boxOn(det, mx + ox * 0.5, my + oy * 0.5, ux, uy, 8, 0.1, base + e, base + e + 0.14, slab0); }
         boxOn(det, mx + ox * 0.1, my + oy * 0.1, ux, uy, 1.3, 0.12, base, base + 2.5, col('#5b3a26'));
         boxOn(det, mx + ox * 1.3, my + oy * 1.3, ux, uy, 2.4, 1.3, base + 2.8, base + 3.05, col('#c8402f'));
+        if (/হল/.test(b.n || '')) doors.push({ x: mx + ox * 1.5, y: my + oy * 1.5, z: base + 2.68, s: 0.13 });
         for (const s of [-2.1, 2.1]) boxOn(det, mx + ox * 2.3 + ux * s, my + oy * 2.3 + uy * s, ux, uy, 0.14, 0.14, low, base + 2.8, slab);
         for (let s = 0; s < 3; s++) boxOn(det, mx + ox * (0.4 + s * 0.35), my + oy * (0.4 + s * 0.35), ux, uy, 2.2, 0.4 + s * 0.35, low, base - s * 0.15, plinth);
       }
       W.places.push({ name: b.n || 'ভবন ' + bn(b.q), num: b.q, x: cx, y: cy, top: top + 1.5, k: b.k, node: nearRoad(best ? best.mx : cx, best ? best.my : cy) });
     }
   });
-  const mm = {}; for (const k in mats) mm[k] = new T.MeshLambertMaterial({ map: mats[k], vertexColors: true });
+  // night: only the halls and the July 36 gate are lit. Each hall window is lit or dark on its own, warm or white. PANES are the glass areas in a 128 px tile
+  const win = { value: 0 }, mm = {}, PANES = { hall: [[70, 36, 34, 30], [26, 26, 28, 62]], whall: [[66, 32, 40, 30], [22, 26, 24, 48]], blue: [[40, 33, 22, 49], [66, 33, 22, 49]], cream: [[80, 36, 36, 30], [36, 28, 26, 62]], white: [[24, 36, 80, 52]] };
+  const lit = (o, on, wash) => { const m = new T.MeshLambertMaterial({ vertexColors: true, ...o, emissive: '#ffffff' }); m.onBeforeCompile = q => {
+    q.uniforms.win = win; q.uniforms.on = { value: on }; q.uniforms.wash = { value: wash };
+    q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float win,on,wash;').replace('#include <emissivemap_fragment>', `vec3 lamp=vec3(0.);
+      #ifdef USE_EMISSIVEMAP
+      vec2 wc=floor(vMapUv);float w1=fract(sin(dot(wc,vec2(12.99,78.23)))*4375.85),w2=fract(w1*71.7);
+      lamp=texture2D(emissiveMap,vEmissiveMapUv).r*step(w1,on)*mix(vec3(1.,.62,.24),vec3(.8,.9,.95),step(.72,w2))*(.65+.45*fract(w1*37.3));
+      #endif
+      totalEmissiveRadiance=win*(lamp+diffuseColor.rgb*vec3(1.,.82,.56)*wash);`); }; m.customProgramCacheKey = () => 'win'; return m; };
+  for (const k in mats) mm[k] = new T.MeshLambertMaterial({ map: mats[k], vertexColors: true });
+  for (const k in PANES) mm[k + '*'] = lit({ map: mats[k], emissiveMap: tex(128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); PANES[k].forEach(([x, y, a, b], i) => { g.fillStyle = i && k !== 'blue' ? '#8a8a8a' : '#fff'; g.fillRect(x, y, a, b); g.fillStyle = '#555'; if (a > 30) g.fillRect(x + a / 2 - 1.5, y, 3, b); }); }) }, 0.88, 0.17);
+  mm.gate = lit({}, 0, 0.34);
   // signs and porches seen in Street View
   { det = bagAt('det', -15, -110); const k = Math.SQRT1_2, c = [-17.7, -110], z = H(-14, -104); board(c[0] + k * 0.35, c[1] + k * 0.35, z + 9.3, k, k, 6.4, 1.25, plate('#2b2450', '#f4f4f4', 'FACULTY OF AGRICULTURAL', 'ENGINEERING & TECHNOLOGY')); }
   { const b = D.b.find(b => (b.n || '').includes('প্রশাসনিক')), a = b.p[3], q = b.p[4], L = Math.hypot(q[0] - a[0], q[1] - a[1]), ux = (q[0] - a[0]) / L, uy = (q[1] - a[1]) / L, nx = uy, ny = -ux, mx = (a[0] + q[0]) / 2, my = (a[1] + q[1]) / 2, z = Math.max(...b.p.map(p => H(p[0], p[1]))) + 0.45; det = bagAt('det', ...b.c); const B = (s, d, hl, hw, y0, y1, c) => boxOn(det, mx + ux * s + nx * d, my + uy * s + ny * d, ux, uy, hl, hw, y0, y1, c), lb = col('#8fc4dd'), wh = col('#f7f9f9'), dk = col('#23282b');
@@ -378,6 +392,7 @@ function buildWorld(D, scene) {
   };
   const glow = [], hedge = [];
   {
+    const rest = det; det = bagAt('gate', G1.x, G1.y);
     const { ux, uy, px, py } = G1, z = H(G1.x, G1.y) + 0.05, C = col('#8d8274'), C2 = col('#7d7366'), J = col('#4b443c'), K = col('#c65a38'), R = col('#b5452c'), W0 = col('#a9bac1');
     const at = G1.at, Q = (s, d, e) => { const [x, y] = at(s, d); return [x, e, -y]; };
     // a slab whose foot and head sit at different places along the front: s0..s1 at the ground, t0..t1 at the top
@@ -401,7 +416,7 @@ function buildWorld(D, scene) {
       // roof slab with two rows of slots and small lights underneath
       for (const [d, k] of [[-1.85, 0.3], [0.1, 0.3], [2.05, 0.3]]) boxOn(det, ...at(m, d), vx, vy, h + 0.3, k, top - 0.75, top, C);
       for (let i = 0; i <= 9; i++) { const s = a - 0.3 + i * (b - a + 0.6) / 9; boxOn(det, ...at(s, 0.1), vx, vy, 0.29, 1.9, top - 0.62, top - 0.06, C2); }
-      for (let i = 0; i < 5; i++) for (const d of [-1.85, 0.1, 2.05]) { const [x, y] = at(a + 0.9 + i * (b - a - 1.8) / 4, d); glow.push({ x, y, z: top - 0.78, s: 0.075 }); }
+      for (let i = 0; i < 5; i++) for (const d of [-1.85, 0.1, 2.05]) { const [x, y] = at(a + 0.9 + i * (b - a - 1.8) / 4, d); glow.push({ x, y, z: top - 0.78, s: 0.11 }); }
     }
     boxOn(det, ...at(4.9, 0), vx, vy, 1.5, 1.7, z - 1, z + 0.55, R); 
     // guard booth between the centre piers: white frames, glass, brick at the back
@@ -437,7 +452,7 @@ function buildWorld(D, scene) {
     }
     sign(4.9, -2.12, true, 2.5, 2.5, z + 4.75, crestArt, 512); sign(4.9, 2.32, false, 2.5, 2.5, z + 4.75, crestArt, 512);
     const [gx, gy] = at(0, 0); W.gate = { name: 'জুলাই ৩৬ গেইট (১ নং)', x: gx, y: gy, top: top + 1.6, k: 'gate', node: nearRoad(...at(0, 5)), a: Math.atan2(uy, ux) };
-    W.places.unshift(W.gate);
+    W.places.unshift(W.gate); det = rest;
   }
   // ---------- gate 2, after Utso's photograph: blue name board on two rusty posts, mossy wall ends, steel lattice leaves standing open
   const gate2 = t => {
@@ -649,12 +664,13 @@ function buildWorld(D, scene) {
     const pool = (cx, cy) => { const v = (k, a) => { const x = cx + Math.cos(a) * K[k][0], y = cy + Math.sin(a) * K[k][0]; return [x, H(x, y) + 0.21, -y]; }, put = (p, k) => { pos.push(...p); cl.push(...c0.map(q => q * K[k][1])); };
       for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832; for (let k = 1; k < K.length; k++) { put(v(k - 1, a), k - 1); put(v(k, a), k); put(v(k, b), k); if (k > 1) { put(v(k - 1, a), k - 1); put(v(k, b), k); put(v(k - 1, b), k - 1); } } } };
     street.forEach(t => { const x = t.x - t.nx * 2, y = t.y - t.ny * 2; pool(x, y); hp.push(x, t.z + 7.3, -y); }); lamps.forEach(t => { pool(t.x, t.y); hp.push(t.x, t.z + 6.7, -t.y); });
+    doors.forEach(t => { pool(t.x, t.y); hp.push(t.x, t.z, -t.y); }); for (const s of [-0.2, 9.8]) pool(...G1.at(s, 0)); glow.forEach((t, i) => { if (i % 3 === 1) hp.push(t.x, t.z, -t.y); });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
     const add = { transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0 }, m = new T.MeshBasicMaterial({ ...add, vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -40 });
     const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(hp, 3));
     const dot = tex(64, 64, (g, w) => { const f = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); f.addColorStop(0, '#ffe2a8'); f.addColorStop(0.18, '#c98f45'); f.addColorStop(0.5, '#3a2610'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, w, w); }), n = new T.PointsMaterial({ ...add, map: dot, size: 4.2, sizeAttenuation: true });
     const G = new T.Group(); const pm = new T.Mesh(g, m); pm.renderOrder = 5; G.add(pm, new T.Points(q, n)); scene.add(G);
-    W.lit = k => { G.visible = k > 0; m.opacity = k; n.opacity = Math.min(1, k * 1.2); }; W.lit(0);
+    W.lit = k => { win.value = k > 0 ? Math.min(1, 0.25 + k * 0.75) : 0; G.visible = k > 0; m.opacity = k; n.opacity = Math.min(1, k * 1.2); }; W.lit(0);
   }
   // ---------- red-brick planters with hedge and yellow flowers along the main road
   {
@@ -673,7 +689,7 @@ function buildWorld(D, scene) {
     inst(new T.CylinderGeometry(1, 1, 0.03, 12, 1, false, 0.3, 5.7), leaf, pad, false);
     inst(join([0, 1, 2, 3, 4, 5].map(k => new T.ConeGeometry(0.34, 1.2, 4).translate(0, 0.6, 0).rotateX(0.75).rotateY(k * 1.047)).concat(new T.ConeGeometry(0.3, 1.1, 5).translate(0, 0.5, 0))), leaf, bl, false);
   }
-  inst(new T.SphereGeometry(1, 8, 6), W.lampMat, glow, false);
+  inst(new T.SphereGeometry(1, 8, 6), W.lampMat, glow.concat(doors), false);
   inst(lump(1, 1).translate(0, 0.4, 0), leaf, hedge.map((t, i) => ({ ...t, c: green[i % 5] })), false);
   inst(new T.OctahedronGeometry(0.06), leaf, hedge.flatMap((t, i) => [0, 1, 2].map(k => ({ x: t.x + Math.cos(i + k * 2) * 0.25, y: t.y + Math.sin(i + k * 2) * 0.25, z: t.z + 0.52, s: 1, c: col('#ffffff') }))), false);
   // ---------- goats grazing at the goat farm

@@ -25,14 +25,18 @@ function start(D) {
   scene.fog = new T.Fog('#cfe6ee', 180, 1100);
   const sky = new T.Mesh(new T.SphereGeometry(2400, 24, 16), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { a: { value: new T.Color() }, b: { value: new T.Color() }, s: { value: new T.Vector3() }, sc: { value: new T.Color() }, cl: { value: 1 } },
+    uniforms: { a: { value: new T.Color() }, b: { value: new T.Color() }, s: { value: new T.Vector3() }, sc: { value: new T.Color() }, cl: { value: 1 }, mo: { value: 0 } },
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 a,b,s,sc;uniform float cl;
+    fragmentShader: `varying vec3 d;uniform vec3 a,b,s,sc;uniform float cl,mo;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(b,a,pow(y,.55));
       float k=max(dot(v,s),0.);c+=sc*(pow(k,700.)*2.+pow(k,8.)*.22);
       vec2 q=v.xz/(y+.12)*1.5;float f=n(q)*.55+n(q*2.3)*.3+n(q*5.1)*.15;c=mix(c,mix(vec3(1.),sc,.25)*cl,smoothstep(.55,.85,f)*smoothstep(.02,.25,y)*.8);
+      if(mo>0.){vec3 m=normalize(vec3(-.86,.22,-.2)),e=normalize(cross(vec3(0.,1.,0.),m)),t=cross(m,e);float r=.042,veil=1.-.6*smoothstep(.55,.85,f);vec2 p=vec2(dot(v,e),dot(v,t))/r;float o=length(p),front=step(0.,dot(v,m));
+      vec2 g=vec2(atan(v.z,v.x)*70.,v.y*90.),i=floor(g);float st=h(i);c+=vec3(.8,.88,1.)*step(.965,st)*smoothstep(.16,.02,length(fract(g)-.5-.3*(vec2(h(i+3.),h(i+7.))-.5)))*smoothstep(.04,.3,y)*veil*step(1.1,max(o,2.-2.*front))*(.35+.65*h(i+11.));
+      c+=front*mo*veil*vec3(.75,.82,1.)*(.3*exp(-max(o-1.,0.)*.9)+.1*exp(-max(o-1.,0.)*.18));
+      float sea=smoothstep(.42,.72,n(p*1.7+3.)*.65+n(p*4.+9.)*.35);c=mix(c,vec3(1.,.97,.88)*(1.-.3*sea)*(1.-.18*o*o),front*mo*(1.-smoothstep(.96,1.02,o))*mix(1.,veil,.6));}
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }` }));
@@ -48,7 +52,7 @@ function start(D) {
   const X0 = D.x0, Y0 = D.y0, MW = (D.nx - 1) * D.s, MH = (D.ny - 1) * D.s, X1 = X0 + MW, Y1 = Y0 + MH;
   const sd = new T.Vector3(); let tod = 'day';
   const W = buildWorld(D, scene), { H, M } = W;
-  const setTod = k => { tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; u.cl.value = t.c || 1; W.lampMat.emissiveIntensity = t.l; W.lit(t.g || 0); $('bt').textContent = { day: 'বিকাল করো', eve: 'রাত করো', night: 'দিন করো' }[k]; };
+  const setTod = k => { tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; u.cl.value = t.c || 1; u.mo.value = k === 'night' ? 1 : 0; W.lampMat.emissiveIntensity = t.l; W.lit(t.g || 0); $('bt').textContent = { day: 'বিকাল করো', eve: 'রাত করো', night: 'দিন করো' }[k]; };
   setTod('day');
 
   // ---------- routing on the real road network
