@@ -65,9 +65,10 @@ main{flex:1;min-height:0;display:flex;flex-direction:column}
 .thm svg{width:18px;height:18px}
 
 /* HOME */
-#s-home{align-items:center;justify-content:center;text-align:center;padding:10px 24px 28px;gap:0;overflow-y:auto}
+#s-home{align-items:center;justify-content:safe center;text-align:center;padding:10px 24px 28px;gap:0;overflow-y:auto}
 .rings{width:92px;height:56px;margin-bottom:22px;animation:float 5s ease-in-out infinite}
 @keyframes float{50%{transform:translateY(-8px)}}
+#s-home>*{flex-shrink:0}
 .tag{font-size:12px;letter-spacing:3px;color:var(--p2);font-weight:700;text-transform:uppercase;margin-bottom:12px}
 h1{font-size:clamp(34px,10vw,56px);line-height:1.18;font-weight:800;letter-spacing:-.8px;max-width:620px}
 h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;color:transparent;position:relative;white-space:nowrap}
@@ -240,20 +241,57 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
 .wcard button{justify-self:end;border:1px solid var(--line);background:var(--glass2);border-radius:99px;padding:8px 18px;font-weight:800;font-size:14px}
 
 /* friends */
-#s-home.hasf{justify-content:flex-start}
-.friends,#frList{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
-.friends{width:min(420px,100%);margin-top:22px;text-align:left}
-.friends h2{font-size:15px;font-weight:800;color:var(--p2)}
-.fr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:11px 14px;backdrop-filter:blur(10px)}
-.fr .fd{width:10px;height:10px;border-radius:50%;background:var(--offd);flex:none}
-.fr.on .fd{background:#46e39a}
+/* tabs: Strangers, Friends, Messages, Me */
+#tabs{display:none;flex:none;width:min(520px,calc(100% - 24px));margin:6px auto max(10px,env(safe-area-inset-bottom));padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:30px;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+body.tabbed #tabs{display:flex}
+#tabs button{flex:1;min-width:0;display:grid;justify-items:center;gap:3px;padding:8px 4px;border-radius:24px;font-size:12px;font-weight:700;color:var(--mute);position:relative}
+#tabs svg,#tabs .avt{width:24px;height:24px}
+#tabs .avt{font-size:14px}
+#tabs button.on{background:var(--glass2);color:var(--p2)}
+#tabs i{position:absolute;top:4px;left:calc(50% + 6px);min-width:19px;height:19px;border-radius:99px;background:var(--danger);color:#fff;font:800 11.5px/19px system-ui;text-align:center;padding:0 5px}
+.pg{overflow-y:auto;padding:10px 16px 18px}
+.pw{width:min(520px,100%);margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.pw h2{font-size:28px;font-weight:800;letter-spacing:-.4px}
+.pw .ps{color:var(--mute);font-size:14.5px;line-height:1.6;margin-top:-6px}
+.box{background:var(--glass);border:1px solid var(--line);border-radius:22px;backdrop-filter:blur(10px);overflow:hidden}
+.pw .lbl{font-size:12.5px;font-weight:800;letter-spacing:.6px;color:var(--mute);margin:8px 4px -4px}
+.avt{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:25px;flex:none;position:relative;line-height:1}
+.avt.dot::after{content:"";position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:var(--offd);border:2px solid var(--panel)}
+.avt.dot.on::after{background:#46e39a}
+.fr{display:flex;align-items:center;border-top:1px solid var(--line)}
+.fr:first-child{border-top:0}
+.fr .fo{flex:1;min-width:0;display:flex;align-items:center;gap:13px;text-align:left;padding:12px 14px}
+.fr .fo:hover{background:var(--glass)}
 .fr .ft{flex:1;min-width:0}
 .fr .ft b,.fr .ft small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fr .ft b{font-size:15.5px}
-.fr .ft small{font-size:13px;color:var(--mute)}
+.fr .ft b{font-size:16.5px}
+.fr .ft small{font-size:14px;color:var(--mute);margin-top:2px}
+.fr .fs{display:grid;justify-items:end;gap:6px;font-size:12.5px;color:var(--mute);flex:none}
+.fr .fs i{width:12px;height:12px;border-radius:50%;background:var(--p)}
 .fr.new .ft small{color:var(--txt);font-weight:700}
-.fr .fn{width:10px;height:10px;border-radius:50%;background:var(--p);flex:none;display:none}
-.fr.new .fn{display:block}
+.fr.new .fs{color:var(--p2);font-weight:700}
+.fr .fx{width:44px;height:44px;margin-right:6px;border-radius:50%;color:var(--mute);flex:none}
+.empty{padding:34px 22px;text-align:center;display:grid;gap:12px;justify-items:center;color:var(--mute);line-height:1.65;font-size:15px}
+.empty span{font-size:40px;line-height:1}
+.btn{background:var(--grad);color:var(--ink);font-weight:800;font-size:15px;border-radius:16px;padding:13px 20px}
+.btn.alt{background:var(--glass2);color:var(--txt)}
+.pro{padding:26px 18px 18px;display:grid;justify-items:center;text-align:center;gap:8px}
+.pro .avt{width:112px;height:112px;font-size:60px}
+.pro b{font-size:25px;font-weight:800;overflow-wrap:anywhere}
+.pro small{font-size:14px;color:var(--mute)}
+.pro .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:10px}
+.set{display:flex;align-items:center;gap:13px;width:100%;text-align:left;padding:14px 16px;font-size:15.5px;font-weight:600;border-top:1px solid var(--line)}
+.set:first-child{border-top:0}
+.set>span:first-child{font-size:19px;width:26px;text-align:center;flex:none}
+.set>span:nth-child(2){flex:1;min-width:0}
+.set small{display:block;font-size:13px;font-weight:400;color:var(--mute);line-height:1.55;margin-top:2px}
+#pform{grid-template-columns:minmax(0,1fr)}
+.avs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.avs .avt{width:100%;height:auto;aspect-ratio:1}
+.avs button{border-radius:50%;padding:3px;border:2px solid transparent}
+.avs button.on{border-color:var(--p2)}
+.av .avt{width:100%;height:100%}
+.next.bk::after{content:none!important}
 /* friend request pop-up: drops down under the chat header, above the messages */
 .fcard{flex:none;background:var(--panel);border:1px solid var(--p);border-radius:18px;padding:12px 14px;display:grid;gap:10px;margin:10px 0 2px;font-size:14.5px;line-height:1.5;box-shadow:0 12px 30px rgba(0,0,0,.22);animation:fdrop .28s ease-out}
 @keyframes fdrop{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
@@ -304,11 +342,37 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
     <button class="cta" id="start" data-i18n="start"></button>
     <div class="chips"><span data-i18n="c1"></span><span data-i18n="c2"></span><span data-i18n="c3"></span></div>
     <div class="stats"><div><b id="stM">0</b><span data-i18n="statM"></span></div><div><b id="stT">0</b><span data-i18n="statT"></span></div></div>
-    <div class="friends" id="friends" hidden><h2 data-i18n="frTitle"></h2><div id="frList"></div></div>
     <p class="fine" data-i18n="note"></p>
     <p class="credit">Powered by <a href="https://aesthetic-sau.web.app/">Aesthetic SAU</a>, Sylhet</p>
   </section>
 
+
+  <!-- FRIENDS -->
+  <section class="screen pg" id="s-friends"><div class="pw">
+    <h2 data-i18n="tFriends"></h2><p class="ps" data-i18n="frSub"></p>
+    <div class="box" id="frList"></div>
+  </div></section>
+
+  <!-- MESSAGES -->
+  <section class="screen pg" id="s-inbox"><div class="pw">
+    <h2 data-i18n="tInbox"></h2><p class="ps" data-i18n="inSub"></p>
+    <div class="box" id="inList"></div>
+  </div></section>
+
+  <!-- ME -->
+  <section class="screen pg" id="s-me"><div class="pw">
+    <div class="box pro"><div class="avt" id="meAv"></div><b id="meName"></b><small id="meInfo"></small>
+      <div class="two"><button type="button" class="btn" id="meEdit" data-i18n="meEdit"></button><button type="button" class="btn alt" id="meInvite" data-i18n="meInvite"></button></div></div>
+    <p class="lbl" data-i18n="meSettings"></p>
+    <div class="box">
+      <button type="button" class="set" data-theme-toggle><span aria-hidden="true">&#127763;</span><span id="meTheme"></span></button>
+      <div class="set"><span aria-hidden="true">&#127760;</span><span data-i18n="meLang"></span>
+        <div class="lang" role="group" aria-label="Language"><button type="button" data-lang="bn">বাংলা</button><button type="button" data-lang="en">EN</button></div></div>
+    </div>
+    <p class="lbl" data-i18n="meData"></p>
+    <div class="box"><div class="set"><span aria-hidden="true">&#128273;</span><span><span data-i18n="meKeyT"></span><small data-i18n="meKeyP"></small></span></div>
+      <div class="set"><span aria-hidden="true">&#128172;</span><span><span data-i18n="meMsgT"></span><small data-i18n="meMsgP"></small></span></div></div>
+  </div></section>
 
   <!-- RULES -->
   <section class="screen" id="s-rules">
@@ -344,7 +408,7 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
     <div class="cw">
       <div class="head">
         <div class="av" id="av"></div>
-        <div class="t"><b id="chatTitle"></b><small><span class="onl"></span> <span data-i18n="onlineWord"></span></small></div>
+        <div class="t"><b id="chatTitle"></b><small id="chatFr" hidden></small><small id="chatOnl"><span class="onl"></span> <span data-i18n="onlineWord"></span></small></div>
         <button class="kebab" id="kebab" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
         <div class="menu" id="menu">
           <button class="mi" id="mNext"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></svg><span data-i18n="next"></span></button>
@@ -382,6 +446,13 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
   </section>
 </main>
 
+<nav id="tabs" aria-label="SAU Strangers">
+  <button type="button" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><span data-i18n="tHome"></span></button>
+  <button type="button" data-tab="friends"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6"/><path d="M16 5a3.5 3.5 0 0 1 0 6.500M18 14.500c2.2.8 3.5 2.7 3.5 5.5"/></svg><span data-i18n="tFriends"></span></button>
+  <button type="button" data-tab="inbox"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 7l8.5 6 8.5-6"/></svg><i id="tabNew" hidden></i><span data-i18n="tInbox"></span></button>
+  <button type="button" data-tab="me"><span class="avt" id="tabAv" aria-hidden="true"></span><span data-i18n="tMe"></span></button>
+</nav>
+
 <div class="acts" id="acts" hidden>
   <div class="emo" id="emo"></div>
   <button type="button" class="actr" id="actReply"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 6 6v3"/></svg><span data-i18n="reply"></span></button>
@@ -402,6 +473,16 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
     <p class="ferr" id="ferr"></p>
     <button class="fgo" type="submit" data-i18n="frSend"></button>
     <button class="ghost" type="button" id="fcancel" data-i18n="cancel"></button>
+  </form>
+</div>
+<div class="modal" id="pmodal" role="dialog" aria-modal="true">
+  <form class="sheet" id="pform" autocomplete="off">
+    <h3 data-i18n="meEdit"></h3><p data-i18n="meEditP"></p>
+    <input class="fin" id="pname" type="text" maxlength="24" data-i18n-ph="frNamePh">
+    <div class="avs" id="pavs"></div>
+    <p class="ferr" id="perr"></p>
+    <button class="fgo" type="submit" data-i18n="meSave"></button>
+    <button class="ghost" type="button" id="pcancel" data-i18n="cancel"></button>
   </form>
 </div>
 <div class="modal" id="umodal" role="dialog" aria-modal="true">
@@ -430,7 +511,7 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
    SAU Strangers - frontend demo (বাংলা + English)
    - Backend: Firebase Realtime Database + Anonymous Auth (see Transport below).
    - Fill FIREBASE_CONFIG. Rules: database.rules.json (stranger-* nodes).
-   - Nothing is saved on the device: no localStorage, cookies. Rooms are deleted when both leave.
+   - On the device: theme, own name and picture (localStorage), and the anonymous sign-in. Rooms are deleted when both leave, friends' rooms stay.
    - Only two anonymous counters are kept: stranger-stats/matches and stranger-stats/messages (numbers only, no content).
    ------------------------------------------------------------------ */
 const I18N = {
@@ -478,12 +559,20 @@ const I18N = {
     uni:"সিলেট কৃষি বিশ্ববিদ্যালয়",
     statM:"চ্যাট শুরু হয়েছে", statT:"মেসেজ পাঠানো হয়েছে",
     friendsOn:"১৫টি মেসেজ হয়ে গেছে! এখন তোমরা বন্ধু হতে পারো, আর লিংক শেয়ার করতে পারবে।",
-    frTitle:"আমার ফ্রেন্ড", frAdd:"ফ্রেন্ড হও", frOffer:"🤝 ১৫টি মেসেজ হয়ে গেছে! ফ্রেন্ড হবে? সে রাজি হলে পরে আবার কথা বলতে পারবে। এখন লিংকও শেয়ার করা যাবে।", frNo:"এখন না", frOk:"ঠিক আছে",
+    tHome:"স্ট্রেঞ্জার", tFriends:"ফ্রেন্ড", tInbox:"মেসেজ", tMe:"আমি",
+    frSub:"দুজনেই রাজি হলে তবেই এখানে আসে।", inSub:"এখানে শুধু ফ্রেন্ডরাই লিখতে পারে, অচেনা কেউ না।",
+    frNone:"এখনো কোনো ফ্রেন্ড নেই। একজন অচেনা মানুষের সাথে ১৫টা মেসেজ হলে ফ্রেন্ড হতে পারবে।", yest:"গতকাল",
+    noName:"নাম দাওনি", meFr:"জন ফ্রেন্ড", meFr1:"জন ফ্রেন্ড", meSince:"থেকে আছ", meEdit:"প্রোফাইল বদলাও", meInvite:"বন্ধুকে ডাকো", meCopied:"লিংক কপি হয়েছে",
+    meEditP:"নাম আর ছবি শুধু তোমার ফ্রেন্ডরা দেখবে। অচেনা মানুষ দেখবে না।", meSave:"সেভ করো",
+    meSettings:"সেটিংস", meLang:"ভাষা", meData:"তোমার তথ্য",
+    meKeyT:"অ্যাকাউন্ট এই ব্রাউজারেই", meKeyP:"অন্য ব্রাউজারে ফ্রেন্ড আর মেসেজ পাবে না। এই ব্রাউজারের ডাটা মুছলে আর ফেরানো যাবে না।",
+    meMsgT:"ফ্রেন্ডদের মেসেজ", meMsgP:"আমাদের সার্ভারে থাকে। ফ্রেন্ড বাদ দিলে দুজনের দিক থেকেই মুছে যায়।",
+    frAdd:"ফ্রেন্ড হও", frOffer:"🤝 ১৫টি মেসেজ হয়ে গেছে! ফ্রেন্ড হবে? সে রাজি হলে পরে আবার কথা বলতে পারবে। এখন লিংকও শেয়ার করা যাবে।", frNo:"এখন না", frOk:"ঠিক আছে",
     frWants:"🤝 অচেনা মানুষ তোমার ফ্রেন্ড হতে চায়!", frAccept:"আমিও চাই", frWait:"রিকোয়েস্ট পাঠানো হয়েছে, তার উত্তরের অপেক্ষা...",
-    frDone:"🎉 তোমরা এখন ফ্রেন্ড! হোমপেজে তাকে পাবে।",
+    frDone:"🎉 তোমরা এখন ফ্রেন্ড! মেসেজ ট্যাবে তাকে পাবে।",
     frAskT:"ফ্রেন্ড হও", frAskP:"সে তোমাকে কী নামে চিনবে? ডাকনাম দিলেই হবে। দুজনেই রাজি হলে এই চ্যাট আর মুছবে না, যতক্ষণ না কেউ ফ্রেন্ড বাদ দেয়। ব্রাউজারের ডাটা মুছলে ফ্রেন্ড লিস্ট হারিয়ে যাবে।",
     frNamePh:"তোমার নাম", frSend:"পাঠাও", frNoName:"একটা নাম লেখো।", frFail:"হয়নি, আবার চেষ্টা করো।",
-    frOn:"অনলাইনে আছে", frOff:"অফলাইন", frEmpty:"কথা শুরু করো", frBack:"হোম",
+    frOn:"অনলাইনে আছে", frOff:"অফলাইন", frEmpty:"কথা শুরু করো", frBack:"ফিরে যাও",
     frRemove:"ফ্রেন্ড বাদ দাও", frRemoveQ:"ফ্রেন্ড বাদ দেবে?", frRemoveP:"দুজনের লিস্ট থেকেই নাম মুছে যাবে, সব মেসেজও মুছে যাবে।", frRemoveYes:"হ্যাঁ, বাদ দাও",
     leaveHintF:"তোমরা ফ্রেন্ড, তাই চ্যাটটা থেকে যাবে।",
     noLink:"১৫টি মেসেজের আগে লিংক পাঠানো যাবে না।",
@@ -536,12 +625,20 @@ const I18N = {
     uni:"Sylhet Agricultural University",
     statM:"chats started", statT:"messages sent",
     friendsOn:"15 messages done! Now you can become friends and share links.",
-    frTitle:"My friends", frAdd:"Become friends", frOffer:"🤝 15 messages done! Become friends? If they agree, you can talk again later. Links are allowed now too.", frNo:"Not now", frOk:"OK",
+    tHome:"Strangers", tFriends:"Friends", tInbox:"Messages", tMe:"Me",
+    frSub:"People land here only when you both agree.", inSub:"Only friends can write to you here, never strangers.",
+    frNone:"No friends yet. After 15 messages with a stranger you can become friends.", yest:"Yesterday",
+    noName:"No name yet", meFr:"friends", meFr1:"friend", meSince:"Here since", meEdit:"Edit profile", meInvite:"Invite a friend", meCopied:"Link copied",
+    meEditP:"Only your friends see your name and picture. Strangers don't.", meSave:"Save",
+    meSettings:"Settings", meLang:"Language", meData:"Your data",
+    meKeyT:"Your account lives in this browser", meKeyP:"Friends and messages won't show up in another browser. If you clear this browser's data, they can't be brought back.",
+    meMsgT:"Friend messages", meMsgP:"Kept on our server. Removing a friend deletes them for both of you.",
+    frAdd:"Become friends", frOffer:"🤝 15 messages done! Become friends? If they agree, you can talk again later. Links are allowed now too.", frNo:"Not now", frOk:"OK",
     frWants:"🤝 The stranger wants to be your friend!", frAccept:"Me too", frWait:"Request sent, waiting for their answer...",
-    frDone:"🎉 You are friends now! Find them on the home page.",
+    frDone:"🎉 You are friends now! Find them in the Messages tab.",
     frAskT:"Become friends", frAskP:"What name should they see? A nickname is fine. Once you both agree, this chat is kept until one of you removes the other. Clearing your browser data loses your friend list.",
     frNamePh:"Your name", frSend:"Send", frNoName:"Please enter a name.", frFail:"That didn't work, try again.",
-    frOn:"Online", frOff:"Offline", frEmpty:"Start talking", frBack:"Home",
+    frOn:"Online", frOff:"Offline", frEmpty:"Start talking", frBack:"Back",
     frRemove:"Remove friend", frRemoveQ:"Remove this friend?", frRemoveP:"You disappear from each other's list and all messages are deleted.", frRemoveYes:"Yes, remove",
     leaveHintF:"You are friends, so this chat is kept.",
     noLink:"Links are allowed only after 15 messages.",
@@ -628,9 +725,12 @@ function randomAvatar(){
 }
 
 function renderHead(){
-  $('chatTitle').textContent = friendChat ? friendChat.n : t('chat_' + chatState);
+  $('chatTitle').textContent = friendChat ? nameOf(friendChat.id) : t('chat_' + chatState);
   $('av').classList.toggle('off', friendChat ? !friendOn[friendChat.id] : chatState !== 'live');
   $('next').dataset.i18n = friendChat ? 'frBack' : 'next'; $('next').textContent = t($('next').dataset.i18n);
+  $('next').classList.toggle('bk', !!friendChat);
+  $('chatOnl').hidden = !!friendChat; $('chatFr').hidden = !friendChat;
+  if(friendChat){ $('chatFr').textContent = t(friendOn[friendChat.id] ? 'frOn' : 'frOff'); $('av').innerHTML = ''; $('av').appendChild(avatar(friendChat.id)); }
   $('mNext').hidden = !!friendChat; $('mUnf').hidden = !friendChat;
 }
 function applyLang(){
@@ -656,6 +756,7 @@ function applyTheme(th){
   document.querySelectorAll('#mTheme .mic').forEach(b => b.innerHTML = icon);
   $('mThemeTxt').dataset.i18n = th === 'dark' ? 'toLight' : 'toDark';
   $('mThemeTxt').textContent = t(th === 'dark' ? 'toLight' : 'toDark');
+  $('meTheme').dataset.i18n = $('mThemeTxt').dataset.i18n; $('meTheme').textContent = $('mThemeTxt').textContent;
 }
 document.querySelectorAll('[data-theme-toggle]').forEach(b => b.onclick = () => {
   const next = document.documentElement.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
@@ -663,8 +764,13 @@ document.querySelectorAll('[data-theme-toggle]').forEach(b => b.onclick = () => 
   applyTheme(next);
 });
 
+let lastTab = 'home';
 function go(name){
-  ['home','rules','search','chat'].forEach(s => $('s-' + s).classList.toggle('on', s === name));
+  ['home','friends','inbox','me','rules','search','chat'].forEach(s => $('s-' + s).classList.toggle('on', s === name));
+  const tab = ['home','friends','inbox','me'].includes(name);
+  if(tab) lastTab = name;
+  document.body.classList.toggle('tabbed', tab);
+  document.querySelectorAll('#tabs button').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); on ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   document.body.classList.toggle('chatting', name === 'chat');
   name === 'search' ? orbitCtl.start() : orbitCtl.stop();
 }
@@ -1179,7 +1285,7 @@ Transport.handlers.onFriend = (a, b) => {
 };
 function askName(){
   if(chatState !== 'live') return;
-  $('ferr').textContent = ''; $('fmodal').classList.add('on'); $('fname').focus();
+  $('ferr').textContent = ''; if(ME.n) $('fname').value = ME.n; $('fmodal').classList.add('on'); $('fname').focus();
 }
 $('mFriend').onclick = () => { menu.classList.remove('on'); askName(); };
 $('fcancel').onclick = () => $('fmodal').classList.remove('on');
@@ -1189,42 +1295,123 @@ $('fform').addEventListener('submit', async e => {
   if(!n){ $('ferr').textContent = t('frNoName'); return; }
   if(isBad(n) || LINK_RE.test(n)){ $('ferr').textContent = t('noBad'); return; }
   if(chatState !== 'live'){ $('fmodal').classList.remove('on'); return; }
-  try{ await Transport.befriend(n); $('fmodal').classList.remove('on'); }
+  try{
+    await Transport.befriend(n); $('fmodal').classList.remove('on');
+    if(!ME.n) saveMe({ n, a: AVATARS[ME.a] ? ME.a : hashAv(myUid) }).catch(e => console.error('profile', e));      /* first name given becomes the profile */
+  }
   catch(err){ console.error('friend', err); $('ferr').textContent = t('frFail'); }
 });
 
-/* friend list on the home page, with the last message and a dot for unread ones */
-const lastOf = {}, seenOf = {}, frOff = {};
-function renderFriends(){
-  const box = $('frList'); if(!box) return;
-  const ids = Object.keys(FRIENDS).sort((a, b) => ((lastOf[b] && lastOf[b].t) || FRIENDS[b].t) - ((lastOf[a] && lastOf[a].t) || FRIENDS[a].t));
-  $('friends').hidden = !ids.length; $('s-home').classList.toggle('hasf', !!ids.length);
-  box.innerHTML = '';
-  ids.forEach(id => {
-    const l = lastOf[id], unread = !!l && l.u === id && !(seenOf[id] >= l.k);
-    const b = document.createElement('button'); b.type = 'button';
-    b.className = 'fr' + (friendOn[id] ? ' on' : '') + (unread ? ' new' : '');
-    const dot = document.createElement('span'), tx = document.createElement('span'), nw = document.createElement('span');
-    dot.className = 'fd'; tx.className = 'ft'; nw.className = 'fn';
-    const n = document.createElement('b'), sm = document.createElement('small');
-    n.textContent = FRIENDS[id].n;
-    sm.textContent = l ? (l.u === id ? '' : t('you') + ': ') + (isBad(l.x) ? '•••' : l.x) : t(friendOn[id] ? 'frOn' : 'frEmpty');
-    tx.append(n, sm); b.append(dot, tx, nw);
-    b.onclick = () => openFriendChat(id);
-    box.appendChild(b);
+/* pictures: index -> [emoji, background]. Without a chosen one, the uid picks it, so both sides see the same */
+const AVATARS = [['🌾','#f5e6b8'],['🐟','#bfe3f5'],['🐄','#e7dccf'],['🌽','#fdeaa7'],['🚜','#cdebc5'],['🍵','#d5ecd0'],['🐦','#cfe0fb'],['🌧️','#d3dcec'],['🦆','#d8efe0'],['🌻','#ffe3a3'],['🐝','#fff0b3'],['🍃','#c9f0d6']];
+const hashAv = id => { let h = 0; for(const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h % AVATARS.length; };
+let myUid = '', mySince = 0, ME = {};      /* my own { n: name, a: picture }, kept on this device and shown to friends */
+try{ ME = JSON.parse(localStorage.getItem('sau-me')) || {}; }catch(e){}
+const PROF = {};                           /* friend uid -> { n, a } */
+const nameOf = id => (PROF[id] && PROF[id].n) || (FRIENDS[id] && FRIENDS[id].n) || (friendChat && friendChat.n) || '';
+function avatar(id, cls){
+  const p = id === myUid ? ME : PROF[id] || {}, a = AVATARS[p.a] || AVATARS[hashAv(id)];
+  const d = document.createElement('span'); d.className = 'avt' + (cls ? ' ' + cls : ''); d.textContent = a[0]; d.style.background = a[1];
+  return d;
+}
+function renderMe(){
+  [['meAv', ''], ['tabAv', '']].forEach(([i]) => { const a = avatar(myUid); $(i).textContent = a.textContent; $(i).style.background = a.style.background; });
+  $('meName').textContent = ME.n || t('noName');
+  const since = mySince ? new Date(mySince).toLocaleDateString(loc(), { month: 'long', year: 'numeric' }) : '';
+  $('meInfo').textContent = nf(Object.keys(FRIENDS).length) + ' ' + t(Object.keys(FRIENDS).length === 1 ? 'meFr1' : 'meFr') + (since ? ' · ' + (lang === 'bn' ? since + ' ' + t('meSince') : t('meSince') + ' ' + since) : '');
+}
+function saveMe(p){
+  ME = p; try{ localStorage.setItem('sau-me', JSON.stringify(p)); }catch(e){}
+  renderMe();
+  return authReady.then(u => db.ref('stranger-profiles/' + u.uid).set({ n: p.n, a: p.a }));
+}
+let pick = 0;
+function drawPick(){
+  $('pavs').innerHTML = '';
+  AVATARS.forEach((a, i) => {
+    const b = document.createElement('button'), d = document.createElement('span');
+    b.type = 'button'; b.className = i === pick ? 'on' : ''; b.setAttribute('aria-pressed', i === pick); b.setAttribute('aria-label', a[0]);
+    d.className = 'avt'; d.style.background = a[1]; d.textContent = a[0]; b.appendChild(d);
+    b.onclick = () => { pick = i; drawPick(); }; $('pavs').appendChild(b);
   });
+}
+$('meEdit').onclick = () => { pick = AVATARS[ME.a] ? ME.a : hashAv(myUid); $('pname').value = ME.n || ''; $('perr').textContent = ''; drawPick(); $('pmodal').classList.add('on'); };
+$('pcancel').onclick = () => $('pmodal').classList.remove('on');
+$('pform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const n = $('pname').value.replace(/\s+/g, ' ').trim();
+  if(!n){ $('perr').textContent = t('frNoName'); return; }
+  if(isBad(n) || LINK_RE.test(n)){ $('perr').textContent = t('noBad'); return; }
+  try{ await saveMe({ n, a: pick }); $('pmodal').classList.remove('on'); }
+  catch(err){ console.error('profile', err); $('perr').textContent = t('frFail'); }
+});
+$('meInvite').onclick = async () => {
+  const url = 'https://aesthetic-sau.web.app/stranger.html', b = $('meInvite');
+  if(navigator.share){ try{ await navigator.share({ title: 'SAU Strangers', url }); }catch(e){} return; }
+  try{ await navigator.clipboard.writeText(url); b.textContent = t('meCopied'); setTimeout(() => { b.textContent = t('meInvite'); }, 2000); }catch(e){}
+};
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => go(b.dataset.tab));
+
+/* Friends tab (who is online, remove) and Messages tab (last message, dot for unread) */
+const lastOf = {}, seenOf = {}, frOff = {};
+let unfTarget = null;
+const when = ts => {
+  const d = new Date(ts), day = x => new Date(x).toDateString();
+  return day(d) === day(Date.now()) ? clock(ts) : day(d) === day(Date.now() - 864e5) ? t('yest') : d.toLocaleDateString(loc(), { day: 'numeric', month: 'short' });
+};
+function row(id, sub, side){
+  const r = document.createElement('div'), b = document.createElement('button'), tx = document.createElement('span'), n = document.createElement('b'), sm = document.createElement('small');
+  r.className = 'fr'; b.type = 'button'; b.className = 'fo'; tx.className = 'ft';
+  n.textContent = nameOf(id); sm.textContent = sub; tx.append(n, sm);
+  b.append(avatar(id, 'dot' + (friendOn[id] ? ' on' : '')), tx); if(side) b.appendChild(side);
+  b.onclick = () => openFriendChat(id); r.appendChild(b);
+  return r;
+}
+function emptyBox(box){
+  const d = document.createElement('div'), i = document.createElement('span'), p = document.createElement('p'), b = document.createElement('button');
+  d.className = 'empty'; i.textContent = '🌱'; p.textContent = t('frNone'); b.type = 'button'; b.className = 'btn'; b.textContent = t('start'); b.onclick = startFlow;
+  d.append(i, p, b); box.appendChild(d);
+}
+function renderFriends(){
+  const fl = $('frList'), il = $('inList'), ids = Object.keys(FRIENDS), at = id => (lastOf[id] && lastOf[id].t) || FRIENDS[id].t;
+  fl.innerHTML = ''; il.innerHTML = '';
+  let fresh = 0;
+  if(!ids.length){ emptyBox(fl); emptyBox(il); }
+  ids.slice().sort((a, b) => (!!friendOn[b] - !!friendOn[a]) || nameOf(a).localeCompare(nameOf(b))).forEach(id => {
+    const r = row(id, t(friendOn[id] ? 'frOn' : 'frOff')), x = document.createElement('button');
+    x.type = 'button'; x.className = 'fx'; x.textContent = '✕'; x.setAttribute('aria-label', t('frRemove') + ': ' + nameOf(id));
+    x.onclick = () => { unfTarget = id; $('umodal').classList.add('on'); };
+    r.appendChild(x); fl.appendChild(r);
+  });
+  ids.sort((a, b) => at(b) - at(a)).forEach(id => {
+    const l = lastOf[id], unread = !!l && l.u === id && !(seenOf[id] >= l.k) && !(friendChat && friendChat.id === id);
+    const side = document.createElement('span'); side.className = 'fs';
+    if(l){ const w = document.createElement('span'); w.textContent = when(l.t); side.appendChild(w); }
+    if(unread){ fresh++; side.appendChild(document.createElement('i')); }
+    const r = row(id, l ? (l.u === id ? '' : t('you') + ': ') + (isBad(l.x) ? '•••' : l.x) : t('frEmpty'), side);
+    if(unread) r.classList.add('new');
+    il.appendChild(r);
+  });
+  $('tabNew').hidden = !fresh; $('tabNew').textContent = nf(fresh);
+  renderMe();
 }
 function watchFriend(id, me){
   const base = db.ref('stranger-rooms/' + FRIENDS[id].r), q = base.child('msgs').limitToLast(1), sr = base.child('seen/' + me);
   const err = e => console.error('friend room', e);
   const f1 = q.on('value', s => { delete lastOf[id]; s.forEach(c => { lastOf[id] = Object.assign({ k: c.key }, c.val()); }); renderFriends(); }, err);
   const f2 = sr.on('value', s => { seenOf[id] = s.val() || ''; renderFriends(); }, err);
-  frOff[id] = () => { q.off('value', f1); sr.off('value', f2); };
+  /* the profile is readable only once the server has both friend entries, so right after agreeing the first try can be refused */
+  const pr = db.ref('stranger-profiles/' + id); let off = false, tries = 0, tm = 0;
+  const onP = s => { PROF[id] = s.val() || {}; renderFriends(); if(friendChat && friendChat.id === id) renderHead(); };
+  const watchP = () => pr.on('value', onP, e => { if(!off && ++tries < 6) tm = setTimeout(watchP, 1500 * tries); else if(!off) err(e); });
+  watchP();
+  frOff[id] = () => { off = true; clearTimeout(tm); q.off('value', f1); sr.off('value', f2); pr.off('value', onP); };
 }
 authReady.then(u => {
+  myUid = u.uid; mySince = u.metadata && u.metadata.creationTime ? +new Date(u.metadata.creationTime) : 0; renderMe();
   db.ref('stranger-friends/' + u.uid).on('value', s => {
     const v = s.val() || {};
-    Object.keys(FRIENDS).forEach(id => { if(!v[id]){ frOff[id] && frOff[id](); delete frOff[id]; delete lastOf[id]; delete seenOf[id]; } });
+    Object.keys(FRIENDS).forEach(id => { if(!v[id]){ frOff[id] && frOff[id](); delete frOff[id]; delete lastOf[id]; delete seenOf[id]; delete PROF[id]; } });
     const fresh = Object.keys(v).filter(id => !FRIENDS[id]);
     FRIENDS = v; fresh.forEach(id => watchFriend(id, u.uid));
     if(friendChat && !v[friendChat.id] && chatState === 'live') leaveFriendChat();      /* they removed me */
@@ -1237,22 +1424,22 @@ function openFriendChat(id){
   const f = FRIENDS[id]; if(!f) return;
   clearChat(); friendChat = { id, n: f.n, r: f.r }; chatState = 'live';
   linksOn = true; msgTotal = FRIEND_AT;      /* friends may share links from the start */
-  randomAvatar(); renderHead(); go('chat'); setInputEnabled(true);
+  renderHead(); go('chat'); setInputEnabled(true);
   Transport.openFriend(f.r, id, () => {}).catch(console.error);
 }
 function leaveFriendChat(){
-  Transport.close(); friendChat = null; clearChat(); renderHead(); go('home'); renderFriends();
+  Transport.close(); friendChat = null; clearChat(); renderHead(); go(lastTab); renderFriends();
 }
 Transport.handlers.onOwn = (key, m) => {
   lastMine = add(m.x, 'me', null, { mid: key, reply: m.r, u: m.u, t: m.t });
   if(m.rx) renderRx(key, m.rx);
 };
-$('mUnf').onclick = () => { menu.classList.remove('on'); $('umodal').classList.add('on'); };
+$('mUnf').onclick = () => { menu.classList.remove('on'); unfTarget = friendChat && friendChat.id; $('umodal').classList.add('on'); };
 $('uNo').onclick = () => $('umodal').classList.remove('on');
 $('uYes').onclick = () => {
-  const f = friendChat; $('umodal').classList.remove('on'); if(!f) return;
-  leaveFriendChat();
-  Transport.unfriend(f.id, f.r).catch(e => console.error('unfriend', e));
+  const id = unfTarget, f = FRIENDS[id]; $('umodal').classList.remove('on'); if(!f) return;
+  if(friendChat && friendChat.id === id) leaveFriendChat();
+  Transport.unfriend(id, f.r).catch(e => console.error('unfriend', e));
 };
 
 /* ---------- flow ---------- */
@@ -1601,6 +1788,7 @@ msgs.addEventListener('click', e => {
 randomAvatar();
 applyLang();
 applyTheme(document.documentElement.getAttribute('data-theme'));
+go('home');
 </script>
 </body>
 </html>

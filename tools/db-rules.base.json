@@ -426,6 +426,22 @@
           }
         }
       }
+    },
+    "stranger-profiles": {
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || root.child('stranger-friends').child($uid).child(auth.uid).exists())",
+        ".write": "auth != null && auth.uid === $uid && (!root.child('stranger-bans').child(auth.uid).exists() || (root.child('stranger-bans').child(auth.uid).child('until').exists() && root.child('stranger-bans').child(auth.uid).child('until').val() < now))",
+        ".validate": "newData.hasChildren(['n','a'])",
+        "n": {
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+        },
+        "a": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100 && newData.val() % 1 === 0"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
