@@ -25,6 +25,7 @@ async function firebaseBackend() {
   const plus = { '.sv': { increment: 1 } };
   const seen = root.child('seen/' + uid);
   seen.get().then(async s => { await root.child('stats/visits').set(plus); if (!s.exists()) { await seen.set(SV.TIMESTAMP); await root.child('stats/people').set(plus); } }).catch(() => {});
+  let ahead = 0; db.ref('.info/serverTimeOffset').on('value', s => { ahead = s.val() || 0; });
   const mine = root.child('live/' + key); let me = {}, up = false;
   const push = () => up && mine.set({ ...me, t: SV.TIMESTAMP }).catch(() => {});
   db.ref('.info/connected').on('value', s => { up = !!s.val(); if (up) mine.onDisconnect().remove().then(push); });
@@ -37,7 +38,7 @@ async function firebaseBackend() {
     return { uid: u.uid, db: sg.db };
   };
   return {
-    key, owner, canWrite: true,
+    key, owner, canWrite: true, now: () => Date.now() + ahead,
     signIn: !owner && /[?&]admin\b/.test(location.search) ? async () => { up = false; await mine.onDisconnect().cancel(); await mine.remove(); await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); location.reload(); } : null,
     setMe(p) { me = { ...me, ...p }; for (const k in me) if (me[k] == null) delete me[k]; push(); },
     onPeers(cb) { root.child('live').on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(k => ({ key: k, me: k === key, d: v[k] || {} }))); }); },
@@ -66,7 +67,7 @@ async function firebaseBackend() {
     setState: (id, s) => root.child('state/' + id).set(s === 'new' ? null : s),
     reply: (id, t) => root.child('replies/' + id).set(t ? { t, at: SV.TIMESTAMP } : null),
     async delNote(n) { if (owner) { await root.child('replies/' + n.id).remove(); await root.child('state/' + n.id).remove(); } await root.child('notes/' + n.id).remove(); },
-    onVisits(cb) { root.child('stats').on('value', s => cb(s.val() || {})); },
+    onVisits(cb) { root.child('stats').on('value', s => { const v = s.val() || {}; if ((v.visits || 0) >= (v.people || 0)) cb(v); }); /* our own +1 can show up before the real total */ },
     uid
   };
 }
@@ -80,7 +81,7 @@ async function claudeBackend() {
   const keyOf = () => { const p = room && room.peers().find(p => p.sameTab); return p ? p.peer : 'me'; };
   if (canWrite) { const d = db.doc('visits/' + uid); d.get().then(s => d.set({ n: ((s.exists && s.data().n) || 0) + 1 })).catch(() => {}); }
   return {
-    get key() { return keyOf(); }, owner, get canWrite() { return canWrite; }, uid,
+    get key() { return keyOf(); }, now: () => Date.now(), owner, get canWrite() { return canWrite; }, uid,
     setMe(p) { room && room.presence(p).catch(() => {}); },
     onPeers(cb) { room && room.onPeers(c => cb(c.peers.filter(p => p.kind === 'viewer').map(p => ({ key: p.peer, me: p.sameTab, d: p.presence }))), () => cb([])); },
     fast(rid, o) { room && room.presence({ q: { rid, ...o } }).catch(() => {}); },

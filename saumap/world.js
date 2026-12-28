@@ -36,6 +36,19 @@ function buildWorld(D, scene) {
       for (let k = 0; k < n; k++) o.push([a + (c - a) * k / n, b + (d - b) * k / n]);
     } o.push(p[p.length - 1]); return o;
   };
+  // two lanes were drawn through a building: the one by the library stops short of it, the one by the goat sheds goes round it
+  { const put = (r, p) => { const q = D.roads.find(q => q.p.some(a => a[0] === r[0] && a[1] === r[1])); if (q) q.p = p; };
+    put([77, -134], [[72, -38.1], [76, -46], [76.2, -60], [74, -70], [75, -90]]); put([178, -96], [[141.2, -103.2], [158, -104.5], [168, -104.1], [173, -98], [175.3, -86], [191.2, -83.9]]);
+    [72.4, 74.6, 76, 76.1, 76.2, 75].forEach((x, i) => { D.nodes[4477 + i][0] = x; }); // clear of the flagpoles
+    for (let i = 4483; i <= 4495; i++) { const y = Math.max(-90, -70 - (i - 4483) * 5); D.nodes[i] = [74 + (-70 - y) * 0.05, y]; }
+    [[166, -104.2], [169.5, -102.3], [173, -98], [174.3, -92], [175.3, -86], [183, -85]].forEach((p, i) => D.nodes[4469 + i] = p); }
+  // ---------- walled places nobody may enter: the girls' halls and the vice-chancellor's residence. Outlines follow the satellite image; g is the closed gate: edge, middle in metres along it
+  const SHUT = W.shut = [
+    { p: [[-124, -284.8], [-90.5, -284], [-88.5, -281.5], [-23, -279.8], [-20.6, -348], [-119.5, -349], [-124, -331]], g: [0, 19] },
+    { p: [[85, -98.2], [112.2, -94.1], [114, -107.9], [88.3, -112]], g: [1, 7] },
+    { p: [[-68, -203.5], [-35, -198], [-12, -197], [-9, -211], [-25, -228], [-25, -243.5], [-58, -243.5], [-68, -228]], g: [5, 28] }];
+  SHUT.forEach(s => { const n = s.p.length; s.p.forEach((a, i) => { const b = s.p[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), at = k => [a[0] + (b[0] - a[0]) * k / L, a[1] + (b[1] - a[1]) * k / L];
+    if (i !== s.g[0]) return D.wall.push(dens([a, b], 3)); const m = s.g[1]; s.at = at(m); s.u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; D.wall.push(dens([a, at(m - 2.6)], 3), dens([at(m + 2.6), b], 3)); }); });
   // ---------- far side of the Alurtol road, opposite the campus wall: road edge, drain, lamp posts, wall. The satellite image shows the drain and most of the wall
   const FAR = W.far = { drain: [], wall: [], lamps: [] };
   {
@@ -74,6 +87,7 @@ function buildWorld(D, scene) {
     g.lineWidth = 1.8; D.bed.forEach(p => { path(g, p); g.stroke(); }); D.wall.forEach(p => { path(g, p); g.stroke(); });
   });
   layer(1, true, g => D.roads.forEach(r => { g.lineWidth = Math.max(3, r.w); path(g, r.p); g.stroke(); }));
+  layer(1, false, g => { D.b.forEach(b => { path(g, b.p, 1); g.fill(); }); SHUT.forEach(s => { path(g, s.p, 1); g.fill(); }); }); // a road never opens a way through a building
   layer(1, false, g => {
     const dot = (s, d, r) => { const [x, y] = G1.at(s, d); g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
     dot(4.9, 0, 1.8); dot(4.9, -4.3, 1.7); dot(4.9, 4.4, 1.7); dot(-4.9, 0, 1); D.trow.forEach(t => { g.beginPath(); g.arc(t[0], t[1], 0.45, 0, 7); g.fill(); }); g.lineWidth = 0.8; path(g, [G1.at(5, 0), G1.at(13.5, 0)]); g.stroke();
@@ -472,6 +486,13 @@ function buildWorld(D, scene) {
     face(w + 1.6, -0.09, 0.95, 0.95, 1.3, new T.MeshLambertMaterial({ map: no, transparent: true }));
     W.places.push({ name: '২ নং গেইট', x: t.x, y: t.y, top: z + 7.6, k: 'gate', node: nearRoad(t.x, t.y) }); W.gate2 = t;
   };
+  // ---------- closed gates of the walled places, with a sign on the outside
+  SHUT.forEach(s => {
+    clear.push([...s.at, 7]); const [x, y] = s.at, [ux, uy] = s.u, out = W.inside(s.p, x - uy, y + ux) ? 1 : -1, nx = uy * out, ny = -ux * out, z = H(x, y), B = (k, d, hl, hw, a, b, c) => boxOn(det, x + ux * k + nx * d, y + uy * k + ny * d, ux, uy, hl, hw, z + a, z + b, col(c));
+    for (const k of [-2.6, 2.6]) { B(k, 0, 0.28, 0.28, -1, 2.5, '#dccfa6'); B(k, 0, 0.36, 0.36, 2.5, 2.65, '#c9bb92'); }
+    for (const k of [-1.16, 1.16]) { B(k, 0, 1.14, 0.03, 0.12, 2.1, '#2f5d50'); for (const e of [0.12, 1.1, 2.04]) B(k, 0.05, 1.14, 0.03, e, e + 0.07, '#24483e'); }
+    board(x + nx * 0.12, y + ny * 0.12, z + 1.6, nx, ny, 2.3, 0.72, plate('#a8141b', '#ffffff', 'সংরক্ষিত এলাকা', 'RESTRICTED AREA'), 640);
+  });
   // ---------- gates 3 to 6, after Street View (2025). s runs along the wall, to the right for someone arriving; d into the campus
   D.gates.forEach(t => {
     if (t.n === '২') return gate2(t);
@@ -499,7 +520,7 @@ function buildWorld(D, scene) {
       board(...at(-w - 0.8, -0.52), z + 2, -ux, -uy, 0.6, 0.6, crestArt, 256); leaf(-w + 0.2, 3, 2.1, true); leaf(w - 0.1, 3.4, 2.4, true, 1); leaf(-w - 1.4, -1.6, 2.1, false); B(-w - 3.2, 0, 0.2, 0.2, -1, 2.3, cc);
       B(w + 3, -1.5, 0.75, 0.15, -0.5, 1.6, col('#2b2826')); board(...at(w + 3, -1.67), z + 0.95, -ux, -uy, 0.8, 0.8, plate('#e6e4de', '#555555', '', ''), 128);
     }
-    for (const s of [-1, 1]) for (const o of small || t.n === '৩' ? [0.3] : [0.3, 1.2]) posts.push([...at(s * (w + o), 0), 0.5]);
+    for (const s of [-1, 1]) for (const o of small || t.n === '৩' ? [0.3] : [0.3, 1.2]) posts.push([...at(s * (w + o + (small ? 0.8 : 0)), 0), 0.5]);
     clear.push([t.x, t.y, 9]); W.places.push({ name, x: t.x, y: t.y, top: z + top, k: 'gate', node: nearRoad(t.x, t.y) });
   });
   // one straight flight laid on the slope, from the top edge a down towards b
@@ -706,26 +727,28 @@ function buildWorld(D, scene) {
   }
   return W;
 }
-const bn = n => String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 
 // ---------- people and rickshaw, built from simple solids
 const part = (geo, c, x, y, z, parent) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
 // faces +z
 function makePerson(shirt, pants, bag, dupatta) {
   const T = THREE, g = new T.Group(), body = new T.Group(); g.add(body);
-  const limb = (x, y, w, l, c, foot) => { const p = new T.Group(); p.position.set(x, y, 0); part(new T.CapsuleGeometry(w, l, 3, 8), c, 0, -l / 2 - w * 0.5, 0, p); part(foot ? new T.BoxGeometry(0.11, 0.07, 0.25) : new T.SphereGeometry(w * 1.05, 8, 6), foot ? '#2b2420' : '#a8714a', 0, -l - w - (foot ? 0.02 : 0.03), foot ? 0.05 : 0, p); body.add(p); return p; };
-  const L = limb(-0.1, 0.86, 0.08, 0.68, pants, 1), R = limb(0.1, 0.86, 0.08, 0.68, pants, 1);
+  const limb = (x, y, w, l, c) => { const p = new T.Group(); p.position.set(x, y, 0); part(new T.CapsuleGeometry(w, l, 3, 8), c, 0, -l / 2 - w * 0.5, 0, p); part(new T.SphereGeometry(w * 1.05, 8, 6), '#a8714a', 0, -l - w - 0.03, 0, p); body.add(p); return p; };
+  const leg = x => { const p = new T.Group(), k = new T.Group(); p.position.set(x, 0.86, 0); k.position.y = -0.39; part(new T.CapsuleGeometry(0.083, 0.32, 3, 8), pants, 0, -0.18, 0, p); part(new T.CapsuleGeometry(0.076, 0.26, 3, 8), pants, 0, -0.17, 0, k); part(new T.BoxGeometry(0.11, 0.07, 0.25), '#2b2420', 0, -0.39, 0.05, k); p.add(k); p.knee = k; body.add(p); return p; };
+  const L = leg(-0.1), R = leg(0.1);
   const t = part(new T.CapsuleGeometry(0.19, 0.36, 4, 12), shirt, 0, 1.13, 0, body); t.scale.z = 0.72;
   const a = limb(-0.235, 1.38, 0.055, 0.5, shirt), b = limb(0.235, 1.38, 0.055, 0.5, shirt);
   part(new T.CylinderGeometry(0.06, 0.07, 0.12, 8), '#a8714a', 0, 1.5, 0, body);
   part(new T.SphereGeometry(0.135, 14, 12), '#b57e55', 0, 1.65, 0, body).scale.y = 1.12;
   const hr = part(new T.SphereGeometry(0.15, 14, 10, 0, 6.3, 0, 1.75), '#17110f', 0, 1.69, -0.022, body); hr.rotation.x = -0.3;
   if (dupatta) { part(new T.CapsuleGeometry(0.1, 0.34, 3, 8), '#17110f', 0, 1.42, -0.12, body); const k = part(new T.CylinderGeometry(0.17, 0.27, 0.55, 12), shirt, 0, 0.8, 0, body); k.scale.z = 0.75; }
-  if (bag) part(new T.BoxGeometry(0.3, 0.4, 0.15), bag, 0, 1.17, -0.21, body);
-  g.userData = { L, R, a, b, body };
+  const pack = bag ? part(new T.BoxGeometry(0.3, 0.4, 0.15), bag, 0, 1.17, -0.21, body) : null;
+  g.userData = { L, R, a, b, body, pack };
   return g;
 }
-const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; };
+const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; u.L.knee.rotation.x = Math.max(0, Math.cos(p)) * k * 0.9; u.R.knee.rotation.x = Math.max(0, -Math.cos(p)) * k * 0.9; if (u.pack) u.pack.visible = true; };
+// passenger on the rickshaw's seat: hips on the cushion, back against the rest, feet on the floor board. Joins the rickshaw, so it leans with it on slopes
+const sit = (man, rk) => { if (man.parent !== rk) { rk.add(man); man.position.set(0, 0.11, -0.83); man.rotation.set(0, 0, 0); } const u = man.userData; u.L.rotation.x = u.R.rotation.x = -1.52; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.3; u.a.rotation.x = u.b.rotation.x = -0.62; u.body.position.y = 0; if (u.pack) u.pack.visible = false; };
 function makeRickshaw() {
   const T = THREE, g = new T.Group(), wheels = [], M = (geo, c, x, y, z, p = g) => part(geo, c, x, y, z, p);
   const rod = (a, b, r, c, p = g) => { const v = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = M(new T.CylinderGeometry(r, r, v.length(), 7), c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, p); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); return m; };
@@ -734,14 +757,14 @@ function makeRickshaw() {
   const front = new T.Group(); front.position.set(0, 0, 1.15); g.add(front); wheel(0, 0, front); rod([0, 0.36, 0], [0, 1.1, -0.18], 0.025, '#222', front); rod([-0.3, 1.12, -0.24], [0.3, 1.12, -0.24], 0.02, '#cfd4d8', front);
   rod([0, 0.95, 0.99], [0, 0.45, 0.3], 0.028, '#1f1f1f'); rod([0, 0.45, 0.3], [0, 0.9, 0.12], 0.028, '#1f1f1f'); rod([0, 0.45, 0.3], [0, 0.42, -0.75], 0.03, '#1f1f1f'); rod([-0.52, 0.36, -0.75], [0.52, 0.36, -0.75], 0.025, '#444');
   M(new T.BoxGeometry(0.2, 0.07, 0.28), '#2a2a2a', 0, 0.94, 0.1);
-  M(new T.BoxGeometry(0.92, 0.07, 0.85), '#d3222a', 0, 0.58, -0.62); M(new T.BoxGeometry(0.9, 0.2, 0.46), '#0a57a5', 0, 0.72, -0.82); M(new T.BoxGeometry(0.88, 0.1, 0.46), '#ffc62e', 0, 0.86, -0.82); M(new T.BoxGeometry(0.88, 0.5, 0.09), '#d3222a', 0, 1.12, -1.06);
+  M(new T.BoxGeometry(0.92, 0.07, 0.95), '#d3222a', 0, 0.53, -0.57); M(new T.BoxGeometry(0.9, 0.2, 0.46), '#0a57a5', 0, 0.69, -0.82); M(new T.BoxGeometry(0.88, 0.1, 0.46), '#ffc62e', 0, 0.86, -0.82); M(new T.BoxGeometry(0.88, 0.5, 0.09), '#d3222a', 0, 1.12, -1.06);
   for (const s of [-1, 1]) { M(new T.BoxGeometry(0.06, 0.34, 0.52), '#0b8a5f', s * 0.46, 0.95, -0.82); M(new T.CylinderGeometry(0.38, 0.38, 0.1, 16, 1, true, 0, Math.PI).rotateZ(Math.PI / 2).rotateX(0), '#ffc62e', s * 0.52, 0.42, -0.75).material.side = T.DoubleSide; }
   // folding hood, in painted stripes
   const hood = (a0, a1, c, r) => { const m = M(new T.CylinderGeometry(r, r, 0.98, 10, 1, true, a0, a1 - a0).rotateZ(Math.PI / 2), c, 0, 1.12, -0.72); m.material.side = T.DoubleSide; };
   ['#0a57a5', '#d3222a', '#ffc62e', '#0b8a5f', '#d3222a'].forEach((c, i) => hood(Math.PI * (1 + i * 0.13), Math.PI * (1 + (i + 1) * 0.13), c, 0.66));
   const back = document.createElement('canvas'); back.width = 256; back.height = 128; { const c = back.getContext('2d'); c.fillStyle = '#0a57a5'; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#ffc62e'; c.lineWidth = 10; c.strokeRect(8, 8, 240, 112); for (const [x, k] of [[62, '#ff5d73'], [194, '#ff5d73']]) { c.fillStyle = k; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.047) * 16, 64 + Math.sin(i * 1.047) * 16, 13, 0, 7); c.fill(); } c.fillStyle = '#ffe98a'; c.beginPath(); c.arc(x, 64, 11, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 40px "Baloo Da 2","Hind Siliguri",sans-serif'; c.fillText('সিকৃবি', 128, 78, 90); }
   const bt = new T.CanvasTexture(back); bt.colorSpace = T.SRGBColorSpace; const bp = new T.Mesh(new T.PlaneGeometry(0.88, 0.42), new T.MeshLambertMaterial({ map: bt })); bp.position.set(0, 0.98, -1.41); bp.rotation.y = Math.PI; g.add(bp);
-  const puller = makePerson('#e8e4d4', '#3c6e8f'); puller.position.set(0, 0.12, 0.08); g.add(puller);
+  const puller = makePerson('#e8e4d4', '#3c6e8f'); puller.position.set(0, 0.12, -0.01); g.add(puller);
   puller.userData.body.rotation.x = 0.16; puller.userData.a.rotation.x = puller.userData.b.rotation.x = -1.0;
   g.userData = { wheels, front, puller };
   return g;

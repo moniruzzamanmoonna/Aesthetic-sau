@@ -552,6 +552,15 @@
               ".validate": false
             }
           },
+          "c": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "k": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+          },
+          "w": {
+            ".validate": "newData.isNumber()"
+          },
           "busy": {
             ".validate": "newData.isNumber()"
           },

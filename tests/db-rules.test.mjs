@@ -517,3 +517,14 @@ test('saumap replies: everyone reads, only an admin writes, only on a real comme
   await assertSucceeds(anon().ref('saumap/replies').get());
   await assertSucceeds(adminDb().ref('saumap/replies/n1').remove());
 });
+
+test('saumap live: points and time on the site stay within bounds, only on your own entry', async () => {
+  const v = env.authenticatedContext('visitor1').database(), me = v.ref('saumap/live/visitor1_abc123'), base = { n: 'Nil', c: Date.now() - 1000, k: 3, w: 5941000, t: TS };
+  await assertSucceeds(me.set(base));
+  await assertFails(me.set({ ...base, k: 1000 }));
+  await assertFails(me.set({ ...base, k: -1 }));
+  await assertFails(me.set({ ...base, k: 'many' }));
+  await assertFails(me.set({ ...base, c: Date.now() + 3600000 }));
+  await assertFails(me.set({ ...base, points: 5 }));
+  await assertFails(v.ref('saumap/live/visitor2_abc123').set(base));
+});

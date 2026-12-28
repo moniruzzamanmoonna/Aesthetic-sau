@@ -7,8 +7,8 @@ const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 async function load() {
   const r = await fetch('campus.json'); if (!r.ok) throw Error(r.status);
   const rd = r.body.getReader(), parts = []; let n = 0;
-  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('lt').textContent = 'ম্যাপ নামছে… ' + bn(Math.round(n / 1024)) + ' KB'; }
-  $('lt').textContent = 'ক্যাম্পাস বানানো হচ্ছে…';
+  for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('lt').textContent = tr('ম্যাপ নামছে… ') + bn(Math.round(n / 1024)) + ' KB'; }
+  $('lt').textContent = tr('ক্যাম্পাস বানানো হচ্ছে…');
   await Promise.race([document.fonts.load('700 40px "Baloo Da 2"', 'সিকৃবি'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   await new Promise(r => setTimeout(r, 30));
   start(JSON.parse(await new Blob(parts).text()));
@@ -18,7 +18,7 @@ function start(D) {
   const cv = $('v');
   let R;
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); }
-  catch { $('lt').textContent = 'এই ব্রাউজারে 3D (WebGL) চলছে না। Chrome দিয়ে খুলে দেখো।'; return; }
+  catch { $('lt').textContent = tr('এই ব্রাউজারে 3D (WebGL) চলছে না। Chrome দিয়ে খুলে দেখো।'); return; }
   let ratio = Math.min(devicePixelRatio, touch ? 1.5 : 2);
   R.shadowMap.enabled = true; R.shadowMap.type = T.PCFSoftShadowMap;
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, 0.15, 3000);
@@ -52,7 +52,7 @@ function start(D) {
   const X0 = D.x0, Y0 = D.y0, MW = (D.nx - 1) * D.s, MH = (D.ny - 1) * D.s, X1 = X0 + MW, Y1 = Y0 + MH;
   const sd = new T.Vector3(); let tod = 'day';
   const W = buildWorld(D, scene), { H, M } = W;
-  const setTod = k => { tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; u.cl.value = t.c || 1; u.mo.value = k === 'night' ? 1 : 0; W.lampMat.emissiveIntensity = t.l; W.lit(t.g || 0); $('bt').textContent = { day: 'বিকাল করো', eve: 'রাত করো', night: 'দিন করো' }[k]; };
+  const setTod = k => { tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; u.cl.value = t.c || 1; u.mo.value = k === 'night' ? 1 : 0; W.lampMat.emissiveIntensity = t.l; W.lit(t.g || 0); $('bt').textContent = { day: tr('বিকাল করো'), eve: tr('রাত করো'), night: tr('দিন করো') }[k]; };
   setTod('day');
 
   // ---------- routing on the real road network
@@ -86,6 +86,28 @@ function start(D) {
     for (let i = 0; i < 3; i++) { const g = makeRickshaw(), a = campus[(r() * campus.length) | 0]; scene.add(g); npc.push({ g, a, b: adj[a][0][0], t: 0, v: 2.8, ph: 0, o: 1.2, h: 0, rk: 1 }); }
   }
   const free = (x, y, r) => { for (let k = 0; k < 8; k++) if (M(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r) & 1) return false; return true; };
+  // how deep a spot is in something solid: 0 is free ground
+  const depth = (x, y, r) => { let n = M(x, y) & 1 ? 8 : 0; for (let k = 0; k < 8; k++) if (M(x + Math.cos(k * 0.785) * r, y + Math.sin(k * 0.785) * r) & 1) n++; return n; };
+  // road points that touch something solid step aside a little, so a rickshaw fits past
+  N.forEach(n => { if (!depth(n[0], n[1], 0.8)) return; for (const q of [0.4, 0.8, 1.2, 1.6, 2]) for (let k = 0; k < 8; k++) { const x = n[0] + Math.cos(k * 0.785) * q, y = n[1] + Math.sin(k * 0.785) * q; if (!depth(x, y, 0.8)) { n[0] = x; n[1] = y; return; } } });
+  // moves in short steps, so no speed can jump a wall; whoever is already stuck may only move outwards. 0 clear, 1 slid along, 2 stopped
+  const shift = (dx, dy, r) => {
+    const n = Math.ceil(Math.hypot(dx, dy) / 0.25) || 1; let hit = 0; dx /= n; dy /= n;
+    for (let i = 0; i < n; i++) { const now = depth(P.x, P.y, r), ok = (x, y) => { const d = depth(x, y, r); return !d || d <= now; };
+      if (ok(P.x + dx, P.y + dy)) { P.x += dx; P.y += dy; continue; } hit = 1; if (ok(P.x + dx, P.y)) P.x += dx; else if (ok(P.x, P.y + dy)) P.y += dy; else return 2; }
+    return hit;
+  };
+  // how squarely a direction runs into what is ahead: 1 head on, 0 along it
+  const facing = (c, s, r) => { let x = 0, y = 0; for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, u = Math.cos(a), v = Math.sin(a); for (const q of [r + 0.3, r + 1]) if (M(P.x + u * q, P.y + v * q) & 1) { x += u; y += v; } } const l = Math.hypot(x, y); return l < 0.5 ? 1 : (x * c + y * s) / l; };
+  const shut = () => W.shut.some(s => { let d = 1e9; s.p.forEach((a, i) => { const b = s.p[(i + 1) % s.p.length], ux = b[0] - a[0], uy = b[1] - a[1], t = Math.max(0, Math.min(1, ((P.x - a[0]) * ux + (P.y - a[1]) * uy) / (ux * ux + uy * uy))); d = Math.min(d, Math.hypot(P.x - a[0] - ux * t, P.y - a[1] - uy * t)); }); return d < 3.5; });
+  // free way from here to the nearest road, around buildings and walls
+  const toRoad = r => {
+    const x0 = Math.floor(P.x) + 0.5, y0 = Math.floor(P.y) + 0.5, K = (i, j) => i * 1000 + j, from = new Map([[K(0, 0), null]]), q = [[0, 0]]; let at = null;
+    for (let n = 0; n < q.length && n < 90000; n++) { const [i, j] = q[n], x = x0 + i, y = y0 + j; if (M(x, y) & 2 && !(M(x, y) & 1)) { const m = W.nearNode(x, y); if (Math.hypot(N[m][0] - x, N[m][1] - y) < 3.2) { at = [i, j, m]; break; } }
+      const d = depth(x, y, r); for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]]) { const a = i + u, b = j + v, k = K(a, b); if (Math.abs(a) > 400 || Math.abs(b) > 400 || from.has(k)) continue; const e = depth(x0 + a, y0 + b, r); if (e && e > d) continue; from.set(k, [i, j]); q.push([a, b]); } }
+    if (!at) return null; const p = []; for (let c = [at[0], at[1]]; c; c = from.get(K(c[0], c[1]))) p.unshift([x0 + c[0], y0 + c[1]]);
+    return { p: p.filter((_, i) => i % 3 === 2), node: at[2] };
+  };
 
   // ---------- input
   const keys = {}, joy = { x: 0, y: 0 };
@@ -118,7 +140,7 @@ function start(D) {
     for (const t of ['pointerup', 'pointercancel']) j.addEventListener(t, () => { id = null; joy.x = joy.y = 0; b.style.transform = ''; }); }
 
   // ---------- modes and HUD
-  let hintT; const hint = (s, ms = 6000) => { $('hint').textContent = s; $('hint').hidden = !s; clearTimeout(hintT); if (s && ms) hintT = setTimeout(() => $('hint').hidden = true, ms); };
+  let hintT; const hint = (s, ms = 6000) => { $('hint').textContent = tr(s); $('hint').hidden = !s; clearTimeout(hintT); if (s && ms) hintT = setTimeout(() => $('hint').hidden = true, ms); };
   const ctl = { walk: 'গোল জয়স্টিকটা চেপে সামনে ঠেলো, ডানে-বাঁয়ে ঠেললে ঘুরবে। পুরোটা ঠেললে দৌড়াবে।', ride: 'জয়স্টিক সামনে ঠেললে রিকশা চলবে, ডানে-বাঁয়ে ঠেললে ঘুরবে। জোরে যেতে নাইট্রো চাপো।', top: 'টেনে সরাও, জুম করো। কোনো জায়গার নামে চাপ দিলে সেখানে যাবে।' };
   // ---------- drone tour: circles each place, then flies on to the next one by itself
   const drone = { t: 0, i: 0, stop: false, x: 0, y: 0, a: 0, z: 0 };
@@ -138,16 +160,16 @@ function start(D) {
     if (performance.now() - lastDrag > 1500 && !ptr.size) yaw *= Math.exp(-dt * 1.5);
     const f = s.f + s.turn * ease(Math.min(1, u / s.stay)) + yaw, r = mix(s.r, e.r) * (cam.aspect < 0.8 ? 1.15 : 1), x = mix(s.x, e.x), y = mix(s.y, e.y); drone.x = x; drone.y = y;
     const px = x + Math.cos(f) * r, py = y + Math.sin(f) * r; cp.set(px, Math.max(mix(s.top + s.h, e.top + e.h), i || k ? roof(px, py) : 0), -py); ct.set(x, mix((s.gz + s.top) / 2, (e.gz + e.top) / 2), -y);
-    const j = k > 0.5 ? (i + 1) % L.length : i; if (drone.i !== j || drone.fresh) { drone.i = j; drone.fresh = false; $('wn').textContent = L[j].name; $('ws').textContent = 'ড্রোন ভিউ ' + bn(j + 1) + '/' + bn(L.length); }
+    const j = k > 0.5 ? (i + 1) % L.length : i; if (drone.i !== j || drone.fresh) { drone.i = j; drone.fresh = false; $('wn').textContent = pn(L[j].name); $('ws').textContent = tr('ড্রোন ভিউ ') + bn(j + 1) + '/' + bn(L.length); }
   };
   const ext = { lock: false, path: null, race: null, frame: null }; // set by live.js while a race is on
   // the side buttons fade to half after 10 s, and come back when touched
   let dimT; const wake = () => { $('side').classList.remove('dim'); clearTimeout(dimT); dimT = setTimeout(() => $('side').classList.add('dim'), 10000); };
   for (const e of ['pointerdown', 'pointerleave', 'focusin']) $('side').addEventListener(e, wake);
   const setMode = m => {
-    if (ext.race && (m === 'walk' || m === 'drone')) return hint('রেস চলছে। আগে রেস শেষ করো বা ছেড়ে দাও।', 4000);
+    if (ext.race && (m === 'walk' || m === 'drone')) return hint(tr('রেস চলছে। আগে রেস শেষ করো বা ছেড়ে দাও।'), 4000);
     const air = m === 'top' || m === 'drone'; if (!air) prev = m; mode = m; P.v = 0;
-    kn.t = kn.r = kn.z = 0; if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = 'থামাও'; } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; }
+    kn.t = kn.r = kn.z = kn.fall = P.bump = 0; if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = tr('থামাও'); } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; }
     $('intro').hidden = true; $('hud').hidden = false; wake(); for (const [i, k] of [['mw', 'walk'], ['mr', 'ride'], ['mt', 'top'], ['md', 'drone']]) $(i).setAttribute('aria-pressed', k === m);
     $('joy').classList.toggle('on', !air); $('mini').hidden = m === 'top'; if (m === 'top') where();
     if (m === 'ride') { // put the rickshaw on the road
@@ -158,21 +180,21 @@ function start(D) {
   const go = pl => {
     if (ext.race) return;
     $('places').hidden = true; if (mode === 'top' || mode === 'intro' || mode === 'drone') setMode(prev);
-    const s = W.nearNode(P.x, P.y), r = route(s, pl.node); auto = { p: r.p, i: 0, pl }; yaw = 0; hint(pl.name + ' যাচ্ছি। নিজে চালাতে যেকোনো দিকে চাপ দাও।', 5000);
+    const w = toRoad(prev === 'ride' ? 0.8 : 0.35), s = w ? w.node : W.nearNode(P.x, P.y), r = route(s, pl.node); if (!w) { P.x = N[s][0]; P.y = N[s][1]; snap = true; } auto = { p: (w ? w.p : []).concat(r.p), i: 0, pl, st: 0 }; yaw = 0; hint(pn(pl.name) + tr(' যাচ্ছি। নিজে চালাতে যেকোনো দিকে চাপ দাও।'), 5000);
   };
   $('gw').onclick = () => setMode('walk'); $('gr').onclick = () => setMode('ride'); $('mw').onclick = () => setMode('walk'); $('mr').onclick = () => setMode('ride');
   $('mt').onclick = () => setMode('top'); $('mini').onclick = () => setMode('top'); $('bt').onclick = () => setTod({ day: 'eve', eve: 'night', night: 'day' }[tod]);
-  $('md').onclick = $('gd').onclick = () => setMode('drone'); $('dp').onclick = () => { drone.stop = !drone.stop; $('dp').textContent = drone.stop ? 'আবার চালাও' : 'থামাও'; };
+  $('md').onclick = $('gd').onclick = () => setMode('drone'); $('dp').onclick = () => { drone.stop = !drone.stop; $('dp').textContent = drone.stop ? tr('আবার চালাও') : tr('থামাও'); };
   $('nb').addEventListener('pointerdown', e => { e.preventDefault(); boost(); }); $('nb').onclick = () => boost();
   $('px').onclick = () => { $('places').hidden = true; $('bp').focus(); };
   $('bp').onclick = () => {
     if (ext.race) return; document.querySelectorAll('.sheet').forEach(s => s.hidden = true);
     const { d: far } = spread(W.nearNode(P.x, P.y)), l = $('plist'); l.textContent = '';
-    W.places.map(p => ({ p, d: far[p.node] })).sort((a, b) => a.d - b.d).forEach(({ p, d }) => { const b = document.createElement('button'), n = document.createElement('span'), i = document.createElement('i'); n.textContent = p.num ? p.name + ' (নাম বসানো বাকি)' : p.name; i.textContent = bn(Math.round(d / 10) * 10) + ' মি'; b.append(n, i); b.onclick = () => go(p); l.append(b); });
+    W.places.map(p => ({ p, d: far[p.node] })).sort((a, b) => a.d - b.d).forEach(({ p, d }) => { const b = document.createElement('button'), n = document.createElement('span'), i = document.createElement('i'); n.textContent = p.num ? pn(p.name) + tr(' (নাম বসানো বাকি)') : pn(p.name); i.textContent = bn(Math.round(d / 10) * 10) + tr(' মি'); b.append(n, i); b.onclick = () => go(p); l.append(b); });
     $('places').hidden = false; l.firstChild.focus();
   };
   // floating names
-  const tags = W.places.map(p => { const e = document.createElement('span'); e.textContent = p.num ? bn(p.num) : p.name; e.className = p.num ? 'n' : p.k === 'gate' ? 'g' : ''; e.onclick = () => mode === 'top' && go(p); $('tags').append(e); return { p, e, v: new T.Vector3(p.x, p.top, -p.y), w: 0 }; });
+  const tags = W.places.map(p => { const e = document.createElement('span'); e.textContent = p.num ? bn(p.num) : pn(p.name); e.className = p.num ? 'n' : p.k === 'gate' ? 'g' : ''; e.onclick = () => mode === 'top' && go(p); $('tags').append(e); return { p, e, v: new T.Vector3(p.x, p.top, -p.y), w: 0 }; });
   const drawTags = () => {
     const w = innerWidth, h = innerHeight, far = mode === 'walk' || mode === 'ride' ? 130 : mode === 'drone' ? 260 : 1e4, used = [];
     tags.forEach(t => { if (!t.w) t.w = t.e.offsetWidth; t.d = cam.position.distanceTo(t.v); });
@@ -202,8 +224,8 @@ function start(D) {
   const where = () => {
     let r = null, d = 7; D.roads.forEach(q => { const k = segD(q.p, P.x, P.y); if (k < d && (q.n || !r)) { r = q; if (!q.n) return; d = k; } });
     const inU = W.inside(D.uni, P.x, P.y), pl = W.places.filter(p => !p.num).map(p => [Math.hypot(p.x - P.x, p.y - P.y), p]).sort((a, b) => a[0] - b[0])[0];
-    $('wn').textContent = r && r.n || (r ? (inU ? 'ক্যাম্পাসের ভেতরের রাস্তা' : 'ক্যাম্পাসের বাইরের রাস্তা') : inU ? 'ক্যাম্পাসের ভেতরে' : 'ক্যাম্পাসের বাইরে');
-    $('ws').textContent = 'কাছেই: ' + pl[1].name + ', ' + bn(Math.round(pl[0] / 5) * 5) + ' মি';
+    $('wn').textContent = r && pn(r.n) || (r ? (inU ? tr('ক্যাম্পাসের ভেতরের রাস্তা') : tr('ক্যাম্পাসের বাইরের রাস্তা')) : inU ? tr('ক্যাম্পাসের ভেতরে') : tr('ক্যাম্পাসের বাইরে'));
+    $('ws').textContent = tr('কাছেই: ') + pn(pl[1].name) + ', ' + bn(Math.round(pl[0] / 5) * 5) + tr(' মি');
   };
 
   // ---------- movement
@@ -215,30 +237,30 @@ function start(D) {
     const f = (cam.aspect < 0.8 ? 70 : 58) + (hot && !calm ? 14 : 0); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   };
   // rickshaw crashes: the slower one is thrown aside and spins, the faster one keeps going
-  const kn = { t: 0, len: 1, x: 0, y: 0, r: 0, z: 0, turn: 0, safe: 0 };
+  const kn = { t: 0, len: 1, x: 0, y: 0, r: 0, z: 0, turn: 0, safe: 0, fall: 0 };
   const knock = (dx, dy, v, soft) => {
     if (kn.safe > 0) return false; const l = Math.hypot(dx, dy) || 1, q = soft ? 3 : 7 + Math.min(17, v) * 0.4;
-    kn.x = dx / l * q; kn.y = dy / l * q; kn.t = kn.len = soft ? 0.4 : 0.9; kn.safe = soft ? 1 : 2.6; kn.turn = soft || calm ? 0 : (dx * Math.sin(P.a) - dy * Math.cos(P.a) > 0 ? -1 : 1) * Math.PI * 2; if (!soft) { P.v = 0; nitro.on = 0; } return true;
+    kn.x = dx / l * q; kn.y = dy / l * q; kn.t = kn.len = soft ? 0.4 : 0.9; kn.safe = soft ? 1 : 2.6; kn.fall = !soft && mode === 'walk' ? 1.7 : 0; kn.turn = soft || calm || mode === 'walk' ? 0 : (dx * Math.sin(P.a) - dy * Math.cos(P.a) > 0 ? -1 : 1) * Math.PI * 2; if (!soft) { P.v = 0; nitro.on = 0; } return true;
   };
   const fly = dt => {
-    kn.t = Math.max(0, kn.t - dt); const u = kn.t / kn.len, nx = P.x + kn.x * u * dt, ny = P.y + kn.y * u * dt;
-    if (free(nx, ny, 0.8) || !free(P.x, P.y, 0.8)) { P.x = nx; P.y = ny; } else if (free(nx, P.y, 0.8)) P.x = nx; else if (free(P.x, ny, 0.8)) P.y = ny;
+    kn.t = Math.max(0, kn.t - dt); const u = kn.t / kn.len; shift(kn.x * u * dt, kn.y * u * dt, mode === 'ride' ? 0.8 : 0.35);
     kn.r = kn.turn * (1 - u * u); kn.z = kn.turn ? Math.sin(Math.PI * u) * 0.5 : 0; if (!kn.t) kn.r = kn.z = 0;
   };
-  const hits = (x, y) => { const dx = x - P.x, dy = y - P.y, c = Math.cos(P.a), s = Math.sin(P.a); return Math.abs(dx * c + dy * s) < 2.3 && Math.abs(dy * c - dx * s) < 1.15; };
+  const hits = (x, y, slim) => { const dx = x - P.x, dy = y - P.y, c = Math.cos(P.a), s = Math.sin(P.a); return Math.abs(dx * c + dy * s) < (slim ? 1.7 : 2.3) && Math.abs(dy * c - dx * s) < (slim ? 0.95 : 1.15); };
   const crashNpc = () => npc.forEach(n => {
     if (!n.rk || !n.g.visible || n.hit > 0) return; const x = n.g.position.x, y = -n.g.position.z, v = Math.abs(P.v); if (v < 0.5 || !hits(x, y)) return;
     if (v >= n.v) { n.hit = 1.8; const dx = x - P.x + Math.cos(P.a), dy = y - P.y + Math.sin(P.a), l = Math.hypot(dx, dy) || 1; n.kx = dx / l * 3.2; n.ky = dy / l * 3.2; P.v *= 0.88; } else knock(P.x - x + Math.cos(n.h), P.y - y + Math.sin(n.h), n.v);
   });
   const step = dt => {
     kn.safe = Math.max(0, kn.safe - dt); if (kn.t > 0) { fly(dt); if (kn.turn) return; }
+    if (kn.fall > 0) { kn.fall = Math.max(0, kn.fall - dt); P.v = 0; return; } P.bump = Math.max(0, (P.bump || 0) - dt);
     if (mode === 'ride' && !ext.lock) crashNpc();
     let f = (keys.f || 0) - (keys.b || 0) + joy.y, s = (keys.r || 0) - (keys.l || 0) + joy.x; if (ext.lock) f = s = 0; const man = Math.abs(f) + Math.abs(s) > 0.15, ride = mode === 'ride';
     if (man && auto) { auto = null; hint(ctl[mode], 4000); }
     let want = 0, dir = P.a;
     if (auto) {
       const p = auto.p; while (auto.i < p.length && Math.hypot(p[auto.i][0] - P.x, p[auto.i][1] - P.y) < (ride ? 3 : 1.8)) auto.i++;
-      if (auto.i >= p.length) { hint(auto.pl.name + ' চলে এসেছি।', 5000); auto = null; }
+      if (auto.i >= p.length) { hint(pn(auto.pl.name) + tr(' চলে এসেছি।'), 5000); auto = null; }
       else { dir = Math.atan2(p[auto.i][1] - P.y, p[auto.i][0] - P.x); const off = Math.abs(Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a))); want = (ride ? (nitro.on > 0 ? 13 : 8) : 3.4) * (off > 1 ? 0.25 : off > 0.4 ? 0.6 : 1); P.a = lerpA(P.a, dir, 1 - Math.exp(-dt * (ride ? 4 : 7))); }
     } else if (ride) {
       want = f > 0 ? 9 * Math.min(1, f) : f < 0 ? 2 * f : 0; if (nitro.on > 0 && f >= 0) want = 17; if (ext.race && !(M(P.x, P.y) & 2)) want *= 0.5; /* grass slows a racer */ P.a -= s * dt * 1.5 * Math.min(1, Math.abs(P.v) / 2.5) * (P.v < 0 ? -1 : 1); rk.userData.front.rotation.y = -s * 0.45;
@@ -247,20 +269,28 @@ function start(D) {
       P.cam = (P.cam ?? P.a) - s * Math.abs(s) * dt * 2.1; P.a = lerpA(P.a, P.cam, 1 - Math.exp(-dt * 10));
       want = f > 0.12 ? (keys.run || joy.y > 0.9 ? 6.5 : 3.4 * Math.min(1, f + 0.2)) : f < -0.3 ? -1.8 : 0;
     }
+    if (P.bump > 0) want = 0;
     P.v += (want - P.v) * (1 - Math.exp(-dt * (ride ? (nitro.on > 0 ? 3.5 : 1.8) : 9)));
-    const m = P.v * dt, r = ride ? 0.8 : 0.35, nx = P.x + Math.cos(P.a) * m, ny = P.y + Math.sin(P.a) * m;
-    if (auto || free(nx, ny, r) || !free(P.x, P.y, r)) { P.x = nx; P.y = ny; } else if (free(nx, P.y, r)) P.x = nx; else if (free(P.x, ny, r)) P.y = ny; else P.v = 0;
+    const m = P.v * dt, r = ride ? 0.8 : 0.35, was = P.v, ox = P.x, oy = P.y, hit = m ? shift(Math.cos(P.a) * m, Math.sin(P.a) * m, r) : 0;
+    if (hit) {
+      const g = Math.sign(m), sq = facing(Math.cos(P.a) * g, Math.sin(P.a) * g, r);
+      if (auto) { auto.st += dt * (Math.hypot(P.x - ox, P.y - oy) < Math.abs(m) * 0.4 ? 1 : 0.2); if (auto.st > 1.2) { auto.st = 0; const q = auto.p[auto.i]; if (q) { P.x = q[0]; P.y = q[1]; } } }
+      else if (ride && Math.abs(was) > 2.5 && (hit === 2 || sq > 0.6)) { P.v = -g * Math.max(3.2, Math.min(7, Math.abs(was) * 0.45)); P.bump = 0.55; nitro.on = 0; } // bounces back
+      else if (hit === 2) P.v = 0; else if (ride) P.v *= Math.exp(-dt * 2.5 * Math.max(0, sq));
+      if (!auto && shut()) hint(tr('এটা সংরক্ষিত এলাকা। ভেতরে ঢোকা যাবে না।'), 3000);
+    } else if (auto) auto.st = Math.max(0, auto.st - dt * 0.3);
     P.x = Math.max(X0 + 6, Math.min(X1 - 6, P.x)); P.y = Math.max(Y0 + 6, Math.min(Y1 - 6, P.y));
     P.ph += Math.abs(m) * (ride ? 1.6 : 2.3);
   };
   const tilt = (o, x, y, a, l) => { const p = Math.atan2(H(x + Math.cos(a) * l, y + Math.sin(a) * l) - H(x - Math.cos(a) * l, y - Math.sin(a) * l), 2 * l); o.rotation.order = 'YXZ'; o.rotation.x = -p; };
-  const roll = (u, ph) => { u.wheels.forEach(w => w.rotation.x = ph * 1.8); const q = u.puller.userData; q.L.rotation.x = -0.65 + Math.sin(ph) * 0.38; q.R.rotation.x = -0.65 - Math.sin(ph) * 0.38; };
+  const roll = (u, ph) => { u.wheels.forEach(w => w.rotation.x = ph * 1.8); const q = u.puller.userData, s = Math.sin(ph) * 0.36; q.L.rotation.x = -0.95 + s; q.R.rotation.x = -0.95 - s; q.L.knee.rotation.x = 0.8 - Math.cos(ph) * 0.3 - s * 0.6; q.R.knee.rotation.x = 0.8 + Math.cos(ph) * 0.3 + s * 0.6; };
+  const lie = t => t >= 1.7 ? 0 : Math.min(1, t / 0.25, (1.7 - t) / 0.45); // someone knocked over: falls, then gets up
   const actors = dt => {
     const ride = mode === 'ride' || ((mode === 'top' || mode === 'drone') && prev === 'ride'), z = H(P.x, P.y) + 0.08 + kn.z, fa = P.a + kn.r;
     rk.visible = ride; if (ride) { rk.position.set(P.x, z, -P.y); rk.rotation.y = fa + Math.PI / 2; tilt(rk, P.x, P.y, P.a, 1); roll(rk.userData, P.ph); if (auto) rk.userData.front.rotation.y = 0; }
     const u = me.userData;
-    if (ride) { me.position.set(P.x - Math.cos(fa) * 0.8, z + 0.02, -(P.y - Math.sin(fa) * 0.8)); me.rotation.y = fa + Math.PI / 2; u.L.rotation.x = u.R.rotation.x = -1.25; u.a.rotation.x = u.b.rotation.x = -0.6; u.body.position.y = 0.06; }
-    else { me.position.set(P.x, z, -P.y); me.rotation.y = P.a + Math.PI / 2; swing(u, P.ph, Math.min(1, Math.abs(P.v) / 3.4) * 0.75); }
+    if (ride) sit(me, rk);
+    else { if (me.parent !== scene) scene.add(me); me.position.set(P.x, z, -P.y); me.rotation.y = P.a + Math.PI / 2; me.rotation.order = 'YXZ'; me.rotation.x = -1.45 * lie(1.7 - kn.fall); swing(u, P.ph, Math.min(1, Math.abs(P.v) / 3.4) * 0.75); }
     npc.forEach(n => {
       const A = N[n.a], B = N[n.b], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; n.t += n.v * dt / L; n.ph += n.v * dt * (n.rk ? 1.6 : 2.6);
       if (n.t >= 1) { n.t = 0; const o = adj[n.b].map(e => e[0]).filter(i => i !== n.a && W.inside(D.uni, N[i][0], N[i][1])); const nx = o.length ? o[(n.ph * 97 | 0) % o.length] : n.a; n.a = n.b; n.b = nx; return; }
@@ -314,9 +344,10 @@ function start(D) {
   if (hot && hot.ready) hot.ready(back); else back(hot && hot.data);
   window.__c = { kn, knock, npc, nitro, boost, drone, tour, cam, P, W, R, frame, setMode, go, route, setTod, top, D, keys, get auto() { return auto; }, get mode() { return mode; } };
   if (mode === 'intro') $('intro').hidden = false;
-  startLive({ knock, hits, P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, eye: () => mode === 'drone' ? drone : P, mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
+  startLive({ knock, hits, P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, tilt, lie, eye: () => mode === 'drone' ? drone : P, mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
     teleport: (x, y) => { x = Math.max(X0 + 6, Math.min(X1 - 6, x)); y = Math.max(Y0 + 6, Math.min(Y1 - 6, y)); auto = null; if (mode !== 'walk') setMode('walk'); P.x = x; P.y = y; P.v = 0; snap = true; } }).catch(e => console.error(e));
+  onLang(() => { tags.forEach(t => { t.e.textContent = t.p.num ? bn(t.p.num) : pn(t.p.name); t.w = 0; }); setTod(tod); $('dp').textContent = tr(drone.stop ? 'আবার চালাও' : 'থামাও'); drone.fresh = true; $('places').hidden = true; if (mode !== 'intro') { where(); hint(ctl[mode] || '', 6000); } });
   $('load').remove(); requestAnimationFrame(loop);
 }
-load().catch(e => { $('lt').textContent = 'ম্যাপ খুলল না। পেজটা আবার লোড করো।'; console.error(e); });
+load().catch(e => { $('lt').textContent = tr('ম্যাপ খুলল না। পেজটা আবার লোড করো।'); console.error(e); });
 }

@@ -6,12 +6,12 @@ async function startLive(A) {
   const cut = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
   const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
   let tried = false, myName = cut(store.get('sau-name'), 24).replace(/^অতিথি( [০-৯]+)?$/, ''), B = null, peers = [];
-  const nameOf = d => cut(d && d.n, 24) || 'একজন';
+  const nameOf = d => cut(d && d.n, 24) || tr('একজন');
   const inputs = [$('nm'), $('fn'), $('rn')];
   const setName = v => { v = cut(v, 24); if (v && v !== myName) { myName = v; store.set('sau-name', v); B && B.setMe({ n: v }); } for (const i of inputs) if (i.value !== myName && document.activeElement !== i) i.value = myName; };
   const named = () => {
     if ($('intro').hidden) return true; setName($('nm').value); const ok = !!cut($('nm').value, 24);
-    $('ne').textContent = ok ? '' : 'আগে একটা নাম লেখো, যেকোনো নাম চলবে।'; $('nm').setAttribute('aria-invalid', !ok); if (!ok) $('nm').focus(); return ok;
+    $('ne').textContent = ok ? '' : tr('আগে একটা নাম লেখো, যেকোনো নাম চলবে।'); $('nm').setAttribute('aria-invalid', !ok); if (!ok) $('nm').focus(); return ok;
   };
   // the first page asks for a name before any of its start buttons works
   $('go').addEventListener('click', e => {
@@ -20,63 +20,63 @@ async function startLive(A) {
   $('nm').addEventListener('input', () => { $('ne').textContent = ''; $('nm').removeAttribute('aria-invalid'); });
   $('nm').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('gw').click(); });
   for (const i of inputs) { i.value = myName; i.addEventListener('change', () => setName(i.value)); }
-  const sheets = ['places', 'notes', 'race'], open = id => { sheets.forEach(s => $(s).hidden = s !== id); if (id) $(id).querySelector('button,input').focus(); };
+  const sheets = ['places', 'notes', 'race', 'top'], open = id => { sheets.forEach(s => $(s).hidden = s !== id); if (id) $(id).querySelector('button,input').focus(); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { open(null); A.focus(); });
 
   // ---------- comments
   const LAB = { new: 'নতুন', todo: 'করা হবে', done: 'হয়ে গেছে', no: 'বাদ' }; let notes = [], filter = 'all', at = null;
   const spotNow = () => { const P = A.eye(), p = W.places.filter(p => !p.num).map(p => [Math.hypot(p.x - P.x, p.y - P.y), p]).sort((a, b) => a[0] - b[0])[0][1]; return { p: p.name, x: Math.round(P.x), y: Math.round(P.y) }; };
   const msg = (s, bad) => { $('fm').textContent = s; $('fm').className = bad ? 'bad' : ''; };
-  const ago = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 1 ? 'এইমাত্র' : m < 60 ? bn(Math.floor(m)) + ' মিনিট আগে' : m < 1440 ? bn(Math.floor(m / 60)) + ' ঘণ্টা আগে' : bn(Math.floor(m / 1440)) + ' দিন আগে'; };
+  const ago = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 1 ? tr('এইমাত্র') : m < 60 ? bn(Math.floor(m)) + tr(' মিনিট আগে') : m < 1440 ? bn(Math.floor(m / 60)) + tr(' ঘণ্টা আগে') : bn(Math.floor(m / 1440)) + tr(' দিন আগে'); };
   let draft = null; // the reply the admin is writing; kept while the list redraws
   const replyBox = n => {
-    const f = el('form', 'rf'), t = el('textarea'), s = el('button', 'main', 'রিপ্লাই পাঠাও'), x = el('button', 'alt', 'বাতিল'), w = el('div', 'row'); t.id = 'fr'; t.rows = 2; t.maxLength = 500; t.value = draft.t; t.setAttribute('aria-label', 'তোমার রিপ্লাই'); x.type = 'button';
+    const f = el('form', 'rf'), t = el('textarea'), s = el('button', 'main', tr('রিপ্লাই পাঠাও')), x = el('button', 'alt', tr('বাতিল')), w = el('div', 'row'); t.id = 'fr'; t.rows = 2; t.maxLength = 500; t.value = draft.t; t.setAttribute('aria-label', tr('তোমার রিপ্লাই')); x.type = 'button';
     t.oninput = () => { draft.t = t.value; }; x.onclick = () => { draft = null; drawNotes(); };
-    f.onsubmit = async e => { e.preventDefault(); s.disabled = true; try { await B.reply(n.id, cut(t.value, 500)); draft = null; } catch { msg('রিপ্লাই পাঠানো গেল না।', 1); } drawNotes(); };
+    f.onsubmit = async e => { e.preventDefault(); s.disabled = true; try { await B.reply(n.id, cut(t.value, 500)); draft = null; } catch { msg(tr('রিপ্লাই পাঠানো গেল না।'), 1); } drawNotes(); };
     w.append(s, x); f.append(t, w); return f;
   };
   const drawNotes = () => {
-    $('bn').textContent = 'মতামত' + (notes.length ? ' (' + bn(notes.length) + ')' : '');
+    $('bn').textContent = tr('মতামত') + (notes.length ? ' (' + bn(notes.length) + ')' : '');
     if ($('notes').hidden) return;
     const c = { all: notes.length }; notes.forEach(n => c[n.s] = (c[n.s] || 0) + 1);
-    $('fa').hidden = !(B && B.signIn); if (B && B.signIn) $('fa').onclick = () => B.signIn().catch(() => msg('সাইন ইন হয়নি।', 1));
-    const f = $('ff'); f.textContent = ''; for (const k of ['all', 'new', 'todo', 'done', 'no']) { if (k !== 'all' && !c[k]) continue; const b = el('button', '', (k === 'all' ? 'সব' : LAB[k]) + ' ' + bn(c[k] || 0)); b.setAttribute('aria-pressed', filter === k); b.onclick = () => { filter = k; drawNotes(); }; f.append(b); }
+    $('fa').hidden = !(B && B.signIn); if (B && B.signIn) $('fa').onclick = () => B.signIn().catch(() => msg(tr('সাইন ইন হয়নি।'), 1));
+    const f = $('ff'); f.textContent = ''; for (const k of ['all', 'new', 'todo', 'done', 'no']) { if (k !== 'all' && !c[k]) continue; const b = el('button', '', (k === 'all' ? tr('সব') : tr(LAB[k])) + ' ' + bn(c[k] || 0)); b.setAttribute('aria-pressed', filter === k); b.onclick = () => { filter = k; drawNotes(); }; f.append(b); }
     const typing = document.activeElement && document.activeElement.id === 'fr' ? document.activeElement.selectionStart : -1;
     const l = $('fl'); l.textContent = ''; const show = notes.filter(n => filter === 'all' || n.s === filter).reverse();
-    if (!show.length) l.append(el('p', 'none', B ? 'এখনও কোনো মতামত নেই। প্রথমটা তুমিই লেখো।' : ''));
+    if (!show.length) l.append(el('p', 'none', B ? tr('এখনও কোনো মতামত নেই। প্রথমটা তুমিই লেখো।') : ''));
     show.forEach(n => {
-      const a = el('article', 's-' + n.s), h = el('header'); h.append(el('b', '', nameOf(n)), el('i', '', ago(num(n.at)))); if (n.s !== 'new') h.append(el('em', '', LAB[n.s] || ''));
+      const a = el('article', 's-' + n.s), h = el('header'); h.append(el('b', '', nameOf(n)), el('i', '', ago(num(n.at)))); if (n.s !== 'new') h.append(el('em', '', tr(LAB[n.s] || '')));
       a.append(h, el('p', '', cut(n.t, 500))); const r = el('div', 'row');
-      if (n.r && cut(n.r.t, 500)) { const q = el('div', 'rep'); q.append(el('b', '', 'অ্যাডমিন রিপ্লাই দিয়েছে'), el('i', '', ago(num(n.r.at))), el('p', '', cut(n.r.t, 500))); a.append(q); }
-      if (n.p) { const b = el('button', 'lk', cut(n.p, 60) + ' দেখো'); b.onclick = () => { if (ext.race) return; open(null); A.teleport(num(n.x), num(n.y)); }; r.append(b); }
-      if (B.owner) for (const k of ['todo', 'done', 'no']) { const b = el('button', 'st', LAB[k]); b.setAttribute('aria-pressed', n.s === k); b.onclick = () => B.setState(n.id, n.s === k ? 'new' : k).catch(() => msg('বদলানো গেল না।', 1)); r.append(b); }
-      if (n.own || B.owner) { const b = el('button', 'lk', 'মুছে ফেলো'); let sure; b.onclick = () => { if (!sure) { sure = 1; b.textContent = 'সত্যি মুছবে?'; return; } B.delNote(n).catch(() => msg('মোছা গেল না।', 1)); }; r.append(b); }
-      if (B.owner) { const b = el('button', 'lk', n.r ? 'রিপ্লাই বদলাও' : 'রিপ্লাই দাও'); b.onclick = () => { draft = { id: n.id, t: n.r ? cut(n.r.t, 500) : '' }; drawNotes(); $('fr').focus(); }; r.append(b); }
+      if (n.r && cut(n.r.t, 500)) { const q = el('div', 'rep'); q.append(el('b', '', tr('অ্যাডমিন রিপ্লাই দিয়েছে')), el('i', '', ago(num(n.r.at))), el('p', '', cut(n.r.t, 500))); a.append(q); }
+      if (n.p) { const b = el('button', 'lk', tr('{p} দেখো', { p: pn(cut(n.p, 60)) })); b.onclick = () => { if (ext.race) return; open(null); A.teleport(num(n.x), num(n.y)); }; r.append(b); }
+      if (B.owner) for (const k of ['todo', 'done', 'no']) { const b = el('button', 'st', tr(LAB[k])); b.setAttribute('aria-pressed', n.s === k); b.onclick = () => B.setState(n.id, n.s === k ? 'new' : k).catch(() => msg(tr('বদলানো গেল না।'), 1)); r.append(b); }
+      if (n.own || B.owner) { const b = el('button', 'lk', tr('মুছে ফেলো')); let sure; b.onclick = () => { if (!sure) { sure = 1; b.textContent = tr('সত্যি মুছবে?'); return; } B.delNote(n).catch(() => msg(tr('মোছা গেল না।'), 1)); }; r.append(b); }
+      if (B.owner) { const b = el('button', 'lk', n.r ? tr('রিপ্লাই বদলাও') : tr('রিপ্লাই দাও')); b.onclick = () => { draft = { id: n.id, t: n.r ? cut(n.r.t, 500) : '' }; drawNotes(); $('fr').focus(); }; r.append(b); }
       a.append(r); if (B.owner && draft && draft.id === n.id) a.append(replyBox(n)); l.append(a);
     });
     if (typing >= 0 && $('fr')) { $('fr').focus(); $('fr').setSelectionRange(typing, typing); }
   };
-  $('bn').onclick = () => { if (ext.race) return; at = spotNow(); $('fp').textContent = 'কাছের জায়গা: ' + at.p; msg(B ? (B.canWrite ? '' : 'এই পেজ থেকে তুমি মতামত পড়তে পারবে, লিখতে পারবে না।') : (tried ? 'মতামতের ব্যবস্থা এখানে চালু নেই।' : 'যুক্ত হচ্ছে, একটু পরে আবার খোলো।'), !B); open('notes'); drawNotes(); };
+  $('bn').onclick = () => { if (ext.race) return; at = spotNow(); $('fp').textContent = tr('কাছের জায়গা: ') + pn(at.p); msg(B ? (B.canWrite ? '' : tr('এই পেজ থেকে তুমি মতামত পড়তে পারবে, লিখতে পারবে না।')) : (tried ? tr('মতামতের ব্যবস্থা এখানে চালু নেই।') : tr('যুক্ত হচ্ছে, একটু পরে আবার খোলো।')), !B); open('notes'); drawNotes(); };
   let lastSent = 0;
   $('fform').onsubmit = async e => {
     e.preventDefault(); const t = cut($('ft').value, 500), n = cut($('fn').value, 24);
-    if (!n) { msg('তোমার নামটা লেখো।', 1); return $('fn').focus(); } if (t.length < 4) { msg('কী পাল্টাতে চাও, একটু লিখে দাও।', 1); return $('ft').focus(); }
-    if (!B || !B.canWrite) return msg('এখান থেকে মতামত পাঠানো যাচ্ছে না।', 1); if (Date.now() - lastSent < 15000) return msg('একটু পরে আবার পাঠাও।', 1);
-    setName(n); $('fs').disabled = true; msg('পাঠানো হচ্ছে…');
-    try { await B.addNote({ n, t, ...at }); lastSent = Date.now(); $('ft').value = ''; filter = 'all'; msg('পাঠানো হয়েছে। ধন্যবাদ!'); drawNotes(); } catch { msg('পাঠানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করো।', 1); }
+    if (!n) { msg(tr('তোমার নামটা লেখো।'), 1); return $('fn').focus(); } if (t.length < 4) { msg(tr('কী পাল্টাতে চাও, একটু লিখে দাও।'), 1); return $('ft').focus(); }
+    if (!B || !B.canWrite) return msg(tr('এখান থেকে মতামত পাঠানো যাচ্ছে না।'), 1); if (Date.now() - lastSent < 15000) return msg(tr('একটু পরে আবার পাঠাও।'), 1);
+    setName(n); $('fs').disabled = true; msg(tr('পাঠানো হচ্ছে…'));
+    try { await B.addNote({ n, t, ...at }); lastSent = Date.now(); $('ft').value = ''; filter = 'all'; msg(tr('পাঠানো হয়েছে। ধন্যবাদ!')); drawNotes(); } catch { msg(tr('পাঠানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করো।'), 1); }
     $('fs').disabled = false;
   };
 
   // ---------- race courses, on the real roads
   const pl = s => W.places.find(p => p.name.includes(s));
-  const C = [['জুলাই ৩৬', 'কাঁঠাল চত্বর'], ['জুলাই ৩৬', 'দুররে সামাদ'], ['২ নং', '৩ নং'], ['জুলাই ৩৬', '৬ নং']].map(([a, b]) => { const s = pl(a), e = pl(b), r = A.route(s.node, e.node); let d = 0; const cum = r.p.map((p, i) => d += i ? Math.hypot(p[0] - r.p[i - 1][0], p[1] - r.p[i - 1][1]) : 0); return { s, e, p: r.p, cum, len: d, name: s.name + ' থেকে ' + e.name }; });
+  const C = [['জুলাই ৩৬', 'কাঁঠাল চত্বর'], ['জুলাই ৩৬', 'দুররে সামাদ'], ['২ নং', '৩ নং'], ['জুলাই ৩৬', '৬ নং']].map(([a, b]) => { const s = pl(a), e = pl(b), r = A.route(s.node, e.node); let d = 0; const cum = r.p.map((p, i) => d += i ? Math.hypot(p[0] - r.p[i - 1][0], p[1] - r.p[i - 1][1]) : 0); return { s, e, p: r.p, cum, len: d, get name() { return pn(s.name) + tr(' থেকে ') + pn(e.name); } }; });
   let course = 0;
-  const secs = ms => { const s = ms / 1000; return (s >= 60 ? bn(Math.floor(s / 60)) + ' মি ' : '') + bn((s % 60).toFixed(1)) + ' সে'; };
+  const secs = ms => { const s = ms / 1000; return (s >= 60 ? bn(Math.floor(s / 60)) + tr(' মি ') : '') + bn((s % 60).toFixed(1)) + tr(' সে'); };
   const bestKey = i => 'sau-best-' + i + (i === 1 ? 'b' : ''); // course 1 got a new finish, so its old best time no longer counts
-  const drawCourses = () => { const l = $('rc'); l.textContent = ''; C.forEach((c, i) => { const b = el('button'), best = +store.get(bestKey(i)); b.append(el('b', '', c.name), el('i', '', bn(Math.round(c.len / 10) * 10) + ' মি' + (best ? ' · সেরা ' + secs(best) : ''))); b.setAttribute('aria-pressed', course === i); b.onclick = () => { course = i; drawCourses(); }; l.append(b); }); };
+  const drawCourses = () => { const l = $('rc'); l.textContent = ''; C.forEach((c, i) => { const b = el('button'), best = +store.get(bestKey(i)); b.append(el('b', '', c.name), el('i', '', bn(Math.round(c.len / 10) * 10) + tr(' মি') + (best ? tr(' · সেরা ') + secs(best) : ''))); b.setAttribute('aria-pressed', course === i); b.onclick = () => { course = i; drawCourses(); }; l.append(b); }); };
   // guide arrows on the road and a finish arch
   const arrow = new T.InstancedMesh(new T.ShapeGeometry(new T.Shape([[-0.9, -0.7], [0, 0.5], [0.9, -0.7], [0.9, 0.1], [0, 1.3], [-0.9, 0.1]].map(a => new T.Vector2(...a)))), new T.MeshBasicMaterial({ color: '#ffc62e', side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 260); arrow.visible = false; arrow.frustumCulled = false; scene.add(arrow);
-  const arch = new T.Group(); { const m = new T.MeshLambertMaterial({ color: '#d3222a' }); for (const s of [-3.6, 3.6]) { const q = new T.Mesh(new T.BoxGeometry(0.35, 5, 0.35), m); q.position.set(s, 2.5, 0); arch.add(q); } const cv = el('canvas'); cv.width = 1024; cv.height = 144; const g = cv.getContext('2d'); g.fillStyle = '#d3222a'; g.fillRect(0, 0, 1024, 144); for (let i = 0; i < 64; i++) for (const y of [0, 128]) { g.fillStyle = (i + (y ? 1 : 0)) % 2 ? '#fff' : '#12261c'; g.fillRect(i * 16, y, 16, 16); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "Baloo Da 2","Hind Siliguri",sans-serif'; g.fillText('শেষ সীমানা', 512, 76); const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; for (const o of [0, Math.PI]) { const q = new T.Mesh(new T.PlaneGeometry(7.5, 1.05), new T.MeshBasicMaterial({ map: t })); q.position.set(0, 4.6, o ? -0.02 : 0.02); q.rotation.y = o; arch.add(q); } } arch.visible = false; scene.add(arch);
+  const arch = new T.Group(); { const m = new T.MeshLambertMaterial({ color: '#d3222a' }); for (const s of [-3.6, 3.6]) { const q = new T.Mesh(new T.BoxGeometry(0.35, 5, 0.35), m); q.position.set(s, 2.5, 0); arch.add(q); } const cv = el('canvas'); cv.width = 1024; cv.height = 144; const g = cv.getContext('2d'); g.fillStyle = '#d3222a'; g.fillRect(0, 0, 1024, 144); for (let i = 0; i < 64; i++) for (const y of [0, 128]) { g.fillStyle = (i + (y ? 1 : 0)) % 2 ? '#fff' : '#12261c'; g.fillRect(i * 16, y, 16, 16); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "Baloo Da 2","Hind Siliguri",sans-serif'; g.fillText('FINISH · শেষ সীমানা', 512, 76); const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; for (const o of [0, Math.PI]) { const q = new T.Mesh(new T.PlaneGeometry(7.5, 1.05), new T.MeshBasicMaterial({ map: t })); q.position.set(0, 4.6, o ? -0.02 : 0.02); q.rotation.y = o; arch.add(q); } } arch.visible = false; scene.add(arch);
   const pointAt = (c, d) => { let i = 1; while (i < c.cum.length - 1 && c.cum[i] < d) i++; const a = c.p[i - 1], b = c.p[i], t = Math.max(0, Math.min(1, (d - c.cum[i - 1]) / (c.cum[i] - c.cum[i - 1] || 1))); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
   const progress = (c, x, y, from) => { // furthest point of the course near the rider; never jumps far ahead
     let bd = 14, bp = from; for (let i = 1; i < c.p.length; i++) { if (c.cum[i] < from - 15 || c.cum[i - 1] > from + 25) continue; const [a, b] = [c.p[i - 1], c.p[i]], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))), k = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); if (k < bd) { bd = k; bp = c.cum[i - 1] + (c.cum[i] - c.cum[i - 1]) * t; } } return bp; };
@@ -92,7 +92,7 @@ async function startLive(A) {
     if (foe) { race.off = B.onFast(rid, (k, d) => { if (!race || k !== race.foe) return; race.seen = performance.now(); race.fd = d; if (num(d.h) > race.fh) { race.fh = num(d.h); const f = figs.get(k); if (f) thrown(f, k); } race.fp = Math.max(race.fp, num(d.p)); if (d.f && !race.foeF) race.foeF = num(d.f); if (d.q) race.gone = 1; }); B.setMe({ o: null, busy: 1 }); }
   };
   const stop = () => { if (!race) return; race.off && race.off(); race = ext.race = ext.path = null; ext.lock = false; arrow.visible = arch.visible = false; $('rh').hidden = true; big(''); $('hud').classList.remove('racing'); if (B) B.setMe({ o: null, j: null, g: null, busy: null }); };
-  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? 'তোমার সময় ' + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? 'আবার রেসে ডাকো' : 'আবার চালাও'; $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); };
+  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? tr('তোমার সময় ') + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? tr('আবার রেসে ডাকো') : tr('আবার চালাও'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); };
   $('rx').onclick = () => { endTalk(); $('rend').hidden = true; A.focus(); };
   // after a race both finished: talk on the Stranger page, only if both want to
   let talk = null, talkT;
@@ -103,36 +103,36 @@ async function startLive(A) {
     const over = s => { clearTimeout(talkT); talk = null; say(s); };
     const t = talk = B.talk(r.foe, r.rid, r.side === 1, (k, room) => {
       if (talk !== t) return;
-      if (k === 'asked') { asked = true; if (!mine) say(n + ' তোমার সাথে কথা বলতে চায়। রাজি হলে দুজনের জন্য Stranger পেজে আলাদা চ্যাট খুলবে।', 'রাজি', 1); }
-      else if (k === 'go') { over('চ্যাট খুলছে…'); location.href = '/stranger.html#room=' + room; }
-      else if (k === 'no') over(mine ? n + ' বলেছে, এখন না।' : ''), $('tk').hidden = !mine;
-      else if (mine || asked) over(k === 'gone' ? n + ' চলে গেছে।' : 'চ্যাট খোলা গেল না।');
+      if (k === 'asked') { asked = true; if (!mine) say(n + tr(' তোমার সাথে কথা বলতে চায়। রাজি হলে দুজনের জন্য Stranger পেজে আলাদা চ্যাট খুলবে।'), tr('রাজি'), 1); }
+      else if (k === 'go') { over(tr('চ্যাট খুলছে…')); location.href = '/stranger.html#room=' + room; }
+      else if (k === 'no') over(mine ? n + tr(' বলেছে, এখন না।') : ''), $('tk').hidden = !mine;
+      else if (mine || asked) over(k === 'gone' ? n + tr(' চলে গেছে।') : tr('চ্যাট খোলা গেল না।'));
       else endTalk();
     });
     if (!t) return;
-    say(n + '-এর সাথে কথা বলবে?', 'কথা বলো');
+    say(n + tr('-এর সাথে কথা বলবে?'), tr('কথা বলো'));
     $('ty').onclick = async () => {
-      mine = true; say(asked ? 'চ্যাট খুলছে…' : n + '-কে জিজ্ঞেস করা হয়েছে। রাজি হলে দুজনেই Stranger চ্যাটে যাবে।');
-      clearTimeout(talkT); talkT = setTimeout(() => { if (talk !== t) return; t.no(); over('সাড়া পাওয়া গেল না।'); }, 60000);
-      try { await t.yes(); } catch (e) { if (talk === t) { t.no(); over(e.message === 'banned' ? 'Stranger চ্যাটে তুমি এখন কথা বলতে পারবে না।' : 'চ্যাট খোলা গেল না।'); } }
+      mine = true; say(asked ? tr('চ্যাট খুলছে…') : n + tr('-কে জিজ্ঞেস করা হয়েছে। রাজি হলে দুজনেই Stranger চ্যাটে যাবে।'));
+      clearTimeout(talkT); talkT = setTimeout(() => { if (talk !== t) return; t.no(); over(tr('সাড়া পাওয়া গেল না।')); }, 60000);
+      try { await t.yes(); } catch (e) { if (talk === t) { t.no(); over(e.message === 'banned' ? tr('Stranger চ্যাটে তুমি এখন কথা বলতে পারবে না।') : tr('চ্যাট খোলা গেল না।')); } }
     };
     $('tn').onclick = endTalk;
   };
-  $('rq').onclick = () => { if (!race) return; if (race.foe && B) B.fast(race.rid, { q: 1, p: race.prog }); const r = race; setTimeout(() => { if (race === r) { stop(); A.hint('রেস থেকে বের হয়ে গেছো।', 4000); } }, r.foe ? 350 : 0); };
+  $('rq').onclick = () => { if (!race) return; if (race.foe && B) B.fast(race.rid, { q: 1, p: race.prog }); const r = race; setTimeout(() => { if (race === r) { stop(); A.hint(tr('রেস থেকে বের হয়ে গেছো।'), 4000); } }, r.foe ? 350 : 0); };
   const raceFrame = now => {
     const r = race, left = r.go - now;
-    if (left > 0) { big(left > 3000 ? 'রেডি?' : bn(Math.ceil(left / 1000))); }
+    if (left > 0) { big(left > 3000 ? tr('রেডি?') : bn(Math.ceil(left / 1000))); }
     else {
-      if (ext.lock && !r.mine) { ext.lock = false; big('চলো!'); setTimeout(() => race === r && !r.mine && big(''), 900); }
-      if (!r.mine) { r.prog = progress(r.c, P.x, P.y, r.prog); if (r.prog > r.c.len - 3) { r.mine = Math.round(now - r.go); ext.lock = true; P.v = 0; const k = bestKey(r.i), b = +store.get(k); if (!b || r.mine < b) store.set(k, r.mine); r.fin = now; if (r.foe) big(r.foeF && r.foeF < r.mine ? 'পৌঁছে গেছো' : 'সবার আগে!'); } }
+      if (ext.lock && !r.mine) { ext.lock = false; big(tr('চলো!')); setTimeout(() => race === r && !r.mine && big(''), 900); }
+      if (!r.mine) { r.prog = progress(r.c, P.x, P.y, r.prog); if (r.prog > r.c.len - 3) { r.mine = Math.round(now - r.go); ext.lock = true; P.v = 0; const k = bestKey(r.i), b = +store.get(k); if (!b || r.mine < b) store.set(k, r.mine); r.fin = now; if (r.foe) big(r.foeF && r.foeF < r.mine ? tr('পৌঁছে গেছো') : tr('সবার আগে!')); } }
     }
     const t = r.mine || Math.max(0, now - r.go); $('r1').textContent = secs(t); const lm = Math.max(0, Math.round((r.c.len - r.prog) / 5) * 5);
-    $('r2').textContent = r.foe ? (Math.abs(r.prog - r.fp) < 2 ? 'সমান সমান' : r.prog > r.fp ? 'তুমি ' + bn(Math.round(r.prog - r.fp)) + ' মি এগিয়ে' : r.foeName + ' ' + bn(Math.round(r.fp - r.prog)) + ' মি এগিয়ে') + ' · বাকি ' + bn(lm) + ' মি' : 'বাকি ' + bn(lm) + ' মি';
-    if (!r.foe) { if (r.mine && now - r.fin > 700) finish('পৌঁছে গেছো!'); return; }
+    $('r2').textContent = r.foe ? (Math.abs(r.prog - r.fp) < 2 ? tr('সমান সমান') : r.prog > r.fp ? tr('তুমি ') + bn(Math.round(r.prog - r.fp)) + tr(' মি এগিয়ে') : r.foeName + ' ' + bn(Math.round(r.fp - r.prog)) + tr(' মি এগিয়ে')) + tr(' · বাকি ') + bn(lm) + tr(' মি') : tr('বাকি ') + bn(lm) + tr(' মি');
+    if (!r.foe) { if (r.mine && now - r.fin > 700) finish(tr('পৌঁছে গেছো!')); return; }
     if (now - (r.sent || 0) > 110) { r.sent = now; B.fast(r.rid, { x: +P.x.toFixed(2), y: +P.y.toFixed(2), a: +P.a.toFixed(3), v: +P.v.toFixed(1), h: r.hits, p: Math.round(r.prog), n: r.n++, ...(r.mine ? { f: r.mine } : {}) }); }
-    if (r.mine && r.foeF) { if (now - r.fin > 900) finish(r.mine === r.foeF ? 'একদম সমান সমান!' : r.mine < r.foeF ? 'তুমি জিতেছো!' : r.foeName + ' জিতেছে!'); }
-    else if (r.gone || now - r.seen > 12000) finish(r.foeName + ' রেস ছেড়ে গেছে।' + (r.mine ? ' তুমি জিতেছো!' : ''));
-    else if (r.mine && now - r.fin > 90000) finish('তুমি জিতেছো!');
+    if (r.mine && r.foeF) { if (now - r.fin > 900) finish(r.mine === r.foeF ? tr('একদম সমান সমান!') : r.mine < r.foeF ? tr('তুমি জিতেছো!') : r.foeName + tr(' জিতেছে!')); }
+    else if (r.gone || now - r.seen > 12000) finish(r.foeName + tr(' রেস ছেড়ে গেছে।') + (r.mine ? tr(' তুমি জিতেছো!') : ''));
+    else if (r.mine && now - r.fin > 90000) finish(tr('তুমি জিতেছো!'));
   };
 
   // ---------- asking for a race: an open call to everyone who is on the map now
@@ -140,41 +140,72 @@ async function startLive(A) {
   const rmsg = s => { $('rm').textContent = s; };
   const others = () => peers.filter(p => !p.me);
   const cancel = quiet => { clearTimeout(offT); if (mineO || joined) B.setMe({ o: null, j: null, g: null }); mineO = joined = null; $('wait').hidden = true; if (quiet) A.hint(quiet, 5000); };
-  const waiting = () => { const n = others().length; $('wt').textContent = n ? 'লাইভের ' + bn(n) + ' জনকে রেসে ডাকা হয়েছে। কেউ রাজি হলেই শুরু।' : 'এখন আর কেউ লাইভে নেই। কেউ ঢুকলেই ডাক দেখবে।'; };
+  const waiting = () => { const n = others().length; $('wt').textContent = n ? tr('লাইভের ') + bn(n) + tr(' জনকে রেসে ডাকা হয়েছে। কেউ রাজি হলেই শুরু।') : tr('এখন আর কেউ লাইভে নেই। কেউ ঢুকলেই ডাক দেখবে।'); };
   const offer = i => {
     if (!B) return; course = i; open(null); cancel();
-    mineO = { id: Math.random().toString(36).slice(2, 10), c: i }; B.setMe({ o: mineO, j: null, g: null }); waiting(); $('wait').hidden = false; offT = setTimeout(() => cancel('কেউ সাড়া দেয়নি। একটু পরে আবার ডেকো।'), 180000);
+    mineO = { id: Math.random().toString(36).slice(2, 10), c: i }; B.setMe({ o: mineO, j: null, g: null }); waiting(); $('wait').hidden = false; offT = setTimeout(() => cancel(tr('কেউ সাড়া দেয়নি। একটু পরে আবার ডেকো।')), 180000);
   };
-  $('wx').onclick = () => cancel('আহ্বান তুলে নেওয়া হয়েছে।');
-  $('ro').onclick = () => { setName($('rn').value); if (!cut($('rn').value, 24)) { rmsg('তোমার নামটা লেখো, যাতে অন্যরা চিনতে পারে।'); return $('rn').focus(); } offer(course); };
+  $('wx').onclick = () => cancel(tr('আহ্বান তুলে নেওয়া হয়েছে।'));
+  $('ro').onclick = () => { setName($('rn').value); if (!cut($('rn').value, 24)) { rmsg(tr('তোমার নামটা লেখো, যাতে অন্যরা চিনতে পারে।')); return $('rn').focus(); } offer(course); };
   $('rs').onclick = () => { setName($('rn').value); cancel(); begin(course); };
-  $('br').onclick = () => { if (ext.race) return; rmsg(B ? '' : 'দুইজনের রেস এখানে চালু নেই, একা চালানো যাবে।'); $('ro').disabled = !B; drawCourses(); count(); open('race'); };
+  $('br').onclick = () => { if (ext.race) return; rmsg(B ? '' : tr('দুইজনের রেস এখানে চালু নেই, একা চালানো যাবে।')); $('ro').disabled = !B; drawCourses(); count(); open('race'); };
   $('ai').onclick = () => { const p = $('ask').p; ignored.add(p.d.o.id); $('ask').hidden = true; };
-  $('ay').onclick = () => { if (!named()) return; const p = $('ask').p, o = p.d.o; ignored.add(o.id); $('ask').hidden = true; cancel(); joined = { id: o.id, c: o.c, key: p.key, n: nameOf(p.d) }; B.setMe({ j: { id: o.id } }); $('wt').textContent = joined.n + '-এর সাথে জোড়া লাগানো হচ্ছে…'; $('wait').hidden = false; offT = setTimeout(() => cancel('সাড়া পাওয়া গেল না।'), 10000); };
+  $('ay').onclick = () => { if (!named()) return; const p = $('ask').p, o = p.d.o; ignored.add(o.id); $('ask').hidden = true; cancel(); joined = { id: o.id, c: o.c, key: p.key, n: nameOf(p.d) }; B.setMe({ j: { id: o.id } }); $('wt').textContent = joined.n + tr('-এর সাথে জোড়া লাগানো হচ্ছে…'); $('wait').hidden = false; offT = setTimeout(() => cancel(tr('সাড়া পাওয়া গেল না।')), 10000); };
   const negotiate = () => {
     if (race) return;
     if (mineO) { const q = others().find(p => p.d.j && p.d.j.id === mineO.id); if (q) { const m = mineO; clearTimeout(offT); mineO = null; $('wait').hidden = true; B.setMe({ o: null, g: { id: m.id, to: q.key } }); begin(m.c, m.id, q.key, nameOf(q.d), 1); return; } }
-    if (joined) { const h = peers.find(p => p.key === joined.key), g = h && h.d.g; if (g && g.id === joined.id) { const j = joined; clearTimeout(offT); joined = null; $('wait').hidden = true; if (g.to === B.key) begin(j.c, j.id, j.key, j.n, -1); else { B.setMe({ j: null }); A.hint('একটু দেরি হয়ে গেছে, আরেকজন আগে রাজি হয়েছে।', 5000); } return; } if (!h) return cancel(joined.n + ' চলে গেছে।'); }
+    if (joined) { const h = peers.find(p => p.key === joined.key), g = h && h.d.g; if (g && g.id === joined.id) { const j = joined; clearTimeout(offT); joined = null; $('wait').hidden = true; if (g.to === B.key) begin(j.c, j.id, j.key, j.n, -1); else { B.setMe({ j: null }); A.hint(tr('একটু দেরি হয়ে গেছে, আরেকজন আগে রাজি হয়েছে।'), 5000); } return; } if (!h) return cancel(joined.n + tr(' চলে গেছে।')); }
     const a = $('ask'), c = !joined && !mineO && others().find(p => p.d.o && C[p.d.o.c] && typeof p.d.o.id === 'string' && !ignored.has(p.d.o.id));
     if (!c) { a.hidden = true; return; }
-    a.p = c; $('at').textContent = nameOf(c.d) + ' রেসে ডাকছে'; $('ad').textContent = C[c.d.o.c].e.name + ' পর্যন্ত, ' + bn(Math.round(C[c.d.o.c].len / 10) * 10) + ' মিটার'; a.hidden = false;
+    a.p = c; $('at').textContent = nameOf(c.d) + tr(' রেসে ডাকছে'); $('ad').textContent = pn(C[c.d.o.c].e.name) + tr(' পর্যন্ত, ') + bn(Math.round(C[c.d.o.c].len / 10) * 10) + tr(' মিটার'); a.hidden = false;
   };
 
+  // ---------- points: one for each live person hit, one for each full minute on the site; a new round every five minutes by the clock
+  const RND = 3e5, clock = () => B ? B.now() : Date.now(), uidOf = k => k.includes('_') ? k.slice(0, k.lastIndexOf('_')) : k;
+  let round = 0, mine = 0, since = 0, beat = 0, table = [], last = null, toast = 0; const lastHit = new Map();
+  const point = k => { const t = Date.now(), u = uidOf(k); if (!B || u === uidOf(B.key) || t - (lastHit.get(u) || 0) < 10000) return false; lastHit.set(u, t); mine++; B.setMe({ k: mine, w: round }); return true; }; // the same person counts again after 10 s
+  const rank = t => {
+    const best = new Map(); peers.forEach(p => {
+      const d = p.me ? { n: myName, c: since, k: mine, w: round } : p.d, n = cut(d.n, 24); if (!n || !num(d.c)) return;
+      const c = Math.min(t, Math.max(num(d.c), t - 864e5)), h = d.w === round ? Math.max(0, Math.min(999, Math.floor(num(d.k)))) : 0, m = Math.max(0, Math.floor((t - Math.max(c, round * RND)) / 6e4)), r = { n, me: p.me, h, m, on: t - c, pts: h + m }, u = uidOf(p.key), o = best.get(u);
+      if (!o || (r.me && !o.me) || (!o.me && r.pts > o.pts)) best.set(u, r);
+    });
+    return [...best.values()].sort((a, b) => b.pts - a.pts || b.h - a.h || b.on - a.on);
+  };
+  const stay = ms => { const m = Math.floor(ms / 6e4), h = Math.floor(m / 60); return h ? tr('{h} ঘণ্টা {m} মিনিট', { h: bn(h), m: bn(m % 60) }) : m ? tr('{m} মিনিট', { m: bn(m) }) : tr('১ মিনিটের কম'); };
+  const drawTop = () => {
+    const me = table.find(r => r.me); $('bl').textContent = tr('লিডারবোর্ড') + (me ? ' · ' + bn(me.pts) : ''); $('bl').hidden = !B; if ($('top').hidden) return;
+    const s = Math.max(0, Math.ceil(((round + 1) * RND - clock()) / 1000)); $('tl').textContent = tr('নতুন র‍্যাংকিং {t} পরে', { t: bn(Math.floor(s / 60)) + ':' + bn(String(s % 60).padStart(2, '0')) });
+    const l = $('to'); l.textContent = ''; table.slice(0, 50).forEach((r, i) => { const e = el('li', r.me ? 'me' : ''), d = el('div'); d.append(el('b', '', r.n + (r.me ? tr(' (তুমি)') : '')), el('i', '', tr('টানা {t} · ধাক্কা {h}', { t: stay(r.on), h: bn(r.h) }))); e.append(el('span', '', bn(i + 1)), d, el('em', '', bn(r.pts))); l.append(e); });
+    if (!table.length) l.append(el('p', '', tr('নাম দিয়ে ম্যাপে ঢুকলে এখানে দেখাবে।')));
+    $('tp').textContent = last && last.length ? tr('আগের র‍্যাংকিং: ') + last.slice(0, 3).map((r, i) => bn(i + 1) + '. ' + r.n + ' (' + bn(r.pts) + ')').join(', ') : '';
+  };
+  const tick = () => {
+    const t = clock(), now = Date.now(), w = Math.floor(t / RND); if (!since || now - beat > 90000) since = t; beat = now; // a page that slept starts its time again
+    if (w !== round) { if (round && w === round + 1) { last = rank(w * RND); if (last.length > 1 && !$('hud').hidden) toast = now; } round = w; mine = 0; }
+    if (since !== tick.c || round !== tick.w) { tick.c = since; tick.w = round; B.setMe({ c: Math.round(since), k: mine, w: round }); }
+    table = rank(t); drawTop();
+    if (toast && now - toast > 30000) toast = 0;
+    if (toast && !race && $('ask').hidden && $('wait').hidden && $('rend').hidden && $('top').hidden) { toast = 0; const l = $('pl'); l.textContent = ''; last.slice(0, 3).forEach((r, i) => l.append(el('span', r.me ? 'me' : '', bn(i + 1) + '. ' + r.n + ' · ' + bn(r.pts)))); const i = last.findIndex(r => r.me); if (i > 2) l.append(el('span', 'me', tr('তুমি {i} নম্বরে · {p}', { i: bn(i + 1), p: bn(last[i].pts) }))); $('pop').hidden = false; clearTimeout(tick.h); tick.h = setTimeout(() => { $('pop').hidden = true; }, 10000); }
+    if (race || !$('ask').hidden || !$('wait').hidden) $('pop').hidden = true;
+  };
+  $('bl').onclick = () => { if (ext.race) return; $('pop').hidden = true; open('top'); drawTop(); };
+
   // ---------- other visitors on the map
-  let alone = store.get('sau-alone') === '1'; const drawHide = () => { $('bh').hidden = !alone && !others().length; $('bh').textContent = alone ? 'অন্যদের দেখাও' : 'অন্যদের লুকাও'; $('bh').setAttribute('aria-pressed', alone); };
-  $('bh').onclick = () => { alone = !alone; store.set('sau-alone', alone ? '1' : ''); if (B && !race) B.setMe({ busy: alone ? 2 : null }); drawHide(); A.hint(alone ? 'লাইভে থাকা অন্যদের আর দেখাবে না। রেস দিলে শুধু প্রতিপক্ষকে দেখবে।' : 'লাইভে থাকা সবাইকে আবার দেখাবে।', 4000); A.focus(); };
+  let alone = store.get('sau-alone') === '1'; const drawHide = () => { $('bh').hidden = !alone && !others().length; $('bh').textContent = alone ? tr('অন্যদের দেখাও') : tr('অন্যদের লুকাও'); $('bh').setAttribute('aria-pressed', alone); };
+  $('bh').onclick = () => { alone = !alone; store.set('sau-alone', alone ? '1' : ''); if (B && !race) B.setMe({ busy: alone ? 2 : null }); drawHide(); A.hint(alone ? tr('লাইভে থাকা অন্যদের আর দেখাবে না। রেস দিলে শুধু প্রতিপক্ষকে দেখবে।') : tr('লাইভে থাকা সবাইকে আবার দেখাবে।'), 4000); A.focus(); };
   const figs = new Map();
   const fig = k => { let f = figs.get(k); if (!f) { const g = new T.Group(), man = makePerson('#8a3f86', '#2f3440', '#ffc62e'), rk = makeRickshaw(); g.add(man, rk); scene.add(g); const e = el('span', 'p'); $('tags').append(e); figs.set(k, f = { g, man, rk, e, x: null, ph: 0, v: 0, hit: -1e4, spin: -1e4 }); } return f; };
   // Two rickshaws touch: the slower one is thrown, on its own screen. The faster one also tells it, in case the slower one saw no touch.
   const heard = new Set();
-  const thrown = (f, k) => { const now = performance.now(); if (now - f.hit < 1500 || ext.lock || A.mode() !== 'ride' || Math.hypot(f.x - P.x, f.y - P.y) > 9) return; f.hit = now; if (A.knock(P.x - f.x + Math.cos(f.a), P.y - f.y + Math.sin(f.a), f.v)) A.hint(f.t + '-এর ধাক্কায় ছিটকে গেলে!', 2500); };
+  const thrown = (f, k) => { const now = performance.now(); if (now - f.hit < 1500 || ext.lock || (A.mode() !== 'ride' && A.mode() !== 'walk') || Math.hypot(f.x - P.x, f.y - P.y) > 9) return; f.hit = now; if (A.knock(P.x - f.x + Math.cos(f.a), P.y - f.y + Math.sin(f.a), f.v)) A.hint(f.t + tr('-এর ধাক্কায় ছিটকে গেলে!'), 2500); };
   const crash = now => {
     if (A.mode() !== 'ride' || ext.lock) return;
     figs.forEach((f, k) => {
-      if (!f.ride || f.busy || f.x == null || now - f.hit < 1500 || !A.hits(f.x, f.y)) return; const v = Math.abs(P.v), w = Math.abs(f.v); if (v + w < 1) return;
-      if (Math.abs(v - w) < 0.7) { f.hit = now; return A.knock(P.x - f.x, P.y - f.y, 0, 1); }
+      if (f.busy || f.x == null || now - f.hit < 1500 || !A.hits(f.x, f.y, !f.ride)) return; const v = Math.abs(P.v), w = f.ride ? Math.abs(f.v) : 0; if (v + w < (f.ride ? 1 : 2)) return;
+      if (f.ride && Math.abs(v - w) < 0.7) { f.hit = now; return A.knock(P.x - f.x, P.y - f.y, 0, 1); }
       if (v < w) return thrown(f, k);
-      f.hit = f.spin = now; P.v *= 0.8; A.hint('তুমি ' + f.t + '-কে ধাক্কা দিলে!', 2500);
+      f.hit = f.spin = now; P.v *= 0.8; A.hint(tr(point(k) ? 'তুমি {n}-কে ধাক্কা দিলে! +১ পয়েন্ট' : 'তুমি {n}-কে ধাক্কা দিলে!', { n: f.t }), 2500);
       if (race) race.hits++; else if (B) { const h = { to: k, id: Math.random().toString(36).slice(2, 10) }; sentAt = now; B.setMe({ h, x: +P.x.toFixed(1), y: +P.y.toFixed(1), v: +P.v.toFixed(1) }); setTimeout(() => B.setMe({ h: null }), 1500); }
     });
   };
@@ -185,23 +216,24 @@ async function startLive(A) {
       const r = race && race.foe === p.key && race.fd, d = r ? race.fd : p.d; if (typeof d.x !== 'number' || ((race || alone) && !r)) return; live.add(p.key);
       const f = fig(p.key), ride = r || p.d.m === 'ride', x = num(d.x), y = num(d.y), a = num(d.a); if (f.x == null || Math.hypot(f.x - x, f.y - y) > 40) { f.x = x; f.y = y; f.a = a; }
       f.ride = !!ride; f.busy = !r && !!p.d.busy; f.v = num(d.v); f.near = Math.hypot(x - P.x, y - P.y) < 35; const k = 1 - Math.exp(-dt * (r ? 7 : f.near ? 4 : 1.6)), ox = f.x, oy = f.y; f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * k; const v = Math.hypot(f.x - ox, f.y - oy); f.ph += v * (ride ? 1.6 : 2.3);
-      f.g.position.set(f.x, W.H(f.x, f.y) + 0.08, -f.y); { const u = (performance.now() - f.spin) / 900; f.g.rotation.y = f.a + Math.PI / 2 + (u < 1 && !calm ? u * 2 * Math.PI : 0); } f.rk.visible = !!ride; f.man.position.set(0, 0.02, ride ? 0.8 : 0); f.man.scale.setScalar(1);
-      if (ride) { A.roll(f.rk.userData, f.ph); const u = f.man.userData; u.L.rotation.x = u.R.rotation.x = -1.25; u.a.rotation.x = u.b.rotation.x = -0.6; } else A.swing(f.man.userData, f.ph, Math.min(1, v / Math.max(dt, 0.001) / 3.4) * 0.75);
+      f.g.position.set(f.x, W.H(f.x, f.y) + 0.08, -f.y); { const u = (performance.now() - f.spin) / 900; f.g.rotation.y = f.a + Math.PI / 2 + (u < 1 && ride && !calm ? u * 2 * Math.PI : 0); } f.rk.visible = !!ride;
+      if (ride) { A.roll(f.rk.userData, f.ph); A.tilt(f.rk, f.x, f.y, f.a, 1); sit(f.man, f.rk); } else { if (f.man.parent !== f.g) { f.g.add(f.man); f.man.position.set(0, 0, 0); } f.man.rotation.x = -1.45 * A.lie((performance.now() - f.spin) / 1000); A.swing(f.man.userData, f.ph, Math.min(1, v / Math.max(dt, 0.001) / 3.4) * 0.75); }
       const q = new T.Vector3(f.x, f.g.position.y + (ride ? 2.7 : 2.1), -f.y), dist = q.distanceTo(cam.position); q.project(cam); const on = q.z < 1 && dist < (A.mode() === 'top' ? 1e4 : 160) && Math.abs(q.x) < 1.1; f.e.style.display = on ? '' : 'none'; f.g.visible = dist < 400; const t = nameOf(p.d); if (f.t !== t) f.e.textContent = f.t = t; if (on) f.e.style.transform = `translate(${((q.x + 1) / 2 * innerWidth) | 0}px,${((1 - q.y) / 2 * innerHeight - 14) | 0}px) translateX(-50%)`;
     });
     figs.forEach((f, k) => { if (!live.has(k)) { f.g.visible = false; f.e.style.display = 'none'; f.x = null; if (!peers.some(p => p.key === k)) { scene.remove(f.g); f.e.remove(); figs.delete(k); } } });
   };
-  let vis = {}; const count = () => { const n = Math.max(1, peers.length), t = 'এখন ' + bn(n) + ' জন' + (vis.visits ? ' · মোট ' + bn(vis.visits) + ' বার দেখা, ' + bn(vis.people || 1) + ' জন মানুষ' : ''); $('iv').textContent = B ? t : '';
-    $('lv').hidden = !B; $('lv').textContent = 'এখন লাইভে ' + bn(n) + ' জন' + (n > 1 ? ' (তোমাকে নিয়ে)' : ', শুধু তুমি'); if (mineO) waiting(); };
+  let vis = {}; const count = () => { const n = Math.max(1, peers.length), t = tr('এখন ') + bn(n) + tr(' জন') + (vis.visits ? tr(' · মোট ') + bn(vis.visits) + tr(' বার দেখা, ') + bn(vis.people || 1) + tr(' জন মানুষ') : ''); $('iv').textContent = B ? t : '';
+    $('lv').hidden = !B; $('lv').textContent = tr('এখন লাইভে ') + bn(n) + tr(' জন') + (n > 1 ? tr(' (তোমাকে নিয়ে)') : tr(', শুধু তুমি')); if (mineO) waiting(); };
   let sentAt = 0, was = ''; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   ext.frame = dt => {
-    const now = performance.now(); if (race) raceFrame(now); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.ride && f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
+    const now = performance.now(); if (race) raceFrame(now); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
     if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode()].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode() }); }
   };
-  drawCourses(); drawHide();
-  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get notes() { return notes; }, C, begin };
+  onLang(() => { drawCourses(); drawHide(); drawNotes(); count(); drawTop(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
+  drawCourses(); drawHide(); drawTop();
+  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, get notes() { return notes; }, C, begin };
   B = await openBackend(); tried = true; if (!B) { count(); return; }
   B.setMe({ n: myName });
   B.onPeers(l => { peers = l; count(); drawHide(); hearHits(); negotiate(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });
-  setInterval(() => { negotiate(); }, 1000);
+  tick(); setInterval(() => { negotiate(); tick(); }, 1000);
 }
