@@ -91,6 +91,7 @@ function start(D) {
     if (e.target.closest && e.target.closest('.sheet,.card,input,textarea')) return;
     const k = map[e.code]; if (k) { keys[k] = 1; e.preventDefault(); }
     else if (!e.repeat && e.code === 'KeyR') setMode(mode === 'ride' ? 'walk' : 'ride');
+    else if (e.code === 'Space' && mode === 'ride') { e.preventDefault(); boost(); }
     else if (!e.repeat && e.code === 'KeyM') setMode(mode === 'top' ? prev : 'top');
   });
   addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = 0; });
@@ -113,12 +114,12 @@ function start(D) {
 
   // ---------- modes and HUD
   let hintT; const hint = (s, ms = 6000) => { $('hint').textContent = s; $('hint').hidden = !s; clearTimeout(hintT); if (s && ms) hintT = setTimeout(() => $('hint').hidden = true, ms); };
-  const ctl = { walk: 'গোল জয়স্টিকটা চেপে সামনে ঠেলো, ডানে-বাঁয়ে ঠেললে ঘুরবে। পুরোটা ঠেললে দৌড়াবে।', ride: 'জয়স্টিক সামনে ঠেললে রিকশা চলবে, ডানে-বাঁয়ে ঠেললে ঘুরবে।', top: 'টেনে সরাও, জুম করো। কোনো জায়গার নামে চাপ দিলে সেখানে যাবে।' };
+  const ctl = { walk: 'গোল জয়স্টিকটা চেপে সামনে ঠেলো, ডানে-বাঁয়ে ঠেললে ঘুরবে। পুরোটা ঠেললে দৌড়াবে।', ride: 'জয়স্টিক সামনে ঠেললে রিকশা চলবে, ডানে-বাঁয়ে ঠেললে ঘুরবে। জোরে যেতে নাইট্রো চাপো।', top: 'টেনে সরাও, জুম করো। কোনো জায়গার নামে চাপ দিলে সেখানে যাবে।' };
   // ---------- drone tour: circles each place, then flies on to the next one by itself
   const drone = { t: 0, i: 0, stop: false, x: 0, y: 0, a: 0, z: 0 };
   const tour = (() => {
     const at = (s, r, h) => { const p = W.places.find(p => p.name.includes(s)); if (!p) return null; const b = D.b.find(b => b.n === p.name), e = b ? Math.max(...b.p.map(a => Math.hypot(a[0] - p.x, a[1] - p.y))) : 0; return { name: p.name, x: p.x, y: p.y, gz: H(p.x, p.y), top: p.top, r: Math.max(r || 50, e + 34), h: h || 13 }; };
-    const L = [at('জুলাই ৩৬', 36, 7), at('কেন্দ্রীয় মসজিদ'), at('প্রশাসনিক', 56), at('পূবালী ব্যাংক (', 36, 14), at('লাইব্রেরি'), at('প্রেম চত্বর', 40, 20), at('কৃষি প্রকৌশল', 56), at('ট্রাম্পি', 44, 24), at('কৃষি অর্থনীতি', 56), at('ভেটেরিনারি অনুষদ (পুরোনো'), at('কৃষি অনুষদ', 56), at('মাৎস্য', 56), at('কাঁঠাল', 40, 22), at('২ নং', 40, 12), at('শাহপরাণ', 62), at('শাহজালাল', 56), at('জিয়া', 56), at('কেন্দ্রীয় খেলার মাঠ', 80, 40), at('ওসমানী', 56), at('সাইফুর'), at('পানির ট্যাংক', 48, 8), at('টিএসসি'), at('ভেটেরিনারি অনুষদ (নতুন', 56), at('শহীদ মিনার', 48, 14), at('কেন্দ্রীয় অডিটোরিয়াম'), at('লেক', 60, 34), at('উপাচার্য'), at('দুররে সামাদ', 56), at('সুহাসিনী', 56), at('বাস গ্যারেজ', 48), at('৪ নং', 36, 14), at('ভেটেরিনারি হাসপাতাল', 58), at('৫ নং', 36, 14), at('গেস্ট হাউস'), at('৬ নং', 38, 14), at('ছাগল', 60, 22), at('৩ নং', 38, 14), { name: 'পুরো ক্যাম্পাস', x: -20, y: -90, gz: 10, top: 20, r: 330, h: 190 }].filter(Boolean);
+    const L = [at('জুলাই ৩৬', 36, 7), at('বায়োটেকনোলজি অনুষদ'), at('ছাত্রী হল'), at('প্রশাসনিক', 56), at('কৃষি প্রকৌশল', 56), at('কৃষি অর্থনীতি', 56), at('ভেটেরিনারি অনুষদ (পুরোনো'), at('কৃষি অনুষদ', 56), at('মাৎস্য', 56), at('সাইফুর'), at('ওসমানী', 56), at('জিয়া', 56), at('শাহজালাল', 56), at('শাহপরাণ', 62), at('পানির ট্যাংক', 48, 8), at('ভেটেরিনারি অনুষদ (নতুন', 56), at('কেন্দ্রীয় অডিটোরিয়াম'), at('দুররে সামাদ', 56), at('সুহাসিনী', 56)].filter(Boolean);
     const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), n = L.length;
     L.forEach((s, i) => { const q = L[(i + n - 1) % n]; s.d = Math.hypot(s.x - q.x, s.y - q.y); s.f = i ? Math.atan2(q.y - s.y, q.x - s.x) : G.a + Math.PI; }); // stand on the side we come from
     let t = 0; L.forEach((s, i) => { s.turn = turn(s.f, L[(i + 1) % n].f); s.t0 = t; s.stay = Math.max(3.2, Math.abs(s.turn) / 0.5, Math.abs(s.turn) * s.r / 35); const q = L[(i + 1) % n]; s.fly = 1.6 + (q.d + Math.abs(q.r - s.r)) / 24; t += s.stay + s.fly; });
@@ -138,7 +139,7 @@ function start(D) {
   const setMode = m => {
     if (ext.race && (m === 'walk' || m === 'drone')) return hint('রেস চলছে। আগে রেস শেষ করো বা ছেড়ে দাও।', 4000);
     const air = m === 'top' || m === 'drone'; if (!air) prev = m; mode = m; P.v = 0;
-    if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = 'থামাও'; } $('dp').hidden = m !== 'drone';
+    if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = 'থামাও'; } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; }
     $('intro').hidden = true; $('hud').hidden = false; for (const [i, k] of [['mw', 'walk'], ['mr', 'ride'], ['mt', 'top'], ['md', 'drone']]) $(i).setAttribute('aria-pressed', k === m);
     $('joy').classList.toggle('on', !air); $('mini').hidden = m === 'top';
     if (m === 'ride') { // put the rickshaw on the road
@@ -154,6 +155,7 @@ function start(D) {
   $('gw').onclick = () => setMode('walk'); $('gr').onclick = () => setMode('ride'); $('mw').onclick = () => setMode('walk'); $('mr').onclick = () => setMode('ride');
   $('mt').onclick = () => setMode('top'); $('mini').onclick = () => setMode('top'); $('bt').onclick = () => setTod(tod === 'day' ? 'eve' : 'day');
   $('md').onclick = $('gd').onclick = () => setMode('drone'); $('dp').onclick = () => { drone.stop = !drone.stop; $('dp').textContent = drone.stop ? 'আবার চালাও' : 'থামাও'; };
+  $('nb').addEventListener('pointerdown', e => { e.preventDefault(); boost(); }); $('nb').onclick = () => boost();
   $('px').onclick = () => { $('places').hidden = true; $('bp').focus(); };
   $('bp').onclick = () => {
     if (ext.race) return; document.querySelectorAll('.sheet').forEach(s => s.hidden = true);
@@ -197,6 +199,13 @@ function start(D) {
   };
 
   // ---------- movement
+  const nitro = { on: 0, full: 1 }; // seconds left, and how full the tank is (0 to 1)
+  const boost = () => { if (mode !== 'ride' || ext.lock || nitro.on > 0) return; if (nitro.full < 1) return; nitro.on = 3; };
+  const nitroTick = dt => {
+    if (nitro.on > 0) { nitro.on = Math.max(0, nitro.on - dt); nitro.full = nitro.on / 3; } else nitro.full = Math.min(1, nitro.full + dt / 6);
+    const b = $('nb'), hot = nitro.on > 0; b.style.setProperty('--f', Math.round(nitro.full * 100) + '%'); if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); const off = !hot && nitro.full < 1; if (b.disabled !== off) b.disabled = off;
+    const f = (cam.aspect < 0.8 ? 70 : 58) + (hot && !calm ? 14 : 0); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
+  };
   const step = dt => {
     let f = (keys.f || 0) - (keys.b || 0) + joy.y, s = (keys.r || 0) - (keys.l || 0) + joy.x; if (ext.lock) f = s = 0; const man = Math.abs(f) + Math.abs(s) > 0.15, ride = mode === 'ride';
     if (man && auto) { auto = null; hint(ctl[mode], 4000); }
@@ -204,15 +213,15 @@ function start(D) {
     if (auto) {
       const p = auto.p; while (auto.i < p.length && Math.hypot(p[auto.i][0] - P.x, p[auto.i][1] - P.y) < (ride ? 3 : 1.8)) auto.i++;
       if (auto.i >= p.length) { hint(auto.pl.name + ' চলে এসেছি।', 5000); auto = null; }
-      else { dir = Math.atan2(p[auto.i][1] - P.y, p[auto.i][0] - P.x); const off = Math.abs(Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a))); want = (ride ? 6 : 3.4) * (off > 1 ? 0.25 : off > 0.4 ? 0.6 : 1); P.a = lerpA(P.a, dir, 1 - Math.exp(-dt * (ride ? 4 : 7))); }
+      else { dir = Math.atan2(p[auto.i][1] - P.y, p[auto.i][0] - P.x); const off = Math.abs(Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a))); want = (ride ? (nitro.on > 0 ? 13 : 8) : 3.4) * (off > 1 ? 0.25 : off > 0.4 ? 0.6 : 1); P.a = lerpA(P.a, dir, 1 - Math.exp(-dt * (ride ? 4 : 7))); }
     } else if (ride) {
-      want = f > 0 ? 7.5 * Math.min(1, f) : f < 0 ? 2 * f : 0; if (ext.race && !(M(P.x, P.y) & 2)) want *= 0.5; /* grass slows a racer */ P.a -= s * dt * 1.5 * Math.min(1, Math.abs(P.v) / 2.5) * (P.v < 0 ? -1 : 1); rk.userData.front.rotation.y = -s * 0.45;
+      want = f > 0 ? 9 * Math.min(1, f) : f < 0 ? 2 * f : 0; if (nitro.on > 0 && f >= 0) want = 17; if (ext.race && !(M(P.x, P.y) & 2)) want *= 0.5; /* grass slows a racer */ P.a -= s * dt * 1.5 * Math.min(1, Math.abs(P.v) / 2.5) * (P.v < 0 ? -1 : 1); rk.userData.front.rotation.y = -s * 0.45;
     } else if (man) {
       // sideways turns walker and view together, so one stick is enough
       P.cam = (P.cam ?? P.a) - s * Math.abs(s) * dt * 2.1; P.a = lerpA(P.a, P.cam, 1 - Math.exp(-dt * 10));
       want = f > 0.12 ? (keys.run || joy.y > 0.9 ? 6.5 : 3.4 * Math.min(1, f + 0.2)) : f < -0.3 ? -1.8 : 0;
     }
-    P.v += (want - P.v) * (1 - Math.exp(-dt * (ride ? 1.8 : 9)));
+    P.v += (want - P.v) * (1 - Math.exp(-dt * (ride ? (nitro.on > 0 ? 3.5 : 1.8) : 9)));
     const m = P.v * dt, r = ride ? 0.8 : 0.35, nx = P.x + Math.cos(P.a) * m, ny = P.y + Math.sin(P.a) * m;
     if (auto || free(nx, ny, r) || !free(P.x, P.y, r)) { P.x = nx; P.y = ny; } else if (free(nx, P.y, r)) P.x = nx; else if (free(P.x, ny, r)) P.y = ny; else P.v = 0;
     P.x = Math.max(X0 + 6, Math.min(X1 - 6, P.x)); P.y = Math.max(Y0 + 6, Math.min(Y1 - 6, P.y));
@@ -265,7 +274,7 @@ function start(D) {
   const size = () => { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 70 : 58; cam.updateProjectionMatrix(); tags.forEach(t => t.w = 0); };
   addEventListener('resize', size); size(); document.fonts.ready.then(() => tags.forEach(t => t.w = 0));
   let last = 0, fr = 0, slow = 0;
-  const frame = (dt) => { if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); if (ext.frame) ext.frame(dt); W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
+  const frame = (dt) => { if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); nitroTick(dt); if (ext.frame) ext.frame(dt); W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
   const loop = t => {
     const raw = (t - last) / 1000; last = t; frame(Math.min(0.05, raw || 0.016));
     // drop resolution when the device cannot keep up
@@ -276,7 +285,7 @@ function start(D) {
   const back = d => { if (d && isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.a = +d.a || 0; if (d.m === 'walk' || d.m === 'ride') setMode(d.m); } };
   hot && hot.snapshot && hot.snapshot(() => ({ x: P.x, y: P.y, a: P.a, m: mode === 'intro' ? 'intro' : prev }));
   if (hot && hot.ready) hot.ready(back); else back(hot && hot.data);
-  window.__c = { drone, tour, cam, P, W, R, frame, setMode, go, route, setTod, top, D, keys, get auto() { return auto; }, get mode() { return mode; } };
+  window.__c = { nitro, boost, drone, tour, cam, P, W, R, frame, setMode, go, route, setTod, top, D, keys, get auto() { return auto; }, get mode() { return mode; } };
   if (mode === 'intro') $('intro').hidden = false;
   startLive({ P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, eye: () => mode === 'drone' ? drone : P, mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
     teleport: (x, y) => { x = Math.max(X0 + 6, Math.min(X1 - 6, x)); y = Math.max(Y0 + 6, Math.min(Y1 - 6, y)); auto = null; if (mode !== 'walk') setMode('walk'); P.x = x; P.y = y; P.v = 0; snap = true; } }).catch(e => console.error(e));

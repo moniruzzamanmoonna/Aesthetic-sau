@@ -92,6 +92,11 @@ button:disabled{opacity:.5;cursor:default}
 #cr{position:fixed;right:12px;bottom:84px;text-align:right;font-size:13px;line-height:1.45;color:#fff;background:#12261cb3;border-radius:8px;padding:6px 11px;pointer-events:none;animation:crf 1.5s 10s forwards}
 @keyframes crf{to{opacity:0;visibility:hidden}}
 @media(max-width:560px){#cr{max-width:190px}}
+#nb{-webkit-tap-highlight-color:transparent;position:fixed;right:16px;bottom:84px;width:88px;height:88px;border-radius:50%;padding:0;font:700 18px/1 'Baloo Da 2','Hind Siliguri',sans-serif;color:var(--ink);border:4px solid var(--ink);background:linear-gradient(to top,var(--yel) var(--f,100%),#fffdf4cc var(--f,100%));z-index:2;touch-action:none;-webkit-user-select:none;user-select:none}
+#nb.hot{background:linear-gradient(to top,var(--red) var(--f,100%),#fffdf4cc var(--f,100%))}#nb:disabled{opacity:.8}
+#nb:not([hidden])~#cr{bottom:186px}
+@media(max-width:560px){#nb:not([hidden])~#cr{max-width:none;bottom:300px}}
+@media(max-width:560px) and (max-height:720px){#nb:not([hidden])~#cr{right:auto;left:12px;text-align:left}}
 </style>
 </head>
 <body>
@@ -102,7 +107,7 @@ button:disabled{opacity:.5;cursor:default}
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
   <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bn">মতামত</button></div>
   <div id="joy"><b></b></div>
-  <div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
+  <button id="nb" hidden>নাইট্রো</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
 </div>
 <section id="places" class="sheet" hidden aria-label="জায়গার তালিকা"><header><h2>কোথায় যাবে?</h2><button id="px">বন্ধ</button></header><div id="plist"></div></section>

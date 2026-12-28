@@ -495,7 +495,7 @@ function buildWorld(D, scene) {
     W.places.push({ name: 'শহীদ মিনার (সূর্যালোকে বর্ণমালা)', x, y, top: z + 11, k: 'open', node: nearRoad(x, y) });
   }
   const spot = (name, x, y, up = 5) => W.places.push({ name, x, y, top: H(x, y) + up, k: 'open', node: nearRoad(x, y) });
-  spot('কাঁঠাল চত্বর', -133, 25); spot('প্রেম চত্বর', 133, -133); spot('পানির ট্যাংক', -120, -29, 24); spot('ট্রাম্পি চত্বর', 2, -46); spot('ছাগল উন্নয়ন কেন্দ্র', 292, -75, 9); spot('ইকো পার্ক', 235, 372, 9); spot('শাহ মাদানী ঈদগাহ মোড়', -247, -971, 8);
+  spot('কাঁঠাল চত্বর', -133, 25); spot('প্রেম চত্বর', 133, -133); spot('পানির ট্যাংক', -120, -29, 24); spot('ট্রাম্পি চত্বর', 2, -46); spot('স্বাধীনতা চত্বর', 13.5, -54, 7); spot('ছাগল উন্নয়ন কেন্দ্র', 292, -75, 9); spot('ইকো পার্ক', 235, 372, 9); spot('শাহ মাদানী ঈদগাহ মোড়', -247, -971, 8);
   // round brick court beside the road, east end of the lake
   {
     const x = 13.5, y = -54, z = Math.max(H(x, y), H(x + 5, y), H(x - 5, y), H(x, y + 5)), r = col('#a4452f'), r2 = col('#8f3a28'), p = col('#c08068'), cr = col('#d8d3bd'), arc = (R, a0, a1, h, hw, c, y0 = -1) => { const n = Math.ceil((a1 - a0) * R / 0.8); for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; boxOn(det, x + Math.cos(a) * R, y + Math.sin(a) * R, -Math.sin(a), Math.cos(a), (a1 - a0) * R / n / 2 + 0.03, hw, z + y0, z + h, c); } };
@@ -504,6 +504,26 @@ function buildWorld(D, scene) {
     arc(4.6, 3.3, 5.6, 0.95, 0.3, r); arc(4.1, 3.3, 5.6, 0.5, 0.3, r2); arc(4.6, 0.1, 1.1, 0.8, 0.5, r); arc(4.6, 2, 2.9, 0.8, 0.5, r); arc(5.6, 5.75, 6.4, 5, 0.18, r); arc(5.2, 5.75, 6.4, 1.6, 0.3, r2);
     for (let i = 0; i < 26; i++) { const a = i / 26 * 6.2832; if (a > 1.15 && a < 1.95) continue; boxOn(det, x + Math.cos(a) * 7, y + Math.sin(a) * 7, 1, 0, 0.05, 0.05, z - 1, z + 1.05, cr); }
     for (const e of [0.45, 0.72, 1]) arc(7, 1.95, 7.43, e + 0.05, 0.03, cr, e);
+  }
+  // paved bank with seats at the east end of the lake, beside the brick court
+  {
+    const lake = D.ponds.find(q => inside(q.p, -62, -72)), cp = col('#cfc8b6'), br = col('#a4452f'), tl = [col('#c9b9a0'), col('#b98a72')], st = col('#dcd8cc');
+    const along = (P, step, fn) => { for (let i = 1; i < P.length; i++) { const [a, c] = P[i - 1], L = Math.hypot(P[i][0] - a, P[i][1] - c), ux = (P[i][0] - a) / L, uy = (P[i][1] - c) / L, n = Math.max(1, Math.round(L / step)); for (let k = 0; k < n; k++) { const m = (k + 0.5) * L / n; fn(a + ux * m, c + uy * m, ux, uy, L / n / 2, k); } } };
+    const E = [[-2.8, -50.7], [0.7, -74.4]], hi = (x, y, ux, uy, h) => Math.max(...[[-h, 0], [h, 0], [-h, 2.3], [h, 2.3]].map(([a, b]) => H(x + ux * a - uy * b, y + uy * a + ux * b)));
+    let z1 = -9; along(E, 1.2, (x, y, ux, uy, h) => z1 = Math.max(z1, hi(x, y, ux, uy, h))); const z = Math.min(z1, lake.l + 1.5) + 0.06;
+    along(E, 1.2, (x, y, ux, uy, h, k) => { boxOn(det, x - uy * 1.3, y + ux * 1.3, ux, uy, h - 0.015, 1.1, lake.l - 0.8, z, tl[k % 2]); });
+    along(E, 2.4, (x, y, ux, uy, h) => { boxOn(det, x, y, ux, uy, h, 0.2, lake.l - 1.5, z + 0.32, br); boxOn(det, x, y, ux, uy, h + 0.02, 0.26, z + 0.32, z + 0.42, cp); });
+    along(E, 4.6, (x, y, ux, uy) => { const X = x - uy * 1.75, Y = y + ux * 1.75; boxOn(det, X, Y, ux, uy, 0.95, 0.24, z + 0.38, z + 0.47, st); for (const e of [-0.65, 0.65]) boxOn(det, X + ux * e, Y + uy * e, ux, uy, 0.1, 0.2, z, z + 0.38, br); posts.push([X, Y, 0.6]); });
+    along(E, 2, (x, y, ux, uy) => clear.push([x - uy * 1.3, y + ux * 1.3, 3]));
+    // retaining wall going on round the south shore
+    along([[1.6, -80.4], [-10.3, -84.3], [-16.1, -89.8], [-28.3, -95.6], [-45.6, -99.9]], 2.4, (x, y, ux, uy, h) => { const e = Math.max(H(x, y), lake.l + 0.7); boxOn(det, x, y, ux, uy, h + 0.03, 0.17, lake.l - 1.5, e + 0.4, cp); });
+    // open drains round gate 2, where the satellite image shows them
+    const kb = col('#9b988c'), dw = col('#2c3830');
+    for (const P of [[[-180.2, 6.7], [-148.8, 16.2]], [[-206.5, -1.2], [-193.8, 7.9]], [[-259, -41.6], [-239, -30.4]]]) along(P, 1.6, (x, y, ux, uy, h) => { const e = H(x, y); boxOn(det, x, y, ux, uy, h + 0.02, 0.42, e - 0.6, e + 0.04, dw); for (const o of [-0.5, 0.5]) boxOn(det, x - uy * o, y + ux * o, ux, uy, h + 0.02, 0.09, e - 0.8, e + 0.2, kb); clear.push([x, y, 1.8]); });
+    // the fisheries faculty's six small fish tanks, earth banks between them
+    const bk = col('#8f9a5c'), G = Bag(), gw = col('#4f7d4a');
+    for (const x of [-43.8, -35.4, -26.9]) for (const y of [40, 30.2]) { const w = 3.6, h = 3.9, e = Math.max(...[[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(q => H(x + q[0] * w, y + q[1] * h))); boxOn(G, x, y, 1, 0, w, h, e - 1, e + 0.1, gw); for (const o of [-1, 1]) { boxOn(det, x + o * (w + 0.3), y, 0, 1, h + 0.6, 0.3, e - 1.5, e + 0.3, bk); boxOn(det, x, y + o * (h + 0.3), 1, 0, w + 0.6, 0.3, e - 1.5, e + 0.3, bk); } clear.push([x, y, 6.5]); for (const a of [-1.8, 1.8]) for (const b of [-2, 2]) posts.push([x + a, y + b, 2]); }
+    mesh(G, new T.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: '#7fae90' }), false);
   }
   // elevated water tower at the end of the main road
   {
