@@ -6,7 +6,6 @@ const EN = {
   "হযরত শাহপরাণ (রহ.) হল": "Hazrat Shah Paran (R.) Hall",
   "বায়োটেকনোলজি ভবন ১": "Biotechnology Building 1",
   "টিএসসি ও প্রক্টর অফিস": "TSC and Proctor Office",
-  "অ্যানাটমি ল্যাব": "Anatomy Lab",
   "মাৎস্যবিজ্ঞান অনুষদ": "Fisheries Faculty",
   "কৃষি অনুষদ": "Agriculture Faculty",
   "ভেটেরিনারি অনুষদ (পুরোনো ভবন)": "Veterinary Faculty (old building)",

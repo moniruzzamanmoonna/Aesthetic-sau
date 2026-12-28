@@ -5,7 +5,7 @@ const touch = matchMedia('(pointer: coarse)').matches; if (touch) document.body.
 const lerpA = (a, b, t) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * t;
 
 async function load() {
-  const r = await fetch('campus.json'); if (!r.ok) throw Error(r.status);
+  const r = await fetch('campus.json?v=' + document.getElementById('ver').dataset.v); if (!r.ok) throw Error(r.status);
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('lt').textContent = tr('ম্যাপ নামছে… ') + bn(Math.round(n / 1024)) + ' KB'; }
   $('lt').textContent = tr('ক্যাম্পাস বানানো হচ্ছে…');
