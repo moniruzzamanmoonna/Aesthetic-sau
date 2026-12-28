@@ -239,6 +239,28 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
 .wcard p{font-size:14px;line-height:1.55;color:var(--txt)}
 .wcard button{justify-self:end;border:1px solid var(--line);background:var(--glass2);border-radius:99px;padding:8px 18px;font-weight:800;font-size:14px}
 
+/* friends */
+#s-home.hasf{justify-content:flex-start}
+.friends,#frList{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.friends{width:min(420px,100%);margin-top:22px;text-align:left}
+.friends h2{font-size:15px;font-weight:800;color:var(--p2)}
+.fr{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--glass);border:1px solid var(--line);border-radius:16px;padding:11px 14px;backdrop-filter:blur(10px)}
+.fr .fd{width:10px;height:10px;border-radius:50%;background:var(--offd);flex:none}
+.fr.on .fd{background:#46e39a}
+.fr .ft{flex:1;min-width:0}
+.fr .ft b,.fr .ft small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr .ft b{font-size:15.5px}
+.fr .ft small{font-size:13px;color:var(--mute)}
+.fr.new .ft small{color:var(--txt);font-weight:700}
+.fr .fn{width:10px;height:10px;border-radius:50%;background:var(--p);flex:none;display:none}
+.fr.new .fn{display:block}
+.fcard{align-self:center;width:min(340px,100%);background:var(--glass2);border:1px solid var(--p);border-radius:18px;padding:14px;text-align:center;display:grid;gap:10px;margin:6px 4px;font-size:14.5px;line-height:1.6}
+.fcard button{background:var(--grad);color:var(--ink);font-weight:800;border-radius:99px;padding:11px 18px;font-size:15px}
+.fcard button:disabled{opacity:.5;cursor:default}
+.fin{width:100%;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;font-size:16px;color:var(--txt)}
+.ferr{color:var(--danger)!important;min-height:1.2em}
+.fgo{background:var(--grad);color:var(--ink);font-weight:800;font-size:16px;padding:14px;border-radius:99px}
+
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:flex-end;justify-content:center;z-index:9}
 .modal.on{display:flex}
@@ -279,6 +301,7 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
     <button class="cta" id="start" data-i18n="start"></button>
     <div class="chips"><span data-i18n="c1"></span><span data-i18n="c2"></span><span data-i18n="c3"></span></div>
     <div class="stats"><div><b id="stM">0</b><span data-i18n="statM"></span></div><div><b id="stT">0</b><span data-i18n="statT"></span></div></div>
+    <div class="friends" id="friends" hidden><h2 data-i18n="frTitle"></h2><div id="frList"></div></div>
     <p class="fine" data-i18n="note"></p>
     <p class="credit">Powered by <a href="https://aesthetic-sau.web.app/">Aesthetic SAU</a>, Sylhet</p>
   </section>
@@ -322,6 +345,8 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
         <button class="kebab" id="kebab" aria-label="Menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
         <div class="menu" id="menu">
           <button class="mi" id="mNext"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l9 7-9 7z"/><path d="M19 5v14"/></svg><span data-i18n="next"></span></button>
+          <button class="mi" id="mFriend" hidden><span class="mic" aria-hidden="true">&#129309;</span><span data-i18n="frAdd"></span></button>
+          <button class="mi danger" id="mUnf" hidden><span class="mic" aria-hidden="true">&#10005;</span><span data-i18n="frRemove"></span></button>
           <button class="mi danger" id="mReport"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/></svg><span data-i18n="report"></span></button>
           <button class="mi" id="mTheme" data-theme-toggle><span class="mic"></span><span id="mThemeTxt" data-i18n="toLight"></span></button>
           <hr>
@@ -365,6 +390,22 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
   <div class="sheet"><h3 data-i18n="banT"></h3><p data-i18n="banTxt"></p><button class="opt" id="bOk" data-i18n="banOk"></button></div>
 </div>
 
+<div class="modal" id="fmodal" role="dialog" aria-modal="true">
+  <form class="sheet" id="fform" autocomplete="off">
+    <h3 data-i18n="frAskT"></h3>
+    <p data-i18n="frAskP"></p>
+    <input class="fin" id="fname" type="text" maxlength="24" data-i18n-ph="frNamePh">
+    <p class="ferr" id="ferr"></p>
+    <button class="fgo" type="submit" data-i18n="frSend"></button>
+    <button class="ghost" type="button" id="fcancel" data-i18n="cancel"></button>
+  </form>
+</div>
+<div class="modal" id="umodal" role="dialog" aria-modal="true">
+  <div class="sheet"><h3 data-i18n="frRemoveQ"></h3><p data-i18n="frRemoveP"></p>
+    <button class="opt" id="uYes" data-i18n="frRemoveYes"></button>
+    <button class="ghost" id="uNo" data-i18n="cancel"></button></div>
+</div>
+
 <div class="modal" id="modal" role="dialog" aria-modal="true">
   <div class="sheet">
     <h3 data-i18n="rTitle"></h3>
@@ -395,7 +436,7 @@ const I18N = {
     homeSub:"শুধু টেক্সট। সাইনআপ নেই। কথা শেষ, সব মুছে যাবে।",
     start:"চ্যাট শুরু করো",
     c1:"সাইনআপ নেই", c2:"সাময়িক চ্যাট", c3:"কোনো হিস্ট্রি নেই",
-    note:"কিছুই সংরক্ষণ হয় না। রিপোর্ট করলে শুধু সেই চ্যাটটা মডারেটরদের জন্য রাখা হয়।",
+    note:"কিছুই সংরক্ষণ হয় না। রিপোর্ট করলে শুধু সেই চ্যাটটা মডারেটরদের জন্য রাখা হয়। ফ্রেন্ড হলে সেই চ্যাট থেকে যায়, ফ্রেন্ড বাদ দিলে মুছে যায়।",
     searching:"একজন অচেনা মানুষ খোঁজা হচ্ছে...", cancel:"বাতিল",
     chat_live:"অচেনা মানুষের সাথে কথা হচ্ছে", chat_left:"অচেনা মানুষ চলে গেছে",
     chat_me:"তুমি চ্যাট ছেড়েছ", chat_reported:"রিপোর্ট পাঠানো হয়েছে",
@@ -433,6 +474,14 @@ const I18N = {
     uni:"সিলেট কৃষি বিশ্ববিদ্যালয়",
     statM:"চ্যাট শুরু হয়েছে", statT:"মেসেজ পাঠানো হয়েছে",
     friendsOn:"১৫টি মেসেজ হয়ে গেছে! এখন তোমরা বন্ধু হতে পারো, আর লিংক শেয়ার করতে পারবে।",
+    frTitle:"আমার ফ্রেন্ড", frAdd:"ফ্রেন্ড হও", frOffer:"কথা বলে ভালো লাগছে? দুজনেই চাপলে তোমরা ফ্রেন্ড হবে, পরে আবার কথা বলতে পারবে।",
+    frWants:"অচেনা মানুষ তোমার ফ্রেন্ড হতে চায়!", frAccept:"আমিও চাই", frWait:"রিকোয়েস্ট পাঠানো হয়েছে, তার উত্তরের অপেক্ষা...",
+    frDone:"🎉 তোমরা এখন ফ্রেন্ড! হোমপেজে তাকে পাবে।",
+    frAskT:"ফ্রেন্ড হও", frAskP:"সে তোমাকে কী নামে চিনবে? ডাকনাম দিলেই হবে। দুজনেই রাজি হলে এই চ্যাট আর মুছবে না, যতক্ষণ না কেউ ফ্রেন্ড বাদ দেয়। ব্রাউজারের ডাটা মুছলে ফ্রেন্ড লিস্ট হারিয়ে যাবে।",
+    frNamePh:"তোমার নাম", frSend:"পাঠাও", frNoName:"একটা নাম লেখো।", frFail:"হয়নি, আবার চেষ্টা করো।",
+    frOn:"অনলাইনে আছে", frOff:"অফলাইন", frEmpty:"কথা শুরু করো", frBack:"হোম",
+    frRemove:"ফ্রেন্ড বাদ দাও", frRemoveQ:"ফ্রেন্ড বাদ দেবে?", frRemoveP:"দুজনের লিস্ট থেকেই নাম মুছে যাবে, সব মেসেজও মুছে যাবে।", frRemoveYes:"হ্যাঁ, বাদ দাও",
+    leaveHintF:"তোমরা ফ্রেন্ড, তাই চ্যাটটা থেকে যাবে।",
     noLink:"১৫টি মেসেজের আগে লিংক পাঠানো যাবে না।",
     noBad:"এই ধরনের শব্দ পাঠানো যাবে না।",
     replies:["হাই! তুমি কোন বিভাগের?","হ্যালো 😄 কেমন আছো?","আমি সেকেন্ড ইয়ারে, তুমি?",
@@ -445,7 +494,7 @@ const I18N = {
     homeSub:"Text only. No signup. When the chat ends, everything disappears.",
     start:"Start chatting",
     c1:"No signup", c2:"Temporary chats", c3:"Zero history",
-    note:"Nothing is saved. If you report, only that chat is kept for the moderators.",
+    note:"Nothing is saved. If you report, only that chat is kept for the moderators. If you become friends, that chat stays until one of you removes the other.",
     searching:"Looking for a stranger...", cancel:"Cancel",
     chat_live:"Chatting with a stranger", chat_left:"Stranger left",
     chat_me:"You left the chat", chat_reported:"Report sent",
@@ -483,6 +532,14 @@ const I18N = {
     uni:"Sylhet Agricultural University",
     statM:"chats started", statT:"messages sent",
     friendsOn:"15 messages done! Now you can become friends and share links.",
+    frTitle:"My friends", frAdd:"Become friends", frOffer:"Enjoying the chat? If you both tap this you become friends and can talk again later.",
+    frWants:"The stranger wants to be your friend!", frAccept:"Me too", frWait:"Request sent, waiting for their answer...",
+    frDone:"🎉 You are friends now! Find them on the home page.",
+    frAskT:"Become friends", frAskP:"What name should they see? A nickname is fine. Once you both agree, this chat is kept until one of you removes the other. Clearing your browser data loses your friend list.",
+    frNamePh:"Your name", frSend:"Send", frNoName:"Please enter a name.", frFail:"That didn't work, try again.",
+    frOn:"Online", frOff:"Offline", frEmpty:"Start talking", frBack:"Home",
+    frRemove:"Remove friend", frRemoveQ:"Remove this friend?", frRemoveP:"You disappear from each other's list and all messages are deleted.", frRemoveYes:"Yes, remove",
+    leaveHintF:"You are friends, so this chat is kept.",
     noLink:"Links are allowed only after 15 messages.",
     noBad:"These kinds of words are not allowed.",
     replies:["Hey! Which department are you from?","Hello 😄 how are you?","I'm in 2nd year, you?",
@@ -497,7 +554,8 @@ let lang = (navigator.language || '').toLowerCase().startsWith('en') ? 'en' : 'b
 const t = k => I18N[lang][k];
 const loc = () => lang === 'bn' ? 'bn-BD' : 'en-US';
 const nf = n => new Intl.NumberFormat(loc()).format(n);
-const clock = ts => new Date(ts).toLocaleTimeString(loc(), {hour:'2-digit', minute:'2-digit'});
+const clock = ts => { const d = new Date(ts);
+  return (d.toDateString() === new Date().toDateString() ? '' : d.toLocaleDateString(loc(), {day:'numeric', month:'short'}) + ', ') + d.toLocaleTimeString(loc(), {hour:'2-digit', minute:'2-digit'}); };
 
 const msgs = $('msgs'), input = $('input'), sendBtn = $('sendBtn');
 const orbitCtl = { start(){}, stop(){}, relabel(){} };   /* filled in by the Orbit block below */
@@ -510,6 +568,8 @@ const MSGS = {};                 // message key -> { el, u, x, rx }
 /* friends unlock + word filter */
 const FRIEND_AT = 15;
 let msgTotal = 0, linksOn = false;
+let friendChat = null;           // open friend chat: { id, n, r }, null in a normal stranger chat
+let FRIENDS = {};                // uid -> { r: room, n: name, t }
 const LEET = {'0':'o','1':'i','3':'e','4':'a','5':'s','7':'t','@':'a','$':'s','!':'i'};
 const col = s => s.replace(/(.)\1+/g, '$1');
 const norm = s => col(s.toLowerCase()
@@ -555,6 +615,7 @@ const AG_ICONS = [
   '<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',                                                                                   /* water drop */
   '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'   /* sun */
 ];
+let friendOn = {};               // friend uid -> online right now
 let lastIcon = -1;
 function randomAvatar(){
   let i; do { i = Math.floor(Math.random() * AG_ICONS.length); } while(i === lastIcon && AG_ICONS.length > 1);
@@ -563,8 +624,10 @@ function randomAvatar(){
 }
 
 function renderHead(){
-  $('chatTitle').textContent = t('chat_' + chatState);
-  $('av').classList.toggle('off', chatState !== 'live');
+  $('chatTitle').textContent = friendChat ? friendChat.n : t('chat_' + chatState);
+  $('av').classList.toggle('off', friendChat ? !friendOn[friendChat.id] : chatState !== 'live');
+  $('next').dataset.i18n = friendChat ? 'frBack' : 'next'; $('next').textContent = t($('next').dataset.i18n);
+  $('mNext').hidden = !!friendChat; $('mUnf').hidden = !friendChat;
 }
 function applyLang(){
   document.documentElement.lang = lang;
@@ -574,7 +637,7 @@ function applyLang(){
   msgs.querySelectorAll('[data-k]').forEach(e => e.textContent = t(e.dataset.k));
   msgs.querySelectorAll('.ts').forEach(e => e.textContent = clock(+e.dataset.ts));
   document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('on', b.dataset.lang === lang));
-  renderHead(); renderOnline(); renderStats(); orbitCtl.relabel();
+  renderHead(); renderOnline(); renderStats(); orbitCtl.relabel(); renderFriends();
 }
 document.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { lang = b.dataset.lang; applyLang(); });
 
@@ -646,6 +709,9 @@ authReady.then(() => {
     const n = sn.numChildren();
     if(n !== realOnline){ realOnline = n; onlineJit = Math.floor(Math.random() * 3) - 1; }
     renderOnline();
+    const v = sn.val() || {}; let ch = false;
+    Object.keys(FRIENDS).forEach(k => { if(!!v[k] !== !!friendOn[k]) ch = true; });
+    friendOn = v; if(ch){ renderFriends(); renderHead(); }
   }, e => console.error('online', e));
 }).catch(console.error);
 
@@ -666,7 +732,7 @@ authReady.then(u => {
     banned = !!v && (typeof v !== 'object' || !v.until || v.until > srvNow());
     if(banned){
       Transport.cancel();
-      if(document.body.classList.contains('chatting')){ if(chatState === 'live') endChat('me'); }
+      if(document.body.classList.contains('chatting')){ if(friendChat) leaveFriendChat(); else if(chatState === 'live') endChat('me'); }
       else go('home');
       $('bmodal').classList.add('on');
     }
@@ -691,13 +757,17 @@ const Transport = (() => {
   let unsub = [], hb = null, matchRef = null, matchFn = null, entering = false;
   let epoch = 0, seenLeft = 0, leftSent = false, againCb = null, lastKey = null, seenKey = null;
   let typingOn = false, typingT = null, awayT = null;
+  let seenT = null;
+  let kept = false;       /* we are friends: this room must not be deleted when the chat ends */
+  let fmode = false;      /* room opened from the friend list (no left / away / talk-again logic) */
+  let mine = {};          /* my own messages sent from this tab (already on screen) */
   const GRACE = 120000;   /* how long a disconnected stranger may stay away before the chat ends */
 
   const qRef = () => db.ref('stranger-queue/' + uid);
   const mRef = () => db.ref('stranger-match/' + uid);
   const R = p => db.ref('stranger-rooms/' + rid + (p ? '/' + p : ''));
   const listen = (ref, ev, fn) => { ref.on(ev, fn); unsub.push(() => ref.off(ev, fn)); };
-  const detach = () => { unsub.forEach(f => f()); unsub = []; clearTimeout(typingT); clearTimeout(awayT); typingOn = false; };
+  const detach = () => { unsub.forEach(f => f()); unsub = []; clearTimeout(typingT); clearTimeout(awayT); clearTimeout(seenT); typingOn = false; };
   let connRef = null, connFn = null, connFirst = true, scanning = false;
   const stopWait = () => {
     clearInterval(hb); hb = null;
@@ -713,7 +783,7 @@ const Transport = (() => {
   }
 
   function arm(){
-    R('off/' + uid).onDisconnect().set(SV);      /* a dropped connection only marks us "away" */
+    if(!fmode) R('off/' + uid).onDisconnect().set(SV);      /* a dropped connection only marks us "away" */
     R('typing/' + uid).onDisconnect().remove();
   }
   function disarm(base, me){
@@ -745,26 +815,47 @@ const Transport = (() => {
     }
   }
 
-  function enter(r, o, cb){
-    rid = r; other = o; epoch = 0; seenLeft = 0; leftSent = false;
+  function enter(r, o, cb, asFriend){
+    rid = r; other = o; fmode = !!asFriend; kept = fmode; mine = {}; epoch = 0; seenLeft = 0; leftSent = false;
     lastKey = null; seenKey = null; againCb = null;
     arm();
-    listen(R('msgs'), 'child_added', s => {
-      const m = s.val(); if(!m || m.u === uid) return;
+    const mq = fmode ? R('msgs').limitToLast(100) : R('msgs');
+    listen(mq, 'child_added', s => {
+      const m = s.val(); if(!m) return;
+      if(m.u === uid){ if(fmode && !mine[s.key]){ lastKey = s.key; h.onOwn && h.onOwn(s.key, m); checkSeen(); } return; }
       h.onMessage && h.onMessage(s.key, m);
-      quiet(R('seen/' + uid).set(s.key));
+      /* one write for a burst of messages (opening a friend chat loads up to 100) */
+      clearTimeout(seenT); const sr = R('seen/' + uid), sk = s.key;
+      if(fmode) seenT = setTimeout(() => quiet(sr.set(sk)), 60); else quiet(sr.set(sk));
     });
     /* reactions are children of a message, so a reaction shows up as a changed message */
-    listen(R('msgs'), 'child_changed', s => {
+    listen(mq, 'child_changed', s => {
       const m = s.val(); if(!m) return;
       h.onReact && h.onReact(s.key, m.rx || {});
+    });
+    listen(R('typing/' + other), 'value', s => h.onTyping && h.onTyping(!!s.val()));
+    listen(R('seen/' + other), 'value', s => { seenKey = s.val(); checkSeen(); });
+    if(fmode){
+      listen(db.ref('.info/connected'), 'value', s => { if(s.val() && rid) arm(); });
+      cb(); return;
+    }
+    /* friend request: each side writes its own name; when both names are there, both lists get an entry */
+    listen(R('friend'), 'value', s => {
+      const v = s.val() || {}, both = !!(v[uid] && v[other]);
+      if(both && !kept){
+        kept = true;
+        const o2 = other, r2 = rid;
+        quiet(db.ref().update({
+          ['stranger-friends/' + uid + '/' + o2]: { r: r2, n: v[o2], t: SV },
+          ['stranger-friends/' + o2 + '/' + uid]: { r: r2, n: v[uid], t: SV }
+        }));      /* both sides try, the first one wins */
+      }
+      h.onFriend && h.onFriend(!!v[uid], !!v[other]);
     });
     listen(R('left'), 'value', s => {
       const t = (s.val() || {})[other];
       if(t && t > epoch && t !== seenLeft){ seenLeft = t; h.onLeft && h.onLeft(); }
     });
-    listen(R('typing/' + other), 'value', s => h.onTyping && h.onTyping(!!s.val()));
-    listen(R('seen/' + other), 'value', s => { seenKey = s.val(); checkSeen(); });
     listen(R('again'), 'value', s => checkAgain(s.val() || {}));
     listen(R('gone'), 'value', s => { if(againCb && (s.val() || {})[other]) failAgain(); });
     /* (re)connected, also when the browser was in the background: clear "away" and re-arm */
@@ -863,9 +954,14 @@ const Transport = (() => {
 
   async function closeRoom(){
     if(!rid) return;
-    const base = db.ref('stranger-rooms/' + rid), me = uid, wasLeft = leftSent;
-    detach(); disarm(base, me); rid = null; againCb = null;
+    const base = db.ref('stranger-rooms/' + rid), me = uid, wasLeft = leftSent, wasKept = kept, wasF = fmode;
+    detach(); disarm(base, me); rid = null; againCb = null; kept = false; fmode = false;
     try{
+      if(wasKept){      /* friends: the room and its messages stay */
+        if(!wasF && !wasLeft) await quiet(base.child('left/' + me).set(SV));
+        await quiet(base.child('typing/' + me).remove());
+        return;
+      }
       if(!wasLeft) await base.child('left/' + me).set(SV);
       await quiet(base.child('typing/' + me).remove());
       await base.child('gone/' + me).set(SV);
@@ -909,6 +1005,25 @@ const Transport = (() => {
     cancel(){ finding++; stopWait(); leaveQueue(); dbg(''); },
 
     me(){ return uid; },
+    other(){ return rid ? other : null; },
+
+    /* friends */
+    befriend(name){ return rid ? R('friend/' + uid).set(name) : Promise.reject(new Error('no room')); },
+    openFriend(r, o, cb){
+      const token = ++finding;
+      return (async () => {
+        const u = await authReady; uid = u.uid;
+        stopWait(); await closeRoom();
+        if(token === finding) enter(r, o, cb, true);
+      })();
+    },
+    async unfriend(o, r, keepRoom){
+      const me = uid || (await authReady).uid;
+      const up = { ['stranger-friends/' + me + '/' + o]: null, ['stranger-friends/' + o + '/' + me]: null };
+      if(keepRoom) return db.ref().update(up);
+      try{ await db.ref().update(Object.assign({ ['stranger-rooms/' + r]: null }, up)); }
+      catch(e){ await db.ref().update(up); }      /* a reported chat stays for the moderators */
+    },
 
     react(key, emoji){
       if(!rid || !key) return;
@@ -920,7 +1035,7 @@ const Transport = (() => {
       if(!rid) return null;
       stopTyping();
       const ref = R('msgs').push();
-      lastKey = ref.key;
+      lastKey = ref.key; mine[ref.key] = 1;
       const data = { u: uid, x: text, t: SV };
       if(reply) data.r = reply;
       quiet(ref.set(data));
@@ -969,7 +1084,7 @@ function add(text, cls, key, o){
   d.className = bubble ? 'm ' + cls : cls;
   if(bubble){
     const tx = document.createElement('span'); tx.textContent = text;
-    const now = Date.now(), mk = Math.floor(now / 60000);
+    const now = (o && o.t) || Date.now(), mk = Math.floor(now / 60000);
     if(o && o.reply && typeof o.reply.x === 'string') d.appendChild(quoteEl(o.reply));
     d.append(tx);
     /* small time on the side, only when the minute changes */
@@ -987,15 +1102,16 @@ function add(text, cls, key, o){
   const p = $('panel');
   p ? msgs.insertBefore(d, p) : msgs.appendChild(d);
   msgs.scrollTop = msgs.scrollHeight;
-  if(bubble && o && o.mid && ++msgTotal === FRIEND_AT){ linksOn = true; add(t('friendsOn'), 'tip', 'friendsOn'); }
+  if(bubble && o && o.mid && ++msgTotal === FRIEND_AT){ linksOn = true; add(t('friendsOn'), 'tip', 'friendsOn'); friendCard(); }
   return d;
 }
-function showConfirm(on){ $('form').hidden = on; $('confirm').hidden = !on; renderReplyBar(); }
+function showConfirm(on){ const lh = $('confirm').querySelector('small'); lh.dataset.i18n = isFriend ? 'leaveHintF' : 'leaveHint'; lh.textContent = t(lh.dataset.i18n); $('form').hidden = on; $('confirm').hidden = !on; renderReplyBar(); }
 function clearChat(){
   msgs.innerHTML = ''; input.value = ''; $('typing').textContent = '';
   lastMine = null; seenEl = null; lastMinute = null; clearTimeout(againTimer);
   replyTo = null; closeActions(); for(const k in MSGS) delete MSGS[k];
-  msgTotal = 0; linksOn = false;
+  msgTotal = 0; linksOn = false; askedMe = askedThem = isFriend = false; $('mFriend').hidden = true;
+  $('fmodal').classList.remove('on'); $('umodal').classList.remove('on');
   showConfirm(false);
 }
 function setInputEnabled(on){
@@ -1007,7 +1123,7 @@ function removePanel(){ const p = $('panel'); if(p) p.remove(); clearTimeout(aga
 Transport.handlers.onMessage = (key, m) => {
   $('typing').textContent = '';
   if(isBad(m.x) || (!linksOn && LINK_RE.test(m.x))) m = Object.assign({}, m, { x: '•••' });
-  add(m.x, 'them', null, { mid: key, reply: m.r, u: m.u });
+  add(m.x, 'them', null, { mid: key, reply: m.r, u: m.u, t: friendChat ? m.t : 0 });
   if(m.rx) renderRx(key, m.rx);
 };
 Transport.handlers.onReact = (key, rx) => renderRx(key, rx);
@@ -1023,6 +1139,106 @@ Transport.handlers.onSeen = () => {
 Transport.handlers.onLeft = () => { if(chatState === 'live') endChat('left'); };
 Transport.handlers.onAway = on => { if(chatState === 'live') $('typing').textContent = on ? t('away') : ''; };
 
+/* ---------- friends ---------- */
+let askedMe = false, askedThem = false, isFriend = false;
+/* the card inside a stranger chat; appears after FRIEND_AT messages, or as soon as the other side asks */
+function friendCard(){
+  const old = $('fcard'); if(old) old.remove();
+  if(friendChat || isFriend || chatState !== 'live' || !(linksOn || askedThem) || FRIENDS[Transport.other()]) { $('mFriend').hidden = true; return; }
+  $('mFriend').hidden = askedMe;
+  const d = document.createElement('div'); d.className = 'fcard'; d.id = 'fcard';
+  const p = document.createElement('span'), k = askedMe ? 'frWait' : askedThem ? 'frWants' : 'frOffer';
+  p.dataset.k = k; p.textContent = t(k); d.appendChild(p);
+  if(!askedMe){
+    const b = document.createElement('button'), bk = askedThem ? 'frAccept' : 'frAdd';
+    b.type = 'button'; b.dataset.k = bk; b.textContent = t(bk); b.onclick = askName; d.appendChild(b);
+  }
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+Transport.handlers.onFriend = (a, b) => {
+  if(a === askedMe && b === askedThem) return;
+  askedMe = a; askedThem = b;
+  if(a && b && !isFriend){ isFriend = true; linksOn = true; friendCard(); add(t('frDone'), 'pill', 'frDone'); return; }
+  friendCard();
+};
+function askName(){
+  if(chatState !== 'live') return;
+  $('ferr').textContent = ''; $('fmodal').classList.add('on'); $('fname').focus();
+}
+$('mFriend').onclick = () => { menu.classList.remove('on'); askName(); };
+$('fcancel').onclick = () => $('fmodal').classList.remove('on');
+$('fform').addEventListener('submit', async e => {
+  e.preventDefault();
+  const n = $('fname').value.replace(/\s+/g, ' ').trim();
+  if(!n){ $('ferr').textContent = t('frNoName'); return; }
+  if(isBad(n) || LINK_RE.test(n)){ $('ferr').textContent = t('noBad'); return; }
+  if(chatState !== 'live'){ $('fmodal').classList.remove('on'); return; }
+  try{ await Transport.befriend(n); $('fmodal').classList.remove('on'); }
+  catch(err){ console.error('friend', err); $('ferr').textContent = t('frFail'); }
+});
+
+/* friend list on the home page, with the last message and a dot for unread ones */
+const lastOf = {}, seenOf = {}, frOff = {};
+function renderFriends(){
+  const box = $('frList'); if(!box) return;
+  const ids = Object.keys(FRIENDS).sort((a, b) => ((lastOf[b] && lastOf[b].t) || FRIENDS[b].t) - ((lastOf[a] && lastOf[a].t) || FRIENDS[a].t));
+  $('friends').hidden = !ids.length; $('s-home').classList.toggle('hasf', !!ids.length);
+  box.innerHTML = '';
+  ids.forEach(id => {
+    const l = lastOf[id], unread = !!l && l.u === id && !(seenOf[id] >= l.k);
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'fr' + (friendOn[id] ? ' on' : '') + (unread ? ' new' : '');
+    const dot = document.createElement('span'), tx = document.createElement('span'), nw = document.createElement('span');
+    dot.className = 'fd'; tx.className = 'ft'; nw.className = 'fn';
+    const n = document.createElement('b'), sm = document.createElement('small');
+    n.textContent = FRIENDS[id].n;
+    sm.textContent = l ? (l.u === id ? '' : t('you') + ': ') + (isBad(l.x) ? '•••' : l.x) : t(friendOn[id] ? 'frOn' : 'frEmpty');
+    tx.append(n, sm); b.append(dot, tx, nw);
+    b.onclick = () => openFriendChat(id);
+    box.appendChild(b);
+  });
+}
+function watchFriend(id, me){
+  const base = db.ref('stranger-rooms/' + FRIENDS[id].r), q = base.child('msgs').limitToLast(1), sr = base.child('seen/' + me);
+  const err = e => console.error('friend room', e);
+  const f1 = q.on('value', s => { delete lastOf[id]; s.forEach(c => { lastOf[id] = Object.assign({ k: c.key }, c.val()); }); renderFriends(); }, err);
+  const f2 = sr.on('value', s => { seenOf[id] = s.val() || ''; renderFriends(); }, err);
+  frOff[id] = () => { q.off('value', f1); sr.off('value', f2); };
+}
+authReady.then(u => {
+  db.ref('stranger-friends/' + u.uid).on('value', s => {
+    const v = s.val() || {};
+    Object.keys(FRIENDS).forEach(id => { if(!v[id]){ frOff[id] && frOff[id](); delete frOff[id]; delete lastOf[id]; delete seenOf[id]; } });
+    const fresh = Object.keys(v).filter(id => !FRIENDS[id]);
+    FRIENDS = v; fresh.forEach(id => watchFriend(id, u.uid));
+    if(friendChat && !v[friendChat.id] && chatState === 'live') leaveFriendChat();      /* they removed me */
+    renderFriends();
+  }, e => console.error('friends', e));
+}).catch(console.error);
+
+function openFriendChat(id){
+  if(banned){ $('bmodal').classList.add('on'); return; }
+  const f = FRIENDS[id]; if(!f) return;
+  clearChat(); friendChat = { id, n: f.n, r: f.r }; chatState = 'live';
+  linksOn = true; msgTotal = FRIEND_AT;      /* friends may share links from the start */
+  randomAvatar(); renderHead(); go('chat'); setInputEnabled(true);
+  Transport.openFriend(f.r, id, () => {}).catch(console.error);
+}
+function leaveFriendChat(){
+  Transport.close(); friendChat = null; clearChat(); renderHead(); go('home'); renderFriends();
+}
+Transport.handlers.onOwn = (key, m) => {
+  lastMine = add(m.x, 'me', null, { mid: key, reply: m.r, u: m.u, t: m.t });
+  if(m.rx) renderRx(key, m.rx);
+};
+$('mUnf').onclick = () => { menu.classList.remove('on'); $('umodal').classList.add('on'); };
+$('uNo').onclick = () => $('umodal').classList.remove('on');
+$('uYes').onclick = () => {
+  const f = friendChat; $('umodal').classList.remove('on'); if(!f) return;
+  leaveFriendChat();
+  Transport.unfriend(f.id, f.r).catch(e => console.error('unfriend', e));
+};
+
 /* ---------- flow ---------- */
 let accepted = false;
 try{ accepted = sessionStorage.getItem('sau-rules') === '1'; }catch(e){}
@@ -1036,7 +1252,7 @@ $('back').onclick = () => go('home');
 
 function search(){
   if(banned){ go('home'); $('bmodal').classList.add('on'); return; }
-  clearChat(); chatState = 'live'; renderHead(); go('search');
+  friendChat = null; clearChat(); chatState = 'live'; renderHead(); go('search');
   Transport.find(() => {
     go('chat'); randomAvatar(); setInputEnabled(true);
     add(t('connected'), 'pill', 'connected');
@@ -1051,7 +1267,8 @@ function endChat(kind){
   if(kind !== 'left') Transport.leave();
   replyTo = null; closeActions();
   removePanel(); showConfirm(false);
-  chatState = kind; renderHead(); setInputEnabled(false);
+  $('fmodal').classList.remove('on'); $('umodal').classList.remove('on');
+  chatState = kind; friendCard(); renderHead(); setInputEnabled(false);
   $('typing').textContent = '';
   const p = document.createElement('div');
   p.className = 'panel'; p.id = 'panel';
@@ -1066,7 +1283,7 @@ function endChat(kind){
   msgs.appendChild(p);
   applyLang();
   msgs.scrollTop = msgs.scrollHeight;
-  $('pHome').onclick = () => { Transport.close(); clearChat(); go('home'); };
+  $('pHome').onclick = () => { Transport.close(); friendChat = null; clearChat(); go('home'); };
   $('pNew').onclick = () => { search(); };
   const again = $('again');
   if(again){
@@ -1079,7 +1296,7 @@ function endChat(kind){
         if(ok){
           clearTimeout(againTimer); removePanel();
           chatState = 'live'; renderHead(); setInputEnabled(true);
-          add(t('resumed'), 'sys', 'resumed');
+          add(t('resumed'), 'sys', 'resumed'); friendCard();
         } else { clearTimeout(againTimer); setAgain('noResp', true); }
       });
     };
@@ -1097,6 +1314,7 @@ $('cancel').onclick = () => { Transport.cancel(); go('home'); };
 
 /* Next: live chat -> inline "Leave this chat?" in the same spot */
 $('next').onclick = () => {
+  if(friendChat){ leaveFriendChat(); return; }
   if(chatState === 'live'){ showConfirm(true); $('stay').focus(); }
   else { search(); }
 };
@@ -1129,10 +1347,13 @@ $('mReport').onclick = () => { menu.classList.remove('on'); modal.classList.add(
 $('mNext').onclick = () => { menu.classList.remove('on'); $('next').onclick(); };
 $('mclose').onclick = () => modal.classList.remove('on');
 modal.addEventListener('click', e => { if(e.target === modal) modal.classList.remove('on'); });
-document.querySelectorAll('.opt').forEach(b => b.onclick = () => {
+document.querySelectorAll('#modal .opt').forEach(b => b.onclick = () => {
   modal.classList.remove('on');
+  const fid = friendChat ? friendChat.id : isFriend ? Transport.other() : null, fr = fid && FRIENDS[fid];
   Transport.report(b.dataset.r);
+  friendChat = null;
   endChat('reported');
+  if(fr) Transport.unfriend(fid, fr.r, true).catch(e => console.error('unfriend', e));      /* the reported chat itself is kept */
 });
 
 /* ---------- reply + reactions ---------- */
