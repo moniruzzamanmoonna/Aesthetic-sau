@@ -561,6 +561,12 @@
           "w": {
             ".validate": "newData.isNumber()"
           },
+          "s": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 31"
+          },
+          "e": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+          },
           "busy": {
             ".validate": "newData.isNumber()"
           },
@@ -612,6 +618,41 @@
           "$other": {
             ".validate": false
           }
+        }
+      },
+      "chat": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && ((!data.exists() && newData.child('u').val() === auth.uid && !root.child('saumap/ban/' + auth.uid).exists() && newData.parent().parent().child('chatlast').child(auth.uid).val() === now) || (data.exists() && !newData.exists() && (data.child('u').val() === auth.uid || (auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com')))))",
+          ".validate": "newData.hasChildren(['u', 'n', 't', 'at'])",
+          "u": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "t": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "chatlast": {
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid",
+          ".validate": "newData.val() === now && (!data.exists() || data.val() < now - 2000)"
+        }
+      },
+      "ban": {
+        ".read": "auth != null && auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com')",
+        "$uid": {
+          ".write": "auth != null && auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com')",
+          ".validate": "newData.val() === now"
         }
       },
       "race": {

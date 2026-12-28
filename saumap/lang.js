@@ -49,6 +49,8 @@ const EN = {
   "স্বাধীনতা চত্বর": "Shadhinota Chottor",
   "ছাগল উন্নয়ন কেন্দ্র": "Goat Development Centre",
   "ইকো পার্ক": "Eco Park",
+  "সিলেট ইঞ্জিনিয়ারিং কলেজ": "Sylhet Engineering College",
+  "জার্মান ঘাসের জমি": "German Grass Field",
   "শাহ মাদানী ঈদগাহ মোড়": "Shah Madani Eidgah Corner",
   "কেন্দ্রীয় খেলার মাঠ": "Central Playground",
   "লেক": "Lake",
@@ -171,9 +173,9 @@ const EN = {
   "অন্যদের লুকাও": "Hide others",
   "লাইভে থাকা অন্যদের আর দেখাবে না। রেস দিলে শুধু প্রতিপক্ষকে দেখবে।": "Other live visitors are hidden. In a race you still see your rival.",
   "লাইভে থাকা সবাইকে আবার দেখাবে।": "Everyone live is shown again.",
-  "-এর ধাক্কায় ছিটকে গেলে!": " knocked you over!",
-  "তুমি {n}-কে ধাক্কা দিলে! +১ পয়েন্ট": "You hit {n}! +1 point",
-  "তুমি {n}-কে ধাক্কা দিলে!": "You hit {n}!",
+  "-এর ধাক্কায় ছিটকে গেলে!": " knocked you away!",
+  "তুমি {n}-কে ধাক্কা দিলে! +{p} পয়েন্ট": "You hit {n}! Points: +{p}",
+  "তুমি {n}-কে ধাক্কা দিলে! একই মানুষে আবার পয়েন্ট ১০ সেকেন্ড পরে।": "You hit {n}! The same person gives points again after 10 seconds.",
   "এখন ": "Online now: ",
   " জন": "",
   " · মোট ": " · ",
@@ -185,7 +187,7 @@ const EN = {
   "লিডারবোর্ড": "Leaderboard",
   "নতুন র‍্যাংকিং {t} পরে": "New ranking in {t}",
   " (তুমি)": " (you)",
-  "টানা {t} · ধাক্কা {h}": "Online {t} · hits {h}",
+  "টানা {t} · ধাক্কায় {h} পয়েন্ট": "Online {t} · points from hits {h}",
   "{h} ঘণ্টা {m} মিনিট": "{h} h {m} min",
   "{m} মিনিট": "{m} min",
   "১ মিনিটের কম": "under 1 min",
@@ -196,8 +198,26 @@ const EN = {
   "রেকর্ড: ৫ মিনিটে {p} পয়েন্ট, {n}": "Record: {p} points in 5 minutes, {n}",
   "এখনও কোনো রেকর্ড নেই।": "No record yet.",
   "আনা হচ্ছে…": "Loading…",
-  "সবচেয়ে বেশি টানা {t} · ধাক্কা {h}": "Longest stay {t} · hits {h}",
+  "সবচেয়ে বেশি টানা {t} · ধাক্কায় {h} পয়েন্ট": "Longest stay {t} · points from hits {h}",
   "৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।": "Your highest score in one 5-minute round stays here. It changes only when you beat it.",
+  "ক্যাফেটেরিয়া": "Cafeteria",
+  "টিএসসি ক্যাফেটেরিয়া": "TSC Cafeteria",
+  "ক্যাফেটেরিয়ার আড্ডা": "Cafeteria chat",
+  "আড্ডা": "Chat",
+  "{n} জন বসে আছে": "{n} sitting here",
+  "চা খাও": "Drink tea",
+  "চা খাও ({n})": "Drink tea ({n})",
+  "সবাইকে কিছু বলো": "Say something to everyone",
+  "পাঠাও": "Send",
+  "এখনও কেউ কিছু লেখেনি। আড্ডা তুমিই শুরু করো।": "Nobody has written yet. Start the chat.",
+  "চ্যাট এখানে চালু নেই।": "The chat is not available here.",
+  "ব্লক করো": "Block",
+  "সত্যি ব্লক করবে?": "Really block?",
+  "ব্লক করা হয়েছে।": "Blocked.",
+  "ব্লক করা গেল না।": "It did not work.",
+  "টেনে চারপাশ দেখো। বের হতে নিচের হাঁটা বা রিকশা চাপো।": "Drag to look around. To leave, press Walk or Rickshaw below.",
+  "একটু আস্তে, দুই সেকেন্ড পরে আবার পাঠাও।": "Slow down a little. Send again in two seconds.",
+  "লেখাটা পাঠানো গেল না।": "The message was not sent.",
   "আগের র‍্যাংকিং: ": "Last ranking: ",
   "তুমি {i} নম্বরে · {p}": "You are no. {i} · {p}",
   "সিকৃবি 3D ক্যাম্পাস": "SAU 3D Campus",
@@ -227,10 +247,11 @@ const EN = {
   "একা সময় মেপে চালাও": "Ride alone against the clock",
   "এখন না": "Not now",
   "রেস ছাড়ো": "Leave race",
-  "রিকশা দিয়ে লাইভ মানুষকে ধাক্কা দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।": "1 point for hitting a live person with your rickshaw. 1 point for every minute you stay on the site. Points start from zero every 5 minutes.",
-  "৫ মিনিটের র‍্যাংকিং": "5-minute ranking",
+  "লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।": "2 points for hitting a live visitor's rickshaw, 1 for a visitor on foot. 1 point for every minute you stay on the site. Points start from zero every 5 minutes.",
+  "এই ৫ মিনিটের সেরা ৫": "Top 5 of these 5 minutes",
   "ক্যাম্পাসের আসল রাস্তা ধরে হাঁটো, রিকশায় ঘোরো, অথবা জায়গা বেছে দাও, নিজে নিজেই পৌঁছে যাবে।": "Walk the real roads of the campus, ride a rickshaw, or pick a place and be taken there.",
   "যেকোনো নাম দিতে পারো": "Any name will do",
+  "সংস্করণ {v} · আপডেট {d} ({a})": "Version {v} · Updated {d} ({a})",
   "হাঁটা শুরু করো": "Start walking",
   "রিকশায় ওঠো": "Take a rickshaw",
   "প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: ©": "Prototype. Roads, building sizes and ponds come from real maps; the gates, walls, faculty buildings, administrative building, water tank and Shaheed Minar were built from real photos and 360° street pictures (2022–2026). The numbers of gates 4, 5 and 6 and the spot of the small gate by Pubali Bank are not confirmed yet. Other houses, trees and people are placed by guess. Map data: ©",
@@ -240,6 +261,7 @@ let lang = 'bn'; try { if (localStorage.getItem('sau-lang') === 'en') lang = 'en
 const tr = (s, o) => { if (lang === 'en' && Object.hasOwn(EN, s)) s = EN[s]; return o ? s.replace(/\{(\w+)\}/g, (m, k) => k in o ? o[k] : m) : s; };
 const bn = n => lang === 'en' ? String(n) : String(n).replace(/\d/g, d => '০১২৩৪৫৬৭৮৯'[d]);
 const pn = s => tr(s || ''); // a place name
+const ago = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 1 ? tr('এইমাত্র') : m < 60 ? bn(Math.floor(m)) + tr(' মিনিট আগে') : m < 1440 ? bn(Math.floor(m / 60)) + tr(' ঘণ্টা আগে') : bn(Math.floor(m / 1440)) + tr(' দিন আগে'); };
 
 // the fixed words of the page: each text keeps its Bangla original
 const fixed = [];
@@ -255,3 +277,12 @@ const showLang = () => {
 };
 document.querySelectorAll('.lang').forEach(b => b.addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en'; try { localStorage.setItem('sau-lang', lang); } catch {} showLang(); langJobs.forEach(f => f()); }));
 showLang();
+
+// version line on the loading screen; tools/saumap-version.js writes the number and the time
+const version = () => {
+  const e = document.getElementById('ver'), t = Date.parse(e.dataset.at), en = document.documentElement.lang === 'en', d = new Date(t + 216e5), h = d.getUTCHours(); // Bangladesh is six hours ahead of UTC
+  const day = d.toLocaleDateString(en ? 'en-GB' : 'bn-BD', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' }), clock = (h % 12 || 12) + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+  const part = h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত';
+  e.textContent = tr('সংস্করণ {v} · আপডেট {d} ({a})', { v: bn(e.dataset.v), d: day + ', ' + (en ? clock + (h < 12 ? ' am' : ' pm') : part + ' ' + bn(clock)), a: ago(t) });
+};
+version();

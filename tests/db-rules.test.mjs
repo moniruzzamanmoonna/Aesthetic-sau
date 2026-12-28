@@ -544,3 +544,23 @@ test('saumap best: your own record only goes up, an admin can remove one', async
   await assertFails(me.remove());
   await assertSucceeds(adminDb().ref('saumap/best/visitor1').remove());
 });
+
+test('saumap cafeteria chat: signed, slow, open to read, admins delete and block', async () => {
+  const say = (db, uid, id, o) => db.ref('saumap').update({ ['chat/' + id]: { u: uid, n: 'Nil', t: 'Hello', at: TS, ...o }, ['chatlast/' + uid]: TS });
+  const v = env.authenticatedContext('visitor1').database(), w = env.authenticatedContext('visitor2').database();
+  await assertSucceeds(say(v, 'visitor1', 'm1'));
+  await assertFails(say(v, 'visitor1', 'm2')); // too soon
+  await assertFails(w.ref('saumap/chat/m3').set({ u: 'visitor2', n: 'Mitu', t: 'Hi', at: TS })); // without the time mark
+  await assertFails(say(w, 'visitor2', 'm3', { u: 'visitor1' }));
+  await assertFails(say(w, 'visitor2', 'm3', { t: 'x'.repeat(201) }));
+  await assertFails(say(w, 'visitor2', 'm1')); // not over somebody else's message
+  await assertSucceeds(anon().ref('saumap/chat').limitToLast(60).get());
+  await assertFails(w.ref('saumap/chat/m1').remove());
+  await assertFails(w.ref('saumap/ban/visitor1').set(TS));
+  await assertFails(w.ref('saumap/ban').get());
+  await assertSucceeds(adminDb().ref('saumap/ban/visitor2').set(TS));
+  await assertFails(say(w, 'visitor2', 'm4'));
+  await assertSucceeds(adminDb().ref('saumap/chat/m1').remove());
+  await assertSucceeds(v.ref('saumap/live/visitor1_abc123').set({ n: 'Nil', m: 'cafe', s: 3, e: 2, t: TS }));
+  await assertFails(v.ref('saumap/live/visitor1_abc123').set({ n: 'Nil', m: 'cafe', s: 32, t: TS }));
+});

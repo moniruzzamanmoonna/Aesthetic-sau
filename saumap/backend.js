@@ -72,6 +72,11 @@ async function firebaseBackend() {
     setBest: o => root.child('best/' + uid).set({ ...o, t: SV.TIMESTAMP }),
     onBest(cb) { const q = root.child('best').orderByChild('p').limitToLast(50), h = q.on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(k => ({ ...v[k], id: k, me: k === uid }))); }, () => cb([])); return () => q.off('value', h); },
     delBest: id => root.child('best/' + id).remove(),
+    // cafeteria chat: open to everyone; the rules allow one message every two seconds, and none from a blocked visitor
+    say: (n, t) => root.update({ ['chat/' + root.child('chat').push().key]: { u: uid, n, t, at: SV.TIMESTAMP }, ['chatlast/' + uid]: SV.TIMESTAMP }),
+    onChat(cb) { const q = root.child('chat').limitToLast(60), h = q.on('value', s => { const l = []; s.forEach(c => { l.push({ ...c.val(), id: c.key, own: c.val().u === uid }); }); cb(l); }, () => cb([])); return () => q.off('value', h); },
+    delChat: m => root.child('chat/' + m.id).remove(),
+    ban: u => root.child('ban/' + u).set(SV.TIMESTAMP),
     onVisits(cb) { root.child('stats').on('value', s => { const v = s.val() || {}; if ((v.visits || 0) >= (v.people || 0)) cb(v); }); /* our own +1 can show up before the real total */ },
     uid
   };
@@ -104,6 +109,9 @@ async function claudeBackend() {
     async myBest() { if (!canWrite) throw Error('read only'); const s = await db.doc('visits/' + uid).get(); return (s.exists && s.data().b) || null; },
     async setBest(o) { const d = db.doc('visits/' + uid), s = await d.get(); await d.set({ ...(s.exists ? s.data() : {}), b: o }); },
     onBest(cb) { if (!db) { cb([]); return () => {}; } return db.collection('visits').onSnapshot(s => cb(s.docs.filter(d => d.data().b).map(d => ({ ...d.data().b, id: d.id, me: d.id === uid }))), () => cb([])) || (() => {}); },
+    async say(n, t) { if (!canWrite) throw Error('read only'); const d = db.doc('visits/' + uid), s = await d.get(), v = s.exists ? s.data() : {}; await d.set({ ...v, c: [...(v.c || []), { n, t, at: Date.now(), id: Math.random().toString(36).slice(2, 10) }].slice(-15) }); },
+    onChat(cb) { if (!db) { cb([]); return () => {}; } return db.collection('visits').onSnapshot(s => cb(s.docs.flatMap(d => (d.data().c || []).map(m => ({ ...m, u: d.id, own: d.id === uid }))).sort((a, b) => a.at - b.at).slice(-60)), () => cb([])) || (() => {}); },
+    async delChat(m) { const d = db.doc('visits/' + m.u), s = await d.get(), v = s.data(); await d.set({ ...v, c: (v.c || []).filter(q => q.id !== m.id) }); },
     async delBest(id) { const d = db.doc('visits/' + id), s = await d.get(), v = { ...s.data() }; delete v.b; await d.set(v); },
     onVisits(cb) { db && db.collection('visits').onSnapshot(s => cb({ visits: s.docs.reduce((a, d) => a + (+d.data().n || 0), 0), people: s.size }), () => {}); }
   };

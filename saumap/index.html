@@ -58,7 +58,7 @@ h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:7
 #load h1{font-size:40px}
 @media(max-width:560px){#mini{width:104px;height:119px}#side{top:141px}#where{max-width:calc(100% - 136px)}#where h2{font-size:17px}#bar button{padding:8px 11px}#intro{padding-top:18px}}
 @media(max-width:760px) and (max-height:760px){#side{gap:5px}#side button{padding:5px 12px;min-height:37px;font-size:15px}}
-@media(max-height:480px){#side{top:12px;right:166px;grid-auto-flow:column}#where{max-width:40%}#mini{height:140px;width:122px}}
+@media(max-height:480px){#side{gap:5px}#side button{padding:4px 12px;min-height:36px;font-size:15px}#mini{height:140px;width:122px}}
 #iv:empty{display:none}
 #intro #iv{margin:12px 0 0;font-weight:600}
 .sheet{position:fixed;right:12px;top:12px;bottom:80px;width:min(360px,calc(100% - 24px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:3}
@@ -86,6 +86,15 @@ button:disabled{opacity:.5;cursor:default}
 .card.sm{left:12px;top:84px;transform:none;width:min(232px,calc(100% - 158px));padding:8px 10px 10px;gap:2px;border-radius:10px;box-shadow:0 3px 0 #12261c55;text-align:start;font-size:13px;line-height:1.4}.card.sm b{font-size:16px;overflow-wrap:anywhere}.card.sm div{gap:6px}.card.sm button{min-height:36px;margin-top:6px;padding:5px 8px;font-size:14px;border-radius:7px}#hud[hidden]~.card.sm{top:12px}
 #side{transition:opacity .6s}#side.dim:not(:has(:focus-visible)){opacity:.5}@media(hover:hover){#side.dim:hover{opacity:1}}
 @media(max-height:480px){.card.sm{left:260px;top:66px}}
+.incafe #side,.incafe #mini{display:none}
+#chat{position:fixed;right:12px;top:12px;bottom:12px;width:340px;background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:2;padding:8px 14px 12px}
+#chat header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px}#chat h2{font-size:21px}#ct{background:var(--yel);border-radius:8px;padding:7px 16px}
+#cl{flex:1;overflow:auto;overscroll-behavior:contain;border-top:2px solid #12261c1f;padding:6px 0;-webkit-user-select:text;user-select:text}#cl>div{margin:6px 40px 6px 0;padding:6px 11px 7px;border-radius:4px 12px 12px;background:#12261c12;width:fit-content}#cl>.own{margin:6px 0 6px auto;border-radius:12px 4px 12px 12px;background:#d9eee6}#cl b{font-size:14px;color:var(--teal)}#cl i{font:400 12px 'Hind Siliguri',sans-serif;color:var(--ink);opacity:.7;margin-left:8px}#cl p{margin:0;overflow-wrap:anywhere;line-height:1.4}#cl .lk{background:none;padding:0;min-height:28px;margin-right:12px;font-size:13px;color:#a8141b;text-decoration:underline}
+#cf{display:flex;gap:8px;padding-top:8px}#cf input{margin:0;flex:1}#cf .main{width:auto;margin:0;padding:8px 16px}#cm{font-size:14px;font-weight:600;color:#a8141b}
+#tags span.say{background:#fff;border-radius:12px;white-space:normal;width:max-content;max-width:190px;font-weight:400;padding:4px 11px;z-index:1}
+@media(max-width:760px){#chat{left:10px;right:10px;width:auto;top:auto;bottom:74px;height:44%}.incafe #hint{bottom:calc(44% + 84px)}.incafe #cr{display:none}}
+@media(min-width:761px){.incafe #bar,.incafe #hint{left:calc(50% - 176px)}.incafe #cr{right:auto;left:14px;bottom:84px;text-align:left}.incafe #hint{bottom:150px}}
+@media(max-width:760px) and (max-height:480px){#chat{left:50%;top:10px;height:auto}}
 #tl{background:var(--teal);color:#fff;border-radius:8px;padding:8px 12px;margin:2px 0 8px;font-weight:600;font-variant-numeric:tabular-nums}
 #tv{margin:0 0 10px}#tv button{flex:1;min-height:44px;font-size:15px}#to .lk{background:none;padding:0;min-height:30px;font-size:14px;color:#a8141b;text-decoration:underline}
 #to{list-style:none;margin:0;padding:0}#to li{display:flex;align-items:center;gap:12px;padding:9px 8px;border-bottom:1px solid #12261c2b}#to li.me{background:#ffeeb8;border-radius:8px}#to span{font:700 20px/1 'Baloo Da 2','Hind Siliguri',sans-serif;min-width:24px;text-align:center}#to div{flex:1}#to b{display:block;overflow-wrap:anywhere;line-height:1.3}#to i{font:400 13px 'Hind Siliguri',sans-serif}#to em{font:700 24px/1 'Baloo Da 2','Hind Siliguri',sans-serif}#tp:empty{display:none}
@@ -99,6 +108,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.racing #mini{top:92px}}
 @media(max-height:560px),(min-width:761px) and (max-height:700px){#side{grid-template-columns:auto auto;top:12px;right:164px}#where{max-width:calc(100% - 420px)}.sheet{bottom:12px}}
 #lv{background:var(--teal);color:#fff;border-radius:8px;padding:8px 12px;margin:2px 0 12px;font:700 19px/1.3 'Baloo Da 2','Hind Siliguri',sans-serif}
+#ver{text-wrap:balance;margin:14px 0 0;font-size:16px;font-weight:600}
 #intro #by{margin:10px 0 0}
 #cr{position:fixed;right:12px;bottom:84px;text-align:right;font-size:13px;line-height:1.45;color:#fff;background:#12261cb3;border-radius:8px;padding:6px 11px;pointer-events:none;animation:crf 1.5s 10s forwards}
 @keyframes crf{to{opacity:0;visibility:hidden}}
@@ -116,7 +126,7 @@ button:disabled{opacity:.5;cursor:default}
 <div id="hud" hidden>
   <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div></div>
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
-  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bn">মতামত</button><button id="bh" hidden></button><button class="lang">English</button></div>
+  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><button id="bn">মতামত</button><button id="bh" hidden></button><button class="lang">English</button></div>
   <div id="joy"><b></b></div>
   <button id="nb" hidden>নাইট্রো</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
@@ -133,10 +143,11 @@ button:disabled{opacity:.5;cursor:default}
   <div id="lv" hidden></div><label>তোমার নাম<input id="rn" maxlength="24" autocomplete="nickname"></label>
   <p>রাস্তা বেছে নাও</p><div id="rc" role="group" aria-label="রেসের রাস্তা"></div>
   <button id="ro" class="main">লাইভে রেসের আহ্বান দাও</button><button id="rs" class="alt">একা সময় মেপে চালাও</button><div id="rm" role="status"></div></div></section>
+<section id="chat" hidden aria-label="ক্যাফেটেরিয়ার আড্ডা"><header><h2>আড্ডা</h2><button id="ct" type="button">চা খাও</button></header><div id="cl" aria-live="polite"></div><form id="cf"><input id="ci" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="সবাইকে কিছু বলো" aria-label="সবাইকে কিছু বলো"><button class="main">পাঠাও</button></form><div id="cm" role="status"></div></section>
 <section id="top" class="sheet" hidden aria-label="লিডারবোর্ড"><header><h2>লিডারবোর্ড</h2><button data-close>বন্ধ</button></header><div class="scr">
   <div class="row" id="tv" role="group" aria-label="কোন লিডারবোর্ড"><button id="vl" aria-pressed="true">এখন লাইভে</button><button id="vb" aria-pressed="false">সর্বকালের সেরা</button></div>
-  <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">রিকশা দিয়ে লাইভ মানুষকে ধাক্কা দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
-<div id="pop" class="card sm" role="status" hidden><b>৫ মিনিটের র‍্যাংকিং</b><span id="pl"></span></div>
+  <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
+<div id="pop" class="card sm" role="status" hidden><b>এই ৫ মিনিটের সেরা ৫</b><span id="pl"></span></div>
 <div id="ask" class="card sm" role="alertdialog" aria-labelledby="at" hidden><b id="at"></b><span id="ad"></span><div><button id="ay" class="main">রাজি</button><button id="ai" class="alt">এখন না</button></div></div>
 <div id="wait" class="card sm" role="status" hidden><span id="wt"></span><div><button id="wx" class="alt">বাতিল</button></div></div>
 <div id="rend" class="card mid" role="alertdialog" aria-labelledby="rt" hidden><b id="rt"></b><span id="rd"></span><div><button id="ra" class="main"></button><button id="rx" class="alt">বন্ধ</button></div><div id="tk" hidden><span id="tt" role="status"></span><button id="ty" class="main"></button><button id="tn" class="alt">এখন না</button></div></div>
@@ -148,12 +159,13 @@ button:disabled{opacity:.5;cursor:default}
   <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</p>
   <small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p></div></div>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="9" data-at="2026-12-28T19:27:02Z"></p></div></div>
+<script src="lang.js?v=9"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="lang.js?v=7"></script>
-<script src="world.js?v=7"></script>
-<script src="backend.js?v=7"></script>
-<script src="live.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="world.js?v=9"></script>
+<script src="backend.js?v=9"></script>
+<script src="cafe.js?v=9"></script>
+<script src="live.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>
