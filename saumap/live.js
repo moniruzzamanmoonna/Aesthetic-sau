@@ -93,9 +93,10 @@ async function startLive(A) {
   const rmsg = s => { $('rm').textContent = s; };
   const others = () => peers.filter(p => !p.me);
   const cancel = quiet => { clearTimeout(offT); if (mineO || joined) B.setMe({ o: null, j: null, g: null }); mineO = joined = null; $('wait').hidden = true; if (quiet) A.hint(quiet, 5000); };
+  const waiting = () => { const n = others().length; $('wt').textContent = n ? 'এখন লাইভে থাকা আরও ' + bn(n) + ' জনের কাছে রেসের আহ্বান গেছে। কেউ রাজি হলেই শুরু হবে।' : 'এখন আর কেউ লাইভে নেই। কেউ ঢুকলেই তোমার আহ্বান দেখবে।'; };
   const offer = i => {
     if (!B) return; course = i; open(null); cancel(); if (!myName) setName('অতিথি ' + bn(10 + Math.floor(Math.random() * 90)));
-    mineO = { id: Math.random().toString(36).slice(2, 10), c: i }; B.setMe({ o: mineO, j: null, g: null }); $('wt').textContent = others().length ? 'রেসের আহ্বান পাঠানো হয়েছে। কেউ রাজি হলেই শুরু হবে।' : 'এখন আর কেউ ম্যাপে নেই। কেউ ঢুকলেই তোমার আহ্বান দেখবে।'; $('wait').hidden = false; offT = setTimeout(() => cancel('কেউ সাড়া দেয়নি। একটু পরে আবার ডেকো।'), 180000);
+    mineO = { id: Math.random().toString(36).slice(2, 10), c: i }; B.setMe({ o: mineO, j: null, g: null }); waiting(); $('wait').hidden = false; offT = setTimeout(() => cancel('কেউ সাড়া দেয়নি। একটু পরে আবার ডেকো।'), 180000);
   };
   $('wx').onclick = () => cancel('আহ্বান তুলে নেওয়া হয়েছে।');
   $('ro').onclick = () => { setName($('rn').value); if (!myName) { rmsg('তোমার নামটা লেখো, যাতে অন্যরা চিনতে পারে।'); return $('rn').focus(); } offer(course); };
@@ -107,7 +108,7 @@ async function startLive(A) {
     if (race) return;
     if (mineO) { const q = others().find(p => p.d.j && p.d.j.id === mineO.id); if (q) { const m = mineO; clearTimeout(offT); mineO = null; $('wait').hidden = true; B.setMe({ o: null, g: { id: m.id, to: q.key } }); begin(m.c, m.id, q.key, nameOf(q.d), 1); return; } }
     if (joined) { const h = peers.find(p => p.key === joined.key), g = h && h.d.g; if (g && g.id === joined.id) { const j = joined; clearTimeout(offT); joined = null; $('wait').hidden = true; if (g.to === B.key) begin(j.c, j.id, j.key, j.n, -1); else { B.setMe({ j: null }); A.hint('একটু দেরি হয়ে গেছে, আরেকজন আগে রাজি হয়েছে।', 5000); } return; } if (!h) return cancel(joined.n + ' চলে গেছে।'); }
-    const a = $('ask'), c = !joined && !mineO && A.mode() !== 'intro' && others().find(p => p.d.o && C[p.d.o.c] && typeof p.d.o.id === 'string' && !ignored.has(p.d.o.id));
+    const a = $('ask'), c = !joined && !mineO && others().find(p => p.d.o && C[p.d.o.c] && typeof p.d.o.id === 'string' && !ignored.has(p.d.o.id));
     if (!c) { a.hidden = true; return; }
     a.p = c; $('at').textContent = nameOf(c.d) + ' তোমাকে রিকশা রেসে ডাকছে!'; $('ad').textContent = C[c.d.o.c].name + ', ' + bn(Math.round(C[c.d.o.c].len / 10) * 10) + ' মিটার'; a.hidden = false;
   };
@@ -127,7 +128,8 @@ async function startLive(A) {
     });
     figs.forEach((f, k) => { if (!live.has(k)) { f.g.visible = false; f.e.style.display = 'none'; f.x = null; if (!peers.some(p => p.key === k)) { scene.remove(f.g); f.e.remove(); figs.delete(k); } } });
   };
-  let vis = {}; const count = () => { const n = Math.max(1, peers.length), t = 'এখন ' + bn(n) + ' জন' + (vis.visits ? ' · মোট ' + bn(vis.visits) + ' বার দেখা, ' + bn(vis.people || 1) + ' জন মানুষ' : ''); $('wv').textContent = $('iv').textContent = B ? t : ''; $('ro2').textContent = B ? (others().length ? 'এখন ম্যাপে আরও ' + bn(others().length) + ' জন আছে।' : 'এখন ম্যাপে তুমি একা। আহ্বান দিয়ে রাখলে পরে কেউ ঢুকে রাজি হতে পারবে।') : ''; };
+  let vis = {}; const count = () => { const n = Math.max(1, peers.length), t = 'এখন ' + bn(n) + ' জন' + (vis.visits ? ' · মোট ' + bn(vis.visits) + ' বার দেখা, ' + bn(vis.people || 1) + ' জন মানুষ' : ''); $('wv').textContent = $('iv').textContent = B ? t : '';
+    $('lv').hidden = !B; $('lv').textContent = 'এখন লাইভে ' + bn(n) + ' জন' + (n > 1 ? ' (তোমাকে নিয়ে)' : ', শুধু তুমি'); $('br').textContent = 'রিকশা রেস' + (B ? ' · লাইভ ' + bn(n) : ''); if (mineO) waiting(); };
   let sentAt = 0, was = '';
   ext.frame = dt => {
     const now = performance.now(); if (race) raceFrame(now); drawPeers(dt); if (!B || race || now - sentAt < 900) return;
