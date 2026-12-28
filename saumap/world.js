@@ -30,6 +30,32 @@ function buildWorld(D, scene) {
   BK.at = (s, d) => [BK.x + BK.ux * s + BK.uy * d, BK.y + BK.uy * s - BK.ux * d]; // s east along the front, d out towards the lane
   D.b.push({ n: 'পূবালী ব্যাংক (শাখা ও এটিএম)', k: 'booth', f: 1, u: 1, p: [BK.at(-BK.hl, BK.hw), BK.at(BK.hl, BK.hw), BK.at(BK.hl, -BK.hw), BK.at(-BK.hl, -BK.hw)] });
 
+  const dens = W.dens = (p, st) => {
+    const o = []; for (let i = 0; i < p.length - 1; i++) {
+      const [a, b] = p[i], [c, d] = p[i + 1], L = Math.hypot(c - a, d - b), n = Math.max(1, Math.ceil(L / st));
+      for (let k = 0; k < n; k++) o.push([a + (c - a) * k / n, b + (d - b) * k / n]);
+    } o.push(p[p.length - 1]); return o;
+  };
+  // ---------- far side of the Alurtol road, opposite the campus wall: road edge, drain, lamp posts, wall. The satellite image shows the drain and most of the wall
+  const FAR = W.far = { drain: [], wall: [], lamps: [] };
+  {
+    const main = D.roads.filter(r => r.n === 'আলুরতল রোড').map(r => r.p), side = D.roads.filter(r => r.n !== 'আলুরতল রোড'), line = [];
+    const near = (P, x, y, close) => { let d = 1e9; for (let i = close ? 0 : 1; i < P.length; i++) { const [a, b] = P[(i || P.length) - 1], [c, e] = P[i], k = Math.max(0, Math.min(1, ((x - a) * (c - a) + (y - b) * (e - b)) / ((c - a) ** 2 + (e - b) ** 2 || 1))); d = Math.min(d, Math.hypot(a + (c - a) * k - x, b + (e - b) * k - y)); } return d; };
+    main.forEach(p => { for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, e] = p[i]; if (Math.max(b, e) < 29.5 && Math.min(b, e) > -507.5) line.push(b < e ? [[a, b], [c, e]] : [[c, e], [a, b]]); } });
+    line.sort((a, b) => a[0][1] - b[0][1]);
+    const P = line.map(q => q[0]).concat([line[line.length - 1][1]]), nr = line.map(([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; }); // nr points away from the campus
+    const off = o => P.map((q, i) => { const m = nr[Math.max(0, i - 1)], n = nr[Math.min(nr.length - 1, i)], k = 1 + m[0] * n[0] + m[1] * n[1]; return [q[0] + (m[0] + n[0]) / k * o, q[1] + (m[1] + n[1]) / k * o]; });
+    const walk = (o, step, fn) => { const Q = off(o); let s = step / 2; for (let i = 1; i < Q.length; i++) { const [a, b] = Q[i - 1], [c, e] = Q[i], L = Math.hypot(c - a, e - b); for (; s < L; s += step) fn(a + (c - a) * s / L, b + (e - b) * s / L, nr[i - 1]); s -= L; } };
+    const open = (x, y, g) => side.every(r => near(r.p, x, y) > r.w / 2 + g) && D.b.every(b => near(b.p, x, y, 1) > 0.8) && D.ponds.every(b => near(b.p, x, y, 1) > 0.8);
+    const runs = (o, out, g) => { let c = null; walk(o, 1, (x, y) => { if (!open(x, y, g)) { c = null; return; } if (!c) out.push(c = []); c.push([x, y]); }); };
+    runs(5, FAR.drain, 0.7); const w = []; runs(6.6, w, 1.1);
+    w.filter(p => p.length > 3).forEach(p => FAR.wall.push(p.filter((q, i) => i % 5 === 0 || i === p.length - 1)));
+    walk(5.85, 17, (x, y, n) => { if (open(x, y, 1.2)) FAR.lamps.push([x, y, n[0], n[1]]); });
+    D.wall.push(...FAR.wall);
+    // the drain takes the place of the plain footpath on this side
+    const dr = off(5); D.walk = D.walk.flatMap(p => { const o = []; let c = null; dens(p, 2).forEach(q => { if (near(dr, q[0], q[1]) < 1.3) { c = null; return; } if (!c) o.push(c = []); c.push(q); }); return o.filter(q => q.length > 1); });
+  }
+
   // ---------- 1 m mask: 1 blocked, 2 road, 4 building or pond margin (no trees)
   const mw = (nx - 1) * S, mh = (ny - 1) * S;
   const mask = new Uint8Array(mw * mh);
@@ -111,12 +137,6 @@ function buildWorld(D, scene) {
   }
 
   // ---------- roads as ribbons draped on the ground
-  const dens = W.dens = (p, st) => {
-    const o = []; for (let i = 0; i < p.length - 1; i++) {
-      const [a, b] = p[i], [c, d] = p[i + 1], L = Math.hypot(c - a, d - b), n = Math.max(1, Math.ceil(L / st));
-      for (let k = 0; k < n; k++) o.push([a + (c - a) * k / n, b + (d - b) * k / n]);
-    } o.push(p[p.length - 1]); return o;
-  };
   const ribbon = (list, extra, lift, mat, order) => {
     const pos = [], uv = [], ix = [];
     list.forEach(r => {
@@ -525,6 +545,14 @@ function buildWorld(D, scene) {
     for (const x of [-43.8, -35.4, -26.9]) for (const y of [40, 30.2]) { const w = 3.6, h = 3.9, e = Math.max(...[[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(q => H(x + q[0] * w, y + q[1] * h))); boxOn(G, x, y, 1, 0, w, h, e - 1, e + 0.1, gw); for (const o of [-1, 1]) { boxOn(det, x + o * (w + 0.3), y, 0, 1, h + 0.6, 0.3, e - 1.5, e + 0.3, bk); boxOn(det, x, y + o * (h + 0.3), 1, 0, w + 0.6, 0.3, e - 1.5, e + 0.3, bk); } clear.push([x, y, 6.5]); for (const a of [-1.8, 1.8]) for (const b of [-2, 2]) posts.push([x + a, y + b, 2]); }
     mesh(G, new T.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: '#7fae90' }), false);
   }
+  // drain along the far side of the Alurtol road
+  {
+    const kb = col('#a5a196'), dw = col('#2c3830');
+    // concrete channel under cover slabs, with a dark opening between every two slabs
+    const sl = ['#c9c4b6', '#bdb8a9', '#d0cbbd'].map(col); let n = 0;
+    FAR.drain.forEach(p => { for (let i = 2; i < p.length + 1; i += 2) { const [a, b] = p[i - 2], [c, e] = p[Math.min(i, p.length - 1)], L = Math.hypot(c - a, e - b); if (L < 0.2) continue; const x = (a + c) / 2, y = (b + e) / 2, ux = (c - a) / L, uy = (e - b) / L, z = Math.max(H(x, y), (H(a, b) + H(c, e)) / 2); boxOn(det, x, y, ux, uy, L / 2 + 0.02, 0.6, z - 0.8, z + 0.1, dw); for (const o of [-0.7, 0.7]) boxOn(det, x - uy * o, y + ux * o, ux, uy, L / 2 + 0.02, 0.1, z - 0.9, z + 0.2, kb); if (n++ % 5) boxOn(det, x, y, ux, uy, L / 2 - 0.03, 0.6, z, z + 0.19, sl[n % 3]); clear.push([x, y, 1.6]); } });
+    FAR.lamps.forEach(([x, y]) => { posts.push([x, y, 0.3]); clear.push([x, y, 2.2]); });
+  }
   // elevated water tower at the end of the main road
   {
     // inverted concrete cone, streaked black, on slanting legs; a thin railing round the top
@@ -608,6 +636,26 @@ function buildWorld(D, scene) {
   inst(join([lump(2.1, 2).translate(0, 4.6, 0), lump(1.4, 1).translate(1, 3.8, 0.5)]), leaf, mtree); mtree.forEach(t => crown(t, 1.1, 1, 3.4));
   W.lampMat = new T.MeshLambertMaterial({ color: '#fff6d8', emissive: '#ffcf6b', emissiveIntensity: 0 });
   inst(join([new T.SphereGeometry(0.27, 14, 10).translate(0, 7.0, 0), ...arms.map(({ r, h, a }) => new T.SphereGeometry(0.27, 14, 10).translate(r, h + 0.2, 0).rotateY(a))]), W.lampMat, lamps, false);
+  // street lamps beside the drain: one curved arm over the road
+  const street = FAR.lamps.map(([x, y, nx, ny]) => ({ x, y, z: H(x, y), s: 1, r: Math.atan2(ny, nx) + Math.PI, nx, ny }));
+  {
+    const c = new T.CatmullRomCurve3([[0, 6.2], [0.12, 6.9], [0.7, 7.35], [1.75, 7.45]].map(p => new T.Vector3(p[0], p[1], 0)));
+    inst(join([new T.CylinderGeometry(0.06, 0.1, 6.3, 10).translate(0, 3.15, 0), new T.CylinderGeometry(0.17, 0.2, 0.5, 10).translate(0, 0.25, 0), new T.TubeGeometry(c, 12, 0.05, 6), new T.BoxGeometry(0.8, 0.12, 0.3).translate(2, 7.47, 0)]), new T.MeshLambertMaterial({ color: '#aeb6ba' }), street);
+    inst(new T.BoxGeometry(0.66, 0.07, 0.24).translate(2, 7.385, 0), W.lampMat, street, false);
+  }
+  // evening and night: a pool of light on the ground and a soft halo at every lamp
+  {
+    const pos = [], cl = [], hp = [], K = [[0, 1], [1.1, 0.86], [2.2, 0.58], [3.3, 0.35], [4.4, 0.19], [5.8, 0.07], [7.4, 0]], c0 = [0.62, 0.42, 0.17];
+    const pool = (cx, cy) => { const v = (k, a) => { const x = cx + Math.cos(a) * K[k][0], y = cy + Math.sin(a) * K[k][0]; return [x, H(x, y) + 0.21, -y]; }, put = (p, k) => { pos.push(...p); cl.push(...c0.map(q => q * K[k][1])); };
+      for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832; for (let k = 1; k < K.length; k++) { put(v(k - 1, a), k - 1); put(v(k, a), k); put(v(k, b), k); if (k > 1) { put(v(k - 1, a), k - 1); put(v(k, b), k); put(v(k - 1, b), k - 1); } } } };
+    street.forEach(t => { const x = t.x - t.nx * 2, y = t.y - t.ny * 2; pool(x, y); hp.push(x, t.z + 7.3, -y); }); lamps.forEach(t => { pool(t.x, t.y); hp.push(t.x, t.z + 6.7, -t.y); });
+    const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(cl, 3));
+    const add = { transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0 }, m = new T.MeshBasicMaterial({ ...add, vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -40 });
+    const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(hp, 3));
+    const dot = tex(64, 64, (g, w) => { const f = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); f.addColorStop(0, '#ffe2a8'); f.addColorStop(0.18, '#c98f45'); f.addColorStop(0.5, '#3a2610'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, w, w); }), n = new T.PointsMaterial({ ...add, map: dot, size: 4.2, sizeAttenuation: true });
+    const G = new T.Group(); const pm = new T.Mesh(g, m); pm.renderOrder = 5; G.add(pm, new T.Points(q, n)); scene.add(G);
+    W.lit = k => { G.visible = k > 0; m.opacity = k; n.opacity = Math.min(1, k * 1.2); }; W.lit(0);
+  }
   // ---------- red-brick planters with hedge and yellow flowers along the main road
   {
     const b = Bag(), br = col('#a5543c'), cp = col('#c98a6c'), hd = [], fl = [], yel = ['#ffd23d', '#ffb81f', '#ffe36a'].map(col);

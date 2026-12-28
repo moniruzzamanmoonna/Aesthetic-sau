@@ -25,14 +25,14 @@ function start(D) {
   scene.fog = new T.Fog('#cfe6ee', 180, 1100);
   const sky = new T.Mesh(new T.SphereGeometry(2400, 24, 16), new T.ShaderMaterial({
     side: T.BackSide, depthWrite: false, fog: false,
-    uniforms: { a: { value: new T.Color() }, b: { value: new T.Color() }, s: { value: new T.Vector3() }, sc: { value: new T.Color() } },
+    uniforms: { a: { value: new T.Color() }, b: { value: new T.Color() }, s: { value: new T.Vector3() }, sc: { value: new T.Color() }, cl: { value: 1 } },
     vertexShader: 'varying vec3 d;void main(){d=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec3 d;uniform vec3 a,b,s,sc;
+    fragmentShader: `varying vec3 d;uniform vec3 a,b,s,sc;uniform float cl;
       float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){vec3 v=normalize(d);float y=max(v.y,0.);vec3 c=mix(b,a,pow(y,.55));
       float k=max(dot(v,s),0.);c+=sc*(pow(k,700.)*2.+pow(k,8.)*.22);
-      vec2 q=v.xz/(y+.12)*1.5;float f=n(q)*.55+n(q*2.3)*.3+n(q*5.1)*.15;c=mix(c,mix(vec3(1.),sc,.25),smoothstep(.55,.85,f)*smoothstep(.02,.25,y)*.8);
+      vec2 q=v.xz/(y+.12)*1.5;float f=n(q)*.55+n(q*2.3)*.3+n(q*5.1)*.15;c=mix(c,mix(vec3(1.),sc,.25)*cl,smoothstep(.55,.85,f)*smoothstep(.02,.25,y)*.8);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
       }` }));
@@ -42,12 +42,13 @@ function start(D) {
   scene.add(hemi, sun, sun.target);
   const TOD = {
     day: { a: '#3f93d2', b: '#d3eaf2', fog: '#cfe6ee', sun: '#fff1d2', si: 2.7, hs: '#dff1ff', hg: '#8a9a62', hi: 1.7, d: [0.5, 0.8, 0.42], l: 0 },
-    eve: { a: '#4a5f9c', b: '#ffbf86', fog: '#f0b98e', sun: '#ff9c55', si: 2.6, hs: '#c4b3d8', hg: '#8a7458', hi: 1.9, d: [-0.82, 0.42, 0.3], l: 1.6 }
+    eve: { a: '#4a5f9c', b: '#ffbf86', fog: '#f0b98e', sun: '#ff9c55', si: 2.6, hs: '#c4b3d8', hg: '#8a7458', hi: 1.9, d: [-0.82, 0.42, 0.3], l: 1.6, g: 0.3 },
+    night: { a: '#070d20', b: '#1d2a48', fog: '#141d33', sun: '#9db4e6', si: 0.55, hs: '#5a6f9e', hg: '#2a3040', hi: 0.75, d: [0.45, 0.6, -0.5], l: 2.4, g: 1, c: 0.12 }
   };
   const X0 = D.x0, Y0 = D.y0, MW = (D.nx - 1) * D.s, MH = (D.ny - 1) * D.s, X1 = X0 + MW, Y1 = Y0 + MH;
   const sd = new T.Vector3(); let tod = 'day';
   const W = buildWorld(D, scene), { H, M } = W;
-  const setTod = k => { tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; W.lampMat.emissiveIntensity = t.l; $('bt').textContent = k === 'day' ? 'বিকাল করো' : 'দিন করো'; };
+  const setTod = k => { tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; u.cl.value = t.c || 1; W.lampMat.emissiveIntensity = t.l; W.lit(t.g || 0); $('bt').textContent = { day: 'বিকাল করো', eve: 'রাত করো', night: 'দিন করো' }[k]; };
   setTod('day');
 
   // ---------- routing on the real road network
@@ -153,7 +154,7 @@ function start(D) {
     const s = W.nearNode(P.x, P.y), r = route(s, pl.node); auto = { p: r.p, i: 0, pl }; yaw = 0; hint(pl.name + ' যাচ্ছি। নিজে চালাতে যেকোনো দিকে চাপ দাও।', 5000);
   };
   $('gw').onclick = () => setMode('walk'); $('gr').onclick = () => setMode('ride'); $('mw').onclick = () => setMode('walk'); $('mr').onclick = () => setMode('ride');
-  $('mt').onclick = () => setMode('top'); $('mini').onclick = () => setMode('top'); $('bt').onclick = () => setTod(tod === 'day' ? 'eve' : 'day');
+  $('mt').onclick = () => setMode('top'); $('mini').onclick = () => setMode('top'); $('bt').onclick = () => setTod({ day: 'eve', eve: 'night', night: 'day' }[tod]);
   $('md').onclick = $('gd').onclick = () => setMode('drone'); $('dp').onclick = () => { drone.stop = !drone.stop; $('dp').textContent = drone.stop ? 'আবার চালাও' : 'থামাও'; };
   $('nb').addEventListener('pointerdown', e => { e.preventDefault(); boost(); }); $('nb').onclick = () => boost();
   $('px').onclick = () => { $('places').hidden = true; $('bp').focus(); };
