@@ -57,8 +57,7 @@ h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:7
 #load h1{font-size:40px}
 @media(max-width:560px){#mini{width:104px;height:119px}#side{top:141px}#where{max-width:calc(100% - 136px)}#where h2{font-size:17px}#bar button{padding:8px 11px}#intro{padding-top:18px}}
 @media(max-height:480px){#side{top:12px;right:166px;grid-auto-flow:column}#where{max-width:40%}#mini{height:140px;width:122px}}
-#where div#wv:empty,#iv:empty{display:none}
-#wv{opacity:.75}
+#iv:empty{display:none}
 #intro #iv{margin:12px 0 0;font-weight:600}
 .sheet{position:fixed;right:12px;top:12px;bottom:80px;width:min(360px,calc(100% - 24px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:3}
 .sheet header{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 18px}
@@ -92,17 +91,18 @@ button:disabled{opacity:.5;cursor:default}
 #intro #by{margin:10px 0 0}
 #cr{position:fixed;right:12px;bottom:84px;text-align:right;font-size:13px;line-height:1.45;color:#fff;background:#12261cb3;border-radius:8px;padding:6px 11px;pointer-events:none;animation:crf 1.5s 10s forwards}
 @keyframes crf{to{opacity:0;visibility:hidden}}
+@media(max-width:560px){#cr{max-width:190px}}
 </style>
 </head>
 <body>
 <canvas id="v" tabindex="0" aria-label="সিকৃবি ক্যাম্পাসের 3D দৃশ্য"></canvas>
 <div id="tags"></div>
 <div id="hud" hidden>
-  <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div><div id="wv"></div></div>
+  <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div></div>
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
   <div id="side"><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bn">মতামত</button></div>
   <div id="joy"><b></b></div>
-  <div id="cr">ডেভেলপড বাই <b>মুহাম্মদ মনিরুজ্জামান</b><br>এগ্রিকালচারাল ইকোনমিক্স ফ্যাকাল্টি</div><div id="hint" role="status"></div>
+  <div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button></div>
 </div>
 <section id="places" class="sheet" hidden aria-label="জায়গার তালিকা"><header><h2>কোথায় যাবে?</h2><button id="px">বন্ধ</button></header><div id="plist"></div></section>
@@ -124,7 +124,7 @@ button:disabled{opacity:.5;cursor:default}
 <section id="intro" hidden>
   <h1>সিকৃবি 3D ক্যাম্পাস</h1>
   <p>ক্যাম্পাসের আসল রাস্তা ধরে হাঁটো, রিকশায় ঘোরো, অথবা জায়গা বেছে দাও, নিজে নিজেই পৌঁছে যাবে।</p>
-  <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button></div><p id="iv"></p><p id="by">ডেভেলপড বাই <b>মুহাম্মদ মনিরুজ্জামান</b>, ২২-২৩ সেশন</p>
+  <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button></div><p id="iv"></p><p id="by">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</p>
   <small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small>
 </section>
 <div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p></div></div>

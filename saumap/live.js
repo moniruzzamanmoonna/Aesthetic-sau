@@ -128,8 +128,8 @@ async function startLive(A) {
     });
     figs.forEach((f, k) => { if (!live.has(k)) { f.g.visible = false; f.e.style.display = 'none'; f.x = null; if (!peers.some(p => p.key === k)) { scene.remove(f.g); f.e.remove(); figs.delete(k); } } });
   };
-  let vis = {}; const count = () => { const n = Math.max(1, peers.length), t = 'এখন ' + bn(n) + ' জন' + (vis.visits ? ' · মোট ' + bn(vis.visits) + ' বার দেখা, ' + bn(vis.people || 1) + ' জন মানুষ' : ''); $('wv').textContent = $('iv').textContent = B ? t : '';
-    $('lv').hidden = !B; $('lv').textContent = 'এখন লাইভে ' + bn(n) + ' জন' + (n > 1 ? ' (তোমাকে নিয়ে)' : ', শুধু তুমি'); $('br').textContent = 'রিকশা রেস' + (B ? ' · লাইভ ' + bn(n) : ''); if (mineO) waiting(); };
+  let vis = {}; const count = () => { const n = Math.max(1, peers.length), t = 'এখন ' + bn(n) + ' জন' + (vis.visits ? ' · মোট ' + bn(vis.visits) + ' বার দেখা, ' + bn(vis.people || 1) + ' জন মানুষ' : ''); $('iv').textContent = B ? t : '';
+    $('lv').hidden = !B; $('lv').textContent = 'এখন লাইভে ' + bn(n) + ' জন' + (n > 1 ? ' (তোমাকে নিয়ে)' : ', শুধু তুমি'); if (mineO) waiting(); };
   let sentAt = 0, was = '';
   ext.frame = dt => {
     const now = performance.now(); if (race) raceFrame(now); drawPeers(dt); if (!B || race || now - sentAt < 900) return;
