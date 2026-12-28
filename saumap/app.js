@@ -9,7 +9,7 @@ async function load() {
   const rd = r.body.getReader(), parts = []; let n = 0;
   for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); n += value.length; $('lt').textContent = tr('ম্যাপ নামছে… ') + bn(Math.round(n / 1024)) + ' KB'; }
   $('lt').textContent = tr('ক্যাম্পাস বানানো হচ্ছে…');
-  await Promise.race([document.fonts.load('700 40px "Baloo Da 2"', 'সিকৃবি'), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
+  await Promise.race([Promise.all([document.fonts.load('700 40px "Noto Sans Bengali"', 'সিকৃবি ১'), document.fonts.load('700 40px Roboto', 'SAU')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   await new Promise(r => setTimeout(r, 30));
   start(JSON.parse(await new Blob(parts).text()));
 }

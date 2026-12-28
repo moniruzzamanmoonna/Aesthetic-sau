@@ -6,16 +6,16 @@
 <title>সিকৃবি 3D ক্যাম্পাস</title>
 <meta name="claude:search" content="Interactive 3D map of Sylhet Agricultural University (সিকৃবি, SAU Sylhet) with real road and building outlines. Walk or ride with an on-screen joystick through the July 36 gate and out to the eco park road, choose a place and be taken there, or look down from above. Bright low-poly world with hills, ponds, trees and Bangla labels. Also called a campus tour, virtual campus walk or 3D campus game.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700&family=Hind+Siliguri:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wdth,wght@88,400;88,700&family=Noto+Sans+Bengali:wdth,wght@80,400;80,600;80,700&display=swap">
 <style>
 :root{color-scheme:light;--ink:#12261c;--paper:#fffdf4;--red:#d3222a;--yel:#ffc62e;--teal:#0b6b5d}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:#9fd0ea;color:var(--ink);font:16px/1.5 'Hind Siliguri','Noto Sans Bengali',sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+body{margin:0;background:#9fd0ea;color:var(--ink);font:16px/1.5 Roboto,'Noto Sans Bengali',sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 canvas#v{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
 button{font:600 16px/1.2 inherit;font-family:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
 button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:700}
+h1,h2{font-family:Roboto,'Noto Sans Bengali',sans-serif;margin:0;font-weight:700}
 [hidden]{display:none!important}
 #tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
 #tags span{position:absolute;left:0;top:0;white-space:nowrap;background:var(--paper);padding:3px 10px;border-radius:6px;font-weight:600;font-size:14px;box-shadow:0 2px 0 #12261c55;will-change:transform}
@@ -27,7 +27,7 @@ h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:7
 #go{display:flex;flex-wrap:wrap;gap:10px}
 #go button{padding:12px 22px;border-radius:8px;background:var(--yel);color:var(--ink);font-size:18px}
 #go button+button{background:#fff}
-#nl{display:block;max-width:360px;font-weight:600}#nl input{display:block;width:100%;margin-top:4px;padding:11px 14px;border:3px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:600 18px/1.3 'Hind Siliguri',sans-serif}#nl input:focus{outline:3px solid var(--yel);outline-offset:1px}#nl input[aria-invalid=true]{border-color:var(--yel)}#ne{min-height:24px;margin:2px 0 6px;font-weight:600;color:var(--yel)}
+#nl{display:block;max-width:360px;font-weight:600}#nl input{display:block;width:100%;margin-top:4px;padding:11px 14px;border:3px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:600 18px/1.3 Roboto,'Noto Sans Bengali',sans-serif}#nl input:focus{outline:3px solid var(--yel);outline-offset:1px}#nl input[aria-invalid=true]{border-color:var(--yel)}#ne{min-height:24px;margin:2px 0 6px;font-weight:600;color:var(--yel)}
 #intro small{display:block;margin-top:14px;font-size:13px;line-height:1.45}
 #intro a{color:#fff}
 #where{position:fixed;left:14px;top:12px;max-width:calc(100% - 190px);background:var(--paper);border-radius:8px;padding:8px 14px;box-shadow:0 3px 0 #12261c55}
@@ -46,7 +46,7 @@ h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:7
 #plist{overflow:auto;padding:0 8px 10px;overscroll-behavior:contain}
 #plist button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:start;background:none;padding:10px;border-radius:8px;align-items:center}
 #plist button:hover{background:#ffeeb8}
-#plist i{font:400 14px 'Hind Siliguri';white-space:nowrap}
+#plist i{font:400 14px Roboto,'Noto Sans Bengali';white-space:nowrap}
 #hint{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#12261ce6;color:#fff;padding:8px 16px;border-radius:8px;width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px}
 #joy{position:fixed;left:22px;bottom:84px;width:132px;height:132px;border-radius:50%;background:#fffdf466;border:3px solid #fffdf4cc;touch-action:none;display:none;cursor:grab}
 #joy b{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--paper);box-shadow:0 3px 0 #12261c55}
@@ -67,7 +67,7 @@ h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:7
 .scr{overflow:auto;overscroll-behavior:contain;padding:0 18px 18px}
 .scr p{margin:6px 0 8px}.scr label{display:block;font-weight:600;font-size:14px;margin:0 0 10px}
 .scr small{display:block;font-size:13px;margin-top:8px;opacity:.8}
-input,textarea{display:block;width:100%;margin-top:4px;font:400 16px/1.4 'Hind Siliguri','Noto Sans Bengali',sans-serif;color:var(--ink);background:#fff;border:2px solid #12261c55;border-radius:8px;padding:9px 11px;-webkit-user-select:text;user-select:text;resize:vertical}
+input,textarea{display:block;width:100%;margin-top:4px;font:400 16px/1.4 Roboto,'Noto Sans Bengali',sans-serif;color:var(--ink);background:#fff;border:2px solid #12261c55;border-radius:8px;padding:9px 11px;-webkit-user-select:text;user-select:text;resize:vertical}
 input:focus,textarea:focus{outline:none;border-color:var(--teal)}
 .main,.alt{width:100%;padding:11px 16px;border-radius:8px;background:var(--yel);margin-top:8px}.alt{background:#12261c14}
 button:disabled{opacity:.5;cursor:default}
@@ -76,20 +76,20 @@ button:disabled{opacity:.5;cursor:default}
 #ff button,.row button{min-height:36px;padding:5px 11px;border-radius:7px;background:#12261c14;font-size:14px}
 #ff button[aria-pressed=true],.row button[aria-pressed=true]{background:var(--ink);color:#fff}
 #fl article{padding:12px 0;border-bottom:1px solid #12261c2b;-webkit-user-select:text;user-select:text}
-#fl article header{padding:0;justify-content:flex-start;gap:8px;flex-wrap:wrap}#fl i{font:400 13px 'Hind Siliguri',sans-serif;opacity:.75}
-#fl em{font:600 13px 'Hind Siliguri',sans-serif;background:var(--teal);color:#fff;border-radius:5px;padding:1px 8px}#fl .s-no em{background:#6b6f6a}#fl .s-todo em{background:#8a5a00}
+#fl article header{padding:0;justify-content:flex-start;gap:8px;flex-wrap:wrap}#fl i{font:400 13px Roboto,'Noto Sans Bengali',sans-serif;opacity:.75}
+#fl em{font:600 13px Roboto,'Noto Sans Bengali',sans-serif;background:var(--teal);color:#fff;border-radius:5px;padding:1px 8px}#fl .s-no em{background:#6b6f6a}#fl .s-todo em{background:#8a5a00}
 #fl .rep{margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--teal);background:#0f6b5c14;border-radius:0 8px 8px 0}#fl .rep b{color:var(--teal);margin-right:8px}#fl .rep p{margin:2px 0 0;white-space:pre-line}.rf{display:grid;gap:8px;margin-top:8px}
 #fl p{margin:4px 0 8px;overflow-wrap:anywhere}.row{display:flex;flex-wrap:wrap;gap:6px}.row .lk{background:none;padding:5px 0;margin-right:8px;color:var(--teal);text-decoration:underline;text-align:start}
-#rc{display:grid;gap:6px;margin-bottom:10px}#rc button{display:grid;gap:2px;text-align:start;padding:9px 12px;border-radius:8px;background:#fff;border:2px solid #12261c22}#rc button[aria-pressed=true]{border-color:var(--teal);background:#e3f2ec}#rc i{font:400 14px 'Hind Siliguri',sans-serif}
+#rc{display:grid;gap:6px;margin-bottom:10px}#rc button{display:grid;gap:2px;text-align:start;padding:9px 12px;border-radius:8px;background:#fff;border:2px solid #12261c22}#rc button[aria-pressed=true]{border-color:var(--teal);background:#e3f2ec}#rc i{font:400 14px Roboto,'Noto Sans Bengali',sans-serif}
 .card{position:fixed;left:50%;top:96px;transform:translateX(-50%);width:min(360px,calc(100% - 28px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;padding:14px 18px;display:grid;gap:4px;z-index:4;text-align:center}
-.card b{font:700 21px/1.3 'Baloo Da 2','Hind Siliguri',sans-serif}.card div{display:flex;gap:8px}.card.mid{top:50%;transform:translate(-50%,-50%)}.card.mid b{font-size:30px}.card #tk{flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:2px solid #12261c22}#tk[hidden]{display:none}#tt{flex:1 0 100%}
+.card b{font:700 21px/1.3 Roboto,'Noto Sans Bengali',sans-serif}.card div{display:flex;gap:8px}.card.mid{top:50%;transform:translate(-50%,-50%)}.card.mid b{font-size:30px}.card #tk{flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:2px solid #12261c22}#tk[hidden]{display:none}#tt{flex:1 0 100%}
 .card.sm{left:12px;top:84px;transform:none;width:min(232px,calc(100% - 158px));padding:8px 10px 10px;gap:2px;border-radius:10px;box-shadow:0 3px 0 #12261c55;text-align:start;font-size:13px;line-height:1.4}.card.sm b{font-size:16px;overflow-wrap:anywhere}.card.sm div{gap:6px}.card.sm button{min-height:36px;margin-top:6px;padding:5px 8px;font-size:14px;border-radius:7px}#hud[hidden]~.card.sm{top:12px}
 #side{transition:opacity .6s}#side.dim:not(:has(:focus-visible)){opacity:.5}@media(hover:hover){#side.dim:hover{opacity:1}}
 @media(max-height:480px){.card.sm{left:260px;top:66px}}
 .incafe #side,.incafe #mini{display:none}
 #chat{position:fixed;right:12px;top:12px;bottom:12px;width:340px;background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:2;padding:8px 14px 12px}
-#chat header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px}#chat h2{font-size:21px}#ct{background:var(--yel);border-radius:8px;padding:7px 16px}
-#cl{flex:1;overflow:auto;overscroll-behavior:contain;border-top:2px solid #12261c1f;padding:6px 0;-webkit-user-select:text;user-select:text}#cl>div{margin:6px 40px 6px 0;padding:6px 11px 7px;border-radius:4px 12px 12px;background:#12261c12;width:fit-content}#cl>.own{margin:6px 0 6px auto;border-radius:12px 4px 12px 12px;background:#d9eee6}#cl b{font-size:14px;color:var(--teal)}#cl i{font:400 12px 'Hind Siliguri',sans-serif;color:var(--ink);opacity:.7;margin-left:8px}#cl p{margin:0;overflow-wrap:anywhere;line-height:1.4}#cl .lk{background:none;padding:0;min-height:28px;margin-right:12px;font-size:13px;color:#a8141b;text-decoration:underline}
+#chat header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px}#chat h2{font-size:21px;margin-right:auto}#cx{background:#12261c14;border-radius:8px;padding:7px 14px}#new.card{width:min(340px,calc(100% - 28px))}#nw{margin:6px 0 4px;padding-left:20px;font-size:15px;line-height:1.4}#nw li{margin:4px 0}#ct{background:var(--yel);border-radius:8px;padding:7px 16px}
+#cl{flex:1;overflow:auto;overscroll-behavior:contain;border-top:2px solid #12261c1f;padding:6px 0;-webkit-user-select:text;user-select:text}#cl>div{margin:6px 40px 6px 0;padding:6px 11px 7px;border-radius:4px 12px 12px;background:#12261c12;width:fit-content}#cl>.own{margin:6px 0 6px auto;border-radius:12px 4px 12px 12px;background:#d9eee6}#cl b{font-size:14px;color:var(--teal)}#cl i{font:400 12px Roboto,'Noto Sans Bengali',sans-serif;color:var(--ink);opacity:.7;margin-left:8px}#cl p{margin:0;overflow-wrap:anywhere;line-height:1.4}#cl .lk{background:none;padding:0;min-height:28px;margin-right:12px;font-size:13px;color:#a8141b;text-decoration:underline}
 #cf{display:flex;gap:8px;padding-top:8px}#cf input{margin:0;flex:1}#cf .main{width:auto;margin:0;padding:8px 16px}#cm{font-size:14px;font-weight:600;color:#a8141b}
 #tags span.say{background:#fff;border-radius:12px;white-space:normal;width:max-content;max-width:190px;font-weight:400;padding:4px 11px;z-index:1}
 @media(max-width:760px){#chat{left:10px;right:10px;width:auto;top:auto;bottom:74px;height:44%}.incafe #hint{bottom:calc(44% + 84px)}.incafe #cr{display:none}}
@@ -97,23 +97,23 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px) and (max-height:480px){#chat{left:50%;top:10px;height:auto}}
 #tl{background:var(--teal);color:#fff;border-radius:8px;padding:8px 12px;margin:2px 0 8px;font-weight:600;font-variant-numeric:tabular-nums}
 #tv{margin:0 0 10px}#tv button{flex:1;min-height:44px;font-size:15px}#to .lk{background:none;padding:0;min-height:30px;font-size:14px;color:#a8141b;text-decoration:underline}
-#to{list-style:none;margin:0;padding:0}#to li{display:flex;align-items:center;gap:12px;padding:9px 8px;border-bottom:1px solid #12261c2b}#to li.me{background:#ffeeb8;border-radius:8px}#to span{font:700 20px/1 'Baloo Da 2','Hind Siliguri',sans-serif;min-width:24px;text-align:center}#to div{flex:1}#to b{display:block;overflow-wrap:anywhere;line-height:1.3}#to i{font:400 13px 'Hind Siliguri',sans-serif}#to em{font:700 24px/1 'Baloo Da 2','Hind Siliguri',sans-serif}#tp:empty{display:none}
+#to{list-style:none;margin:0;padding:0}#to li{display:flex;align-items:center;gap:12px;padding:9px 8px;border-bottom:1px solid #12261c2b}#to li.me{background:#ffeeb8;border-radius:8px}#to span{font:700 20px/1 Roboto,'Noto Sans Bengali',sans-serif;min-width:24px;text-align:center}#to div{flex:1}#to b{display:block;overflow-wrap:anywhere;line-height:1.3}#to i{font:400 13px Roboto,'Noto Sans Bengali',sans-serif}#to em{font:700 24px/1 Roboto,'Noto Sans Bengali',sans-serif}#tp:empty{display:none}
 #pl span{display:block;overflow-wrap:anywhere;font-size:14px}#pl .me{font-weight:600}
 #intro .lang{float:right;background:#fff;color:var(--ink);border-radius:8px;padding:8px 16px;margin:0 0 6px 12px}
 #rh{position:fixed;left:50%;width:max-content;max-width:calc(100% - 20px);top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;z-index:2;white-space:nowrap}
-#rh b{font:700 24px/1.2 'Baloo Da 2','Hind Siliguri',sans-serif;font-variant-numeric:tabular-nums}#rh span{font-size:14px;grid-row:2;grid-column:1}#rh button{grid-row:1/3;grid-column:2;background:#ffffff26;border-radius:8px;padding:8px 12px}
-#rb{position:fixed;left:50%;width:max-content;top:34%;transform:translate(-50%,-50%);font:700 clamp(64px,16vw,130px)/1 'Baloo Da 2','Hind Siliguri',sans-serif;color:var(--yel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;z-index:2;pointer-events:none;white-space:nowrap}
+#rh b{font:700 24px/1.2 Roboto,'Noto Sans Bengali',sans-serif;font-variant-numeric:tabular-nums}#rh span{font-size:14px;grid-row:2;grid-column:1}#rh button{grid-row:1/3;grid-column:2;background:#ffffff26;border-radius:8px;padding:8px 12px}
+#rb{position:fixed;left:50%;width:max-content;top:34%;transform:translate(-50%,-50%);font:700 clamp(64px,16vw,130px)/1 Roboto,'Noto Sans Bengali',sans-serif;color:var(--yel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;z-index:2;pointer-events:none;white-space:nowrap}
 .racing #where,.racing #side,.racing #bar{display:none}
 #tags span.p{background:var(--teal);color:#fff;padding:1px 9px}
 @media(max-width:760px){.racing #mini{top:92px}}
 @media(max-height:560px),(min-width:761px) and (max-height:700px){#side{grid-template-columns:auto auto;top:12px;right:164px}#where{max-width:calc(100% - 420px)}.sheet{bottom:12px}}
-#lv{background:var(--teal);color:#fff;border-radius:8px;padding:8px 12px;margin:2px 0 12px;font:700 19px/1.3 'Baloo Da 2','Hind Siliguri',sans-serif}
+#lv{background:var(--teal);color:#fff;border-radius:8px;padding:8px 12px;margin:2px 0 12px;font:700 19px/1.3 Roboto,'Noto Sans Bengali',sans-serif}
 #ver{text-wrap:balance;margin:14px 0 0;font-size:16px;font-weight:600}
 #intro #by{margin:10px 0 0}
 #cr{position:fixed;right:12px;bottom:84px;text-align:right;font-size:13px;line-height:1.45;color:#fff;background:#12261cb3;border-radius:8px;padding:6px 11px;pointer-events:none;animation:crf 1.5s 10s forwards}
 @keyframes crf{to{opacity:0;visibility:hidden}}
 @media(max-width:560px){#cr{max-width:190px}}
-#nb{-webkit-tap-highlight-color:transparent;position:fixed;right:16px;bottom:84px;width:88px;height:88px;border-radius:50%;padding:0;font:700 18px/1 'Baloo Da 2','Hind Siliguri',sans-serif;color:var(--ink);border:4px solid var(--ink);background:linear-gradient(to top,var(--yel) var(--f,100%),#fffdf4cc var(--f,100%));z-index:2;touch-action:none;-webkit-user-select:none;user-select:none}
+#nb{-webkit-tap-highlight-color:transparent;position:fixed;right:16px;bottom:84px;width:88px;height:88px;border-radius:50%;padding:0;font:700 18px/1 Roboto,'Noto Sans Bengali',sans-serif;color:var(--ink);border:4px solid var(--ink);background:linear-gradient(to top,var(--yel) var(--f,100%),#fffdf4cc var(--f,100%));z-index:2;touch-action:none;-webkit-user-select:none;user-select:none}
 #nb.hot{background:linear-gradient(to top,var(--red) var(--f,100%),#fffdf4cc var(--f,100%))}#nb:disabled{opacity:.8}
 @media(min-width:900px){#cr{bottom:14px}}
 #nb:not([hidden])~#cr{bottom:186px}
@@ -143,10 +143,11 @@ button:disabled{opacity:.5;cursor:default}
   <div id="lv" hidden></div><label>তোমার নাম<input id="rn" maxlength="24" autocomplete="nickname"></label>
   <p>রাস্তা বেছে নাও</p><div id="rc" role="group" aria-label="রেসের রাস্তা"></div>
   <button id="ro" class="main">লাইভে রেসের আহ্বান দাও</button><button id="rs" class="alt">একা সময় মেপে চালাও</button><div id="rm" role="status"></div></div></section>
-<section id="chat" hidden aria-label="ক্যাফেটেরিয়ার আড্ডা"><header><h2>আড্ডা</h2><button id="ct" type="button">চা খাও</button></header><div id="cl" aria-live="polite"></div><form id="cf"><input id="ci" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="সবাইকে কিছু বলো" aria-label="সবাইকে কিছু বলো"><button class="main">পাঠাও</button></form><div id="cm" role="status"></div></section>
+<section id="chat" hidden aria-label="ক্যাফেটেরিয়ার আড্ডা"><header><h2>আড্ডা</h2><button id="ct" type="button">চা খাও</button><button id="cx" type="button">বের হও</button></header><div id="cl" aria-live="polite"></div><form id="cf"><input id="ci" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="সবাইকে কিছু বলো" aria-label="সবাইকে কিছু বলো"><button class="main">পাঠাও</button></form><div id="cm" role="status"></div></section>
 <section id="top" class="sheet" hidden aria-label="লিডারবোর্ড"><header><h2>লিডারবোর্ড</h2><button data-close>বন্ধ</button></header><div class="scr">
   <div class="row" id="tv" role="group" aria-label="কোন লিডারবোর্ড"><button id="vl" aria-pressed="true">এখন লাইভে</button><button id="vb" aria-pressed="false">সর্বকালের সেরা</button></div>
   <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
+<div id="new" class="card sm" role="dialog" aria-labelledby="nh" hidden><b id="nh">নতুন ফিচার এসেছে</b><ul id="nw"></ul><div><button id="nk" class="main">ঠিক আছে</button></div></div>
 <div id="pop" class="card sm" role="status" hidden><b>এই ৫ মিনিটের সেরা ৫</b><span id="pl"></span></div>
 <div id="ask" class="card sm" role="alertdialog" aria-labelledby="at" hidden><b id="at"></b><span id="ad"></span><div><button id="ay" class="main">রাজি</button><button id="ai" class="alt">এখন না</button></div></div>
 <div id="wait" class="card sm" role="status" hidden><span id="wt"></span><div><button id="wx" class="alt">বাতিল</button></div></div>
@@ -156,16 +157,16 @@ button:disabled{opacity:.5;cursor:default}
   <h1>সিকৃবি 3D ক্যাম্পাস</h1>
   <p>ক্যাম্পাসের আসল রাস্তা ধরে হাঁটো, রিকশায় ঘোরো, অথবা জায়গা বেছে দাও, নিজে নিজেই পৌঁছে যাবে।</p>
   <label id="nl">তোমার নাম<input id="nm" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="যেকোনো নাম দিতে পারো" aria-describedby="ne"></label><div id="ne" role="alert"></div>
-  <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</p>
+  <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <a href="https://www.facebook.com/moonna2" target="_blank" rel="noopener"><b>Muhammad Moniruzzaman</b></a><br>Session 22-23, Agricultural Economics Faculty</p>
   <small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="9" data-at="2026-12-28T19:27:02Z"></p></div></div>
-<script src="lang.js?v=9"></script>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="10" data-at="2026-12-28T19:43:12Z"></p></div></div>
+<script src="lang.js?v=10"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="world.js?v=9"></script>
-<script src="backend.js?v=9"></script>
-<script src="cafe.js?v=9"></script>
-<script src="live.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="world.js?v=10"></script>
+<script src="backend.js?v=10"></script>
+<script src="cafe.js?v=10"></script>
+<script src="live.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>

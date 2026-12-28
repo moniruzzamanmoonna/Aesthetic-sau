@@ -254,7 +254,7 @@ function buildWorld(D, scene) {
   let det = Bag(); const roofC = col('#c3beb1'), slab0 = col('#f3efe4'), tank = [], plinth = col('#a79a86');
   W.places = []; const posts = [], clear = [], late = [], doors = []; // things that block the walker, and spots kept free of trees
   const board = W.board = (x, y, e, nx, ny, w, h, f, tw = 1024) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: tex(tw, Math.round(tw * h / w), f), transparent: true, emissive: '#ffffff', emissiveIntensity: 0.0 })); m.position.set(x, e, -y); m.rotation.y = Math.atan2(nx, -ny); scene.add(m); return m; };
-  const plate = (bg, fg, ...ln) => (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = h / (ln.length + 0.35); ln.forEach((t, i) => { g.font = `700 ${k * 0.72}px "Baloo Da 2","Hind Siliguri","Noto Sans Bengali",Arial,sans-serif`; g.fillText(t, w / 2, k * (i + 0.72), w * 0.95); }); };
+  const plate = (bg, fg, ...ln) => (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = h / (ln.length + 0.35); ln.forEach((t, i) => { g.font = `700 ${k * 0.72}px Roboto,"Noto Sans Bengali",Arial,sans-serif`; g.fillText(t, w / 2, k * (i + 0.72), w * 0.95); }); };
   const nearRoad = (x, y) => { let bd = 1e9, bi = 0; D.nodes.forEach((n, i) => { const d = (n[0] - x) ** 2 + (n[1] - y) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
   W.nearNode = nearRoad;
   // Agricultural Economics, after the video frame: five storeys in sky blue with brick parapets, a lower block on legs at the east end, brick balconies to the south
@@ -352,6 +352,10 @@ function buildWorld(D, scene) {
         boxOn(det, mx + ox * 0.1, my + oy * 0.1, ux, uy, 1.3, 0.12, base, base + 2.5, col('#5b3a26'));
         boxOn(det, mx + ox * 1.3, my + oy * 1.3, ux, uy, 2.4, 1.3, base + 2.8, base + 3.05, col('#c8402f'));
         if (/হল/.test(b.n || '')) doors.push({ x: mx + ox * 1.5, y: my + oy * 1.5, z: base + 2.68, s: 0.13 });
+        if (b.k === 'tsc') { // the cafeteria is on its ground floor, behind this door
+          W.cafe = { x: mx + ox * 2, y: my + oy * 2, ox, oy, name: 'টিএসসি ক্যাফেটেরিয়া' };
+          board(mx + ox * 2.66, my + oy * 2.66, base + 3.4, ox, oy, 4.4, 0.85, plate('#0b6b5d', '#ffffff', 'ক্যাফেটেরিয়া'), 1024);
+        }
         for (const s of [-2.1, 2.1]) boxOn(det, mx + ox * 2.3 + ux * s, my + oy * 2.3 + uy * s, ux, uy, 0.14, 0.14, low, base + 2.8, slab);
         for (let s = 0; s < 3; s++) boxOn(det, mx + ox * (0.4 + s * 0.35), my + oy * (0.4 + s * 0.35), ux, uy, 2.2, 0.4 + s * 0.35, low, base - s * 0.15, plinth);
       }
@@ -403,7 +407,7 @@ function buildWorld(D, scene) {
     g.strokeStyle = '#e6c14a'; g.lineWidth = w * 0.02; g.beginPath(); g.arc(c, cy - r * 0.34, r * 0.22, -0.9, 4.04); g.stroke(); g.fillStyle = '#5fae4a'; g.beginPath(); g.arc(c, cy - r * 0.36, r * 0.11, 0, 7); g.fill();
     g.strokeStyle = '#e6c14a'; g.lineWidth = w * 0.012; g.beginPath(); g.arc(c - r * 0.42, cy + r * 0.12, r * 0.09, 0, 7); g.stroke(); g.fillStyle = '#dfe6f5'; g.beginPath(); g.ellipse(c + r * 0.42, cy + r * 0.12, r * 0.15, r * 0.07, 0, 0, 7); g.fill();
     g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${r * 0.17}px Arial,sans-serif`; const t = 'SYLHET AGRICULTURAL UNIVERSITY'; for (let i = 0; i < t.length; i++) { const a = -2.45 + i / (t.length - 1) * 4.9; g.save(); g.translate(c + Math.sin(a) * r * 0.855, cy - Math.cos(a) * r * 0.855); g.rotate(a); g.fillText(t[i], 0, 0); g.restore(); }
-    g.fillStyle = '#0b5f3e'; g.beginPath(); g.moveTo(w * 0.01, w * 0.84); g.lineTo(w * 0.99, w * 0.84); g.lineTo(w * 0.93, w * 0.91); g.lineTo(w * 0.99, w * 0.98); g.lineTo(w * 0.01, w * 0.98); g.lineTo(w * 0.07, w * 0.91); g.fill(); g.fillStyle = '#0f8a58'; g.fillRect(w * 0.12, w * 0.81, w * 0.76, w * 0.14); g.fillStyle = '#fff'; g.font = `700 ${w * 0.085}px "Baloo Da 2","Hind Siliguri","Noto Sans Bengali",sans-serif`; g.fillText('সিলেট কৃষি বিশ্ববিদ্যালয়', c, w * 0.888, w * 0.72);
+    g.fillStyle = '#0b5f3e'; g.beginPath(); g.moveTo(w * 0.01, w * 0.84); g.lineTo(w * 0.99, w * 0.84); g.lineTo(w * 0.93, w * 0.91); g.lineTo(w * 0.99, w * 0.98); g.lineTo(w * 0.01, w * 0.98); g.lineTo(w * 0.07, w * 0.91); g.fill(); g.fillStyle = '#0f8a58'; g.fillRect(w * 0.12, w * 0.81, w * 0.76, w * 0.14); g.fillStyle = '#fff'; g.font = `700 ${w * 0.085}px Roboto,"Noto Sans Bengali",sans-serif`; g.fillText('সিলেট কৃষি বিশ্ববিদ্যালয়', c, w * 0.888, w * 0.72);
   };
   const glow = [], hedge = [];
   {
@@ -455,7 +459,7 @@ function buildWorld(D, scene) {
       for (const [s, d] of [[18, -0.6], [21.4, -0.4], [24.4, -0.6]]) { const [x, y] = at(s, d); hedge.push({ x, y, z: z + 0.5, s: 0.5, w: 1, r: s }); } }
     // lettering: outside faces read across the road, d < 0 is the road side
     const sign = (s, d, out, w, hh, e, f, tw) => { const t = tex(tw, Math.round(tw * hh / w), f), m = new T.Mesh(new T.PlaneGeometry(w, hh), new T.MeshBasicMaterial({ map: t, transparent: true })), [x, y] = at(s, d), k = out ? -1 : 1; m.position.set(x, e, -y); m.rotation.y = Math.atan2(ux * k, -uy * k); scene.add(m); };
-    const word = (a, b) => (g, w, hh) => { g.font = `700 ${hh * 0.72}px "Baloo Da 2","Hind Siliguri","Noto Sans Bengali",sans-serif`; g.textBaseline = 'middle'; const A = g.measureText(a).width, B = g.measureText(b).width, x = (w - A - B) / 2; g.lineWidth = hh * 0.06; g.strokeStyle = '#f7f2e6'; g.lineJoin = 'round'; for (const [t, u, c] of [[a, x, '#d3222a'], [b, x + A, '#138a4a']]) { g.strokeText(t, u, hh / 2 + hh * 0.06); g.fillStyle = c; g.fillText(t, u, hh / 2 + hh * 0.06); } };
+    const word = (a, b) => (g, w, hh) => { g.font = `700 ${hh * 0.72}px Roboto,"Noto Sans Bengali",sans-serif`; g.textBaseline = 'middle'; const A = g.measureText(a).width, B = g.measureText(b).width, x = (w - A - B) / 2; g.lineWidth = hh * 0.06; g.strokeStyle = '#f7f2e6'; g.lineJoin = 'round'; for (const [t, u, c] of [[a, x, '#d3222a'], [b, x + A, '#138a4a']]) { g.strokeText(t, u, hh / 2 + hh * 0.06); g.fillStyle = c; g.fillText(t, u, hh / 2 + hh * 0.06); } };
     sign(-0.75, -2.22, true, 6.6, 1.2, top + 0.1, word('জুলাই ৩৬ ', 'গেইট'), 900); sign(10.5, -2.22, true, 6.6, 1.2, top + 0.1, word('JULY 36 ', 'GATE'), 900);
     sign(-0.75, 2.42, false, 6.6, 1.2, top + 0.1, word('জুলাই ৩৬ ', 'গেইট'), 900); sign(10.5, 2.42, false, 6.6, 1.2, top + 0.1, word('JULY 36 ', 'GATE'), 900);
     // clock board on both faces, showing the time in Bangladesh
@@ -481,9 +485,9 @@ function buildWorld(D, scene) {
       { const m = new T.Mesh(new T.PlaneGeometry(1.85, 2.2), lat), x = t.x + px * s * (w - 0.12) + ux * 1.17, y = t.y + py * s * (w - 0.12) + uy * 1.17; m.position.set(x, z + 1.22, -y); m.rotation.y = Math.atan2(uy, ux); m.castShadow = true; scene.add(m); }
     }
     B(0, 0, w + 0.05, 0.05, 5.2, 6.4, col('#1b46b5'));
-    const bd = tex(1536, 288, (g, W2, hh) => { g.fillStyle = '#1b46c4'; g.fillRect(0, 0, W2, hh); g.save(); g.translate(26, 22); crestArt(g, 246); g.restore(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 142px "Baloo Da 2","Hind Siliguri","Noto Sans Bengali",sans-serif'; g.fillText('সিলেট কৃষি বিশ্ববিদ্যালয়', 895, 112, 1180); g.font = '700 74px Arial,sans-serif'; g.fillText('SYLHET AGRICULTURAL UNIVERSITY', 895, 226, 1180); });
+    const bd = tex(1536, 288, (g, W2, hh) => { g.fillStyle = '#1b46c4'; g.fillRect(0, 0, W2, hh); g.save(); g.translate(26, 22); crestArt(g, 246); g.restore(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 142px Roboto,"Noto Sans Bengali",sans-serif'; g.fillText('সিলেট কৃষি বিশ্ববিদ্যালয়', 895, 112, 1180); g.font = '700 74px Arial,sans-serif'; g.fillText('SYLHET AGRICULTURAL UNIVERSITY', 895, 226, 1180); });
     face(0, -0.07, 2 * w, 1.2, 5.8, new T.MeshLambertMaterial({ map: bd, emissive: '#ffffff', emissiveMap: bd, emissiveIntensity: 0.35 }));
-    const no = tex(256, 256, (g, a) => { g.fillStyle = '#23262a'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = '#f4f4ef'; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.fill(); g.fillStyle = '#1b1d20'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 62px "Baloo Da 2","Hind Siliguri",sans-serif'; g.fillText('গেইট', 128, 96); g.fillText('নং-২', 128, 164); });
+    const no = tex(256, 256, (g, a) => { g.fillStyle = '#23262a'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = '#f4f4ef'; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.fill(); g.fillStyle = '#1b1d20'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 62px Roboto,"Noto Sans Bengali",sans-serif'; g.fillText('গেইট', 128, 96); g.fillText('নং-২', 128, 164); });
     face(w + 1.6, -0.09, 0.95, 0.95, 1.3, new T.MeshLambertMaterial({ map: no, transparent: true }));
     W.places.push({ name: '২ নং গেইট', x: t.x, y: t.y, top: z + 7.6, k: 'gate', node: nearRoad(t.x, t.y) }); W.gate2 = t;
   };
@@ -533,7 +537,7 @@ function buildWorld(D, scene) {
     const F0 = -13, F1 = 6.6, HB = 5.4; B((F0 + F1) / 2, 0, (F1 - F0) / 2, HB, -7, 0, r); B((F0 + F1) / 2, 0, (F1 - F0) / 2 - 0.1, HB - 0.1, 0, 0.06, r2); for (let a = F0 + 1.4; a < F1; a += 1.4) B(a, 0, 0.02, HB - 0.1, 0.06, 0.07, r);
     stairs(L(F0, 0), [-117, -136], z, 3.4, [r2, r, cp]);
     // brick piers with grey caps at the head of the stairs, then the letter walls with a sloping cap
-    const sheet = (n, h) => (g, W2, hh) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#c9cac4'; g.strokeStyle = '#c9cac4'; g.lineWidth = 5; let q = 3; for (let i = 0; i < n; i++) for (let j = 0; j < h; j++) { q++; g.font = `800 ${hh / h * 1.15}px "Baloo Da 2","Hind Siliguri","Noto Sans Bengali",sans-serif`; g.save(); g.translate((i + 0.5) * W2 / n, (j + 0.52) * hh / h); g.rotate(((q * 7) % 5 - 2) * 0.12); g.fillText(ab[(q * 11) % ab.length], 0, 0, W2 / n * 1.25); g.restore(); } };
+    const sheet = (n, h) => (g, W2, hh) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#c9cac4'; g.strokeStyle = '#c9cac4'; g.lineWidth = 5; let q = 3; for (let i = 0; i < n; i++) for (let j = 0; j < h; j++) { q++; g.font = `800 ${hh / h * 1.15}px Roboto,"Noto Sans Bengali",sans-serif`; g.save(); g.translate((i + 0.5) * W2 / n, (j + 0.52) * hh / h); g.rotate(((q * 7) % 5 - 2) * 0.12); g.fillText(ab[(q * 11) % ab.length], 0, 0, W2 / n * 1.25); g.restore(); } };
     for (const s of [-1, 1]) {
       const b = s * (HB - 0.3); for (const [a, h] of [[F0 + 0.7, 1.5], [F0 + 2, 2.5]]) { B(a, b, 0.65, 0.6, 0, h, r); B(a, b, 0.78, 0.72, h, h + 0.14, cp); }
       const a0 = F0 + 2.7, a1 = 1.2, len = a1 - a0; B((a0 + a1) / 2, b, len / 2, 0.22, 0, 0.55, r); B(a1 + 0.3, b, 0.35, 0.35, 0, 1.9, r); B((a0 + a1) / 2, b, 0.3, 0.25, 0, 2.1, r); for (let k = 0; k < 10; k++) B(a0 + (k + 0.5) * len / 10, b, len / 20 + 0.02, 0.27, 2.45 - k * 0.055, 2.6 - k * 0.055, cp);
@@ -546,12 +550,13 @@ function buildWorld(D, scene) {
     vs.forEach((v, i) => { B(4.6 + (i % 3) * 0.3, v, 0.75, 0.12, 0.5, hs[i], i % 2 ? w : w2); if (i % 3 === 0) B(4.2, v, 0.5, 0.3, 0.5, 1.5 + (i % 2) * 0.5, r); });
     for (const s of [-1, 1]) { B(4.6, s * 5, 0.8, 0.45, 0, 2.2, r); B(4.6, s * 5, 0.9, 0.55, 2.2, 2.35, cp); }
     for (const s of [-1, 1]) {
-      const lt = tex(512, 512, (g, W2, hh) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#a3a5a0'; let q = 0; for (let i = 0; i < 12; i++) { const cx = (s * (vs[i] + vs[i + 1]) / 2 + 5) / 10 * W2, lim = Math.min(hs[i], hs[i + 1]) / 9.6 * hh; let up = 26; while (up < lim - 26) { const k = 30 + (q * 13) % 16; g.font = `800 ${k}px "Baloo Da 2","Hind Siliguri","Noto Sans Bengali",sans-serif`; g.fillText(ab[(q * 7) % ab.length], cx, hh - up - k / 2, 38); up += k * 0.9; q++; } } });
+      const lt = tex(512, 512, (g, W2, hh) => { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#a3a5a0'; let q = 0; for (let i = 0; i < 12; i++) { const cx = (s * (vs[i] + vs[i + 1]) / 2 + 5) / 10 * W2, lim = Math.min(hs[i], hs[i + 1]) / 9.6 * hh; let up = 26; while (up < lim - 26) { const k = 30 + (q * 13) % 16; g.font = `800 ${k}px Roboto,"Noto Sans Bengali",sans-serif`; g.fillText(ab[(q * 7) % ab.length], cx, hh - up - k / 2, 38); up += k * 0.9; q++; } } });
       const m = new T.Mesh(new T.PlaneGeometry(10, 9.6), new T.MeshLambertMaterial({ map: lt, alphaTest: 0.4 })), [a, b] = L(4.9 + s * 0.02, 0); m.position.set(a, z + 4.8, -b); m.rotation.y = Math.atan2(fx * s, -fy * s); scene.add(m);
     }
     W.places.push({ name: 'শহীদ মিনার (সূর্যালোকে বর্ণমালা)', x, y, top: z + 11, k: 'open', node: nearRoad(x, y) });
   }
   const spot = (name, x, y, up = 5) => W.places.push({ name, x, y, top: H(x, y) + up, k: 'open', node: nearRoad(x, y) });
+  spot(W.cafe.name, W.cafe.x, W.cafe.y, 6.6);
   spot('কাঁঠাল চত্বর', -133, 25); spot('প্রেম চত্বর', 133, -133); spot('পানির ট্যাংক', -139.5, -36.5, 24); spot('ট্রাম্পি চত্বর', 2, -46); spot('স্বাধীনতা চত্বর', 13.5, -54, 7); spot('ছাগল উন্নয়ন কেন্দ্র', 292, -75, 9); spot('সিলেট ইঞ্জিনিয়ারিং কলেজ', 240, -255, 20); spot('জার্মান ঘাসের জমি', 187, -708, 4); spot('ইকো পার্ক', 235, 372, 9); spot('শাহ মাদানী ঈদগাহ মোড়', -247, -971, 8);
   // round brick court beside the road, east end of the lake
   {
@@ -772,7 +777,7 @@ function makeRickshaw() {
   // folding hood, in painted stripes
   const hood = (a0, a1, c, r) => { const m = M(new T.CylinderGeometry(r, r, 0.98, 10, 1, true, a0, a1 - a0).rotateZ(Math.PI / 2), c, 0, 1.12, -0.72); m.material.side = T.DoubleSide; };
   ['#0a57a5', '#d3222a', '#ffc62e', '#0b8a5f', '#d3222a'].forEach((c, i) => hood(Math.PI * (1 + i * 0.13), Math.PI * (1 + (i + 1) * 0.13), c, 0.66));
-  const back = document.createElement('canvas'); back.width = 256; back.height = 128; { const c = back.getContext('2d'); c.fillStyle = '#0a57a5'; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#ffc62e'; c.lineWidth = 10; c.strokeRect(8, 8, 240, 112); for (const [x, k] of [[62, '#ff5d73'], [194, '#ff5d73']]) { c.fillStyle = k; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.047) * 16, 64 + Math.sin(i * 1.047) * 16, 13, 0, 7); c.fill(); } c.fillStyle = '#ffe98a'; c.beginPath(); c.arc(x, 64, 11, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 40px "Baloo Da 2","Hind Siliguri",sans-serif'; c.fillText('সিকৃবি', 128, 78, 90); }
+  const back = document.createElement('canvas'); back.width = 256; back.height = 128; { const c = back.getContext('2d'); c.fillStyle = '#0a57a5'; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#ffc62e'; c.lineWidth = 10; c.strokeRect(8, 8, 240, 112); for (const [x, k] of [[62, '#ff5d73'], [194, '#ff5d73']]) { c.fillStyle = k; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.047) * 16, 64 + Math.sin(i * 1.047) * 16, 13, 0, 7); c.fill(); } c.fillStyle = '#ffe98a'; c.beginPath(); c.arc(x, 64, 11, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 40px Roboto,"Noto Sans Bengali",sans-serif'; c.fillText('সিকৃবি', 128, 78, 90); }
   const bt = new T.CanvasTexture(back); bt.colorSpace = T.SRGBColorSpace; const bp = new T.Mesh(new T.PlaneGeometry(0.88, 0.42), new T.MeshLambertMaterial({ map: bt })); bp.position.set(0, 0.98, -1.41); bp.rotation.y = Math.PI; g.add(bp);
   const puller = makePerson('#e8e4d4', '#3c6e8f'); puller.position.set(0, 0.12, -0.01); g.add(puller);
   puller.userData.body.rotation.x = 0.16; puller.userData.a.rotation.x = puller.userData.b.rotation.x = -1.0;

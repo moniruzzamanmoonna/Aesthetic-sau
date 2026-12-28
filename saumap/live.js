@@ -75,7 +75,7 @@ async function startLive(A) {
   const drawCourses = () => { const l = $('rc'); l.textContent = ''; C.forEach((c, i) => { const b = el('button'), best = +store.get(bestKey(i)); b.append(el('b', '', c.name), el('i', '', bn(Math.round(c.len / 10) * 10) + tr(' মি') + (best ? tr(' · সেরা ') + secs(best) : ''))); b.setAttribute('aria-pressed', course === i); b.onclick = () => { course = i; drawCourses(); }; l.append(b); }); };
   // guide arrows on the road and a finish arch
   const arrow = new T.InstancedMesh(new T.ShapeGeometry(new T.Shape([[-0.9, -0.7], [0, 0.5], [0.9, -0.7], [0.9, 0.1], [0, 1.3], [-0.9, 0.1]].map(a => new T.Vector2(...a)))), new T.MeshBasicMaterial({ color: '#ffc62e', side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 260); arrow.visible = false; arrow.frustumCulled = false; scene.add(arrow);
-  const arch = new T.Group(); { const m = new T.MeshLambertMaterial({ color: '#d3222a' }); for (const s of [-3.6, 3.6]) { const q = new T.Mesh(new T.BoxGeometry(0.35, 5, 0.35), m); q.position.set(s, 2.5, 0); arch.add(q); } const cv = el('canvas'); cv.width = 1024; cv.height = 144; const g = cv.getContext('2d'); g.fillStyle = '#d3222a'; g.fillRect(0, 0, 1024, 144); for (let i = 0; i < 64; i++) for (const y of [0, 128]) { g.fillStyle = (i + (y ? 1 : 0)) % 2 ? '#fff' : '#12261c'; g.fillRect(i * 16, y, 16, 16); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "Baloo Da 2","Hind Siliguri",sans-serif'; g.fillText('FINISH · শেষ সীমানা', 512, 76); const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; for (const o of [0, Math.PI]) { const q = new T.Mesh(new T.PlaneGeometry(7.5, 1.05), new T.MeshBasicMaterial({ map: t })); q.position.set(0, 4.6, o ? -0.02 : 0.02); q.rotation.y = o; arch.add(q); } } arch.visible = false; scene.add(arch);
+  const arch = new T.Group(); { const m = new T.MeshLambertMaterial({ color: '#d3222a' }); for (const s of [-3.6, 3.6]) { const q = new T.Mesh(new T.BoxGeometry(0.35, 5, 0.35), m); q.position.set(s, 2.5, 0); arch.add(q); } const cv = el('canvas'); cv.width = 1024; cv.height = 144; const g = cv.getContext('2d'); g.fillStyle = '#d3222a'; g.fillRect(0, 0, 1024, 144); for (let i = 0; i < 64; i++) for (const y of [0, 128]) { g.fillStyle = (i + (y ? 1 : 0)) % 2 ? '#fff' : '#12261c'; g.fillRect(i * 16, y, 16, 16); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px Roboto,"Noto Sans Bengali",sans-serif'; g.fillText('FINISH · শেষ সীমানা', 512, 76); const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; for (const o of [0, Math.PI]) { const q = new T.Mesh(new T.PlaneGeometry(7.5, 1.05), new T.MeshBasicMaterial({ map: t })); q.position.set(0, 4.6, o ? -0.02 : 0.02); q.rotation.y = o; arch.add(q); } } arch.visible = false; scene.add(arch);
   const pointAt = (c, d) => { let i = 1; while (i < c.cum.length - 1 && c.cum[i] < d) i++; const a = c.p[i - 1], b = c.p[i], t = Math.max(0, Math.min(1, (d - c.cum[i - 1]) / (c.cum[i] - c.cum[i - 1] || 1))); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, Math.atan2(b[1] - a[1], b[0] - a[0])]; };
   const progress = (c, x, y, from) => { // furthest point of the course near the rider; never jumps far ahead
     let bd = 14, bp = from; for (let i = 1; i < c.p.length; i++) { if (c.cum[i] < from - 15 || c.cum[i - 1] > from + 25) continue; const [a, b] = [c.p[i - 1], c.p[i]], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))), k = Math.hypot(x - a[0] - dx * t, y - a[1] - dy * t); if (k < bd) { bd = k; bp = c.cum[i - 1] + (c.cum[i] - c.cum[i - 1]) * t; } } return bp; };
@@ -197,14 +197,22 @@ async function startLive(A) {
     if (!table.length) l.append(el('p', '', tr('নাম দিয়ে ম্যাপে ঢুকলে এখানে দেখাবে।')));
     $('tp').textContent = last && last.length ? tr('আগের র‍্যাংকিং: ') + last.slice(0, 5).map((r, i) => bn(i + 1) + '. ' + r.n + ' (' + bn(r.pts) + ')').join(', ') : '';
   };
+  // What is new: shown once to each visitor after they enter the map. When features are added, change the list and raise the number.
+  const NEWS = [1, ['টিএসসির নিচতলায় ক্যাফেটেরিয়া: হেঁটে ঢোকো, চা খাও, সবার সাথে আড্ডা দাও', 'নতুন রেস: জুলাই ৩৬ গেট থেকে মাদানী', 'ধাক্কায় পয়েন্ট: রিকশায় ২, হেঁটে চলা মানুষে ১', 'লিডারবোর্ডে সর্বকালের সেরা, আর প্রতি ৫ মিনিটে সেরা ৫']];
+  const news = () => {
+    if (news.done || ext.race || (A.mode() !== 'walk' && A.mode() !== 'ride') || ['ask', 'wait', 'rend', 'pop', 'places', 'notes', 'race', 'top'].some(i => !$(i).hidden)) return; news.done = 1; if (+store.get('sau-news') >= NEWS[0]) return;
+    $('nw').textContent = ''; NEWS[1].forEach(t => $('nw').append(el('li', '', tr(t)))); $('new').hidden = false;
+  };
+  $('nk').onclick = () => { store.set('sau-news', NEWS[0]); $('new').hidden = true; A.focus(); };
   const tick = () => {
     const t = clock(), now = Date.now(), w = Math.floor(t / RND); if (!since || now - beat > 90000) since = t; beat = now; // a page that slept starts its time again
     if (w !== round) { if (round && w === round + 1) { last = rank(w * RND); if (last.length) toast = now; } round = w; mine = 0; }
     if (since !== tick.c || round !== tick.w) { tick.c = since; tick.w = round; B.setMe({ c: Math.round(since), k: mine, w: round }); }
     table = rank(t); drawTop(); keepBest();
     if (toast && now - toast > 30000) toast = 0;
-    if (toast && $('ask').hidden && $('wait').hidden && $('rend').hidden && $('top').hidden) { toast = 0; const l = $('pl'); l.textContent = ''; last.slice(0, 5).forEach((r, i) => l.append(el('span', r.me ? 'me' : '', bn(i + 1) + '. ' + r.n + ' · ' + bn(r.pts)))); const i = last.findIndex(r => r.me); if (i > 4) l.append(el('span', 'me', tr('তুমি {i} নম্বরে · {p}', { i: bn(i + 1), p: bn(last[i].pts) }))); $('pop').hidden = false; clearTimeout(tick.h); tick.h = setTimeout(() => { $('pop').hidden = true; }, 12000); }
-    if (!$('ask').hidden || !$('wait').hidden) $('pop').hidden = true;
+    news();
+    if (toast && $('new').hidden && $('ask').hidden && $('wait').hidden && $('rend').hidden && $('top').hidden) { toast = 0; const l = $('pl'); l.textContent = ''; last.slice(0, 5).forEach((r, i) => l.append(el('span', r.me ? 'me' : '', bn(i + 1) + '. ' + r.n + ' · ' + bn(r.pts)))); const i = last.findIndex(r => r.me); if (i > 4) l.append(el('span', 'me', tr('তুমি {i} নম্বরে · {p}', { i: bn(i + 1), p: bn(last[i].pts) }))); $('pop').hidden = false; clearTimeout(tick.h); tick.h = setTimeout(() => { $('pop').hidden = true; }, 12000); }
+    if (!$('ask').hidden || !$('wait').hidden) $('pop').hidden = $('new').hidden = true;
   };
   $('bl').onclick = () => { if (ext.race) return; $('pop').hidden = true; open('top'); showBoard('live'); };
 
@@ -268,7 +276,15 @@ async function startLive(A) {
     },
     eye(yaw, pitch, cp, ct) { const w = innerWidth, h = innerHeight; if (w < 761) cam.setViewOffset(w, h, 0, h * 0.2, w, h); else cam.setViewOffset(w, h, 170, 0, w, h); room.eye(seat, yaw, pitch, cp, ct); }
   };
-  $('bc').onclick = () => { if (ext.race) return; open(null); const t = pl('টিএসসি'), n = t && N[t.node]; cancel(); if (n) { P.x = n[0]; P.y = n[1]; } A.setMode('cafe'); A.hint(tr('টেনে চারপাশ দেখো। বের হতে নিচের হাঁটা বা রিকশা চাপো।'), 6000); };
+  // The way in: the door on the TSC's ground floor, on foot, or the button. Going out leaves you in front of that door.
+  const door = W.cafe; let armed = true, told = 0;
+  const goIn = () => { if (ext.race) return; open(null); cancel(); $('new').hidden = true; if (A.mode() !== 'walk') A.setMode('walk'); P.x = door.x + door.ox * 3; P.y = door.y + door.oy * 3; P.a = P.cam = Math.atan2(door.oy, door.ox); armed = false; A.setMode('cafe'); A.hint(tr('টেনে চারপাশ দেখো। বাইরে যেতে "বের হও" চাপো।'), 6000); };
+  const atDoor = now => {
+    const m = A.mode(); if (ext.race || (m !== 'walk' && m !== 'ride')) return; const d = Math.hypot(P.x - door.x, P.y - door.y);
+    if (d > 2.2) armed = true; else if (armed && m === 'walk') return goIn();
+    if (d > 25) told = 0; else if (d < (m === 'ride' ? 5 : 14) && told !== m) { told = m; const n = inCafe().length; A.hint(m === 'ride' ? tr('রিকশা নিয়ে ক্যাফেটেরিয়ায় ঢোকা যায় না। নিচের "হাঁটা" চেপে নেমে হেঁটে ঢোকো।') : n ? tr('ক্যাফেটেরিয়ায় {n} জন বসে আছে। দরজা দিয়ে হেঁটে ঢুকে পড়ো।', { n: bn(n) }) : tr('এটা ক্যাফেটেরিয়া। দরজা দিয়ে হেঁটে ঢুকে পড়ো।'), 5000); }
+  };
+  $('bc').onclick = goIn; $('cx').onclick = () => A.setMode('walk');
   $('ct').onclick = () => { const n = Date.now(); if (n - (ext.cafe.sip || 0) < 2700) return; ext.cafe.sip = n; teas = Math.min(999, teas + 1); cafeHead(); };
   $('cf').onsubmit = async e => {
     e.preventDefault(); const t = cut($('ci').value, 200); if (!t) return; if (!B) return cmsg(tr('চ্যাট এখানে চালু নেই।')); if (!myName) return cmsg(tr('আগে একটা নাম লেখো, যেকোনো নাম চলবে।')); if (Date.now() - saidAt < 2500) return cmsg(tr('একটু আস্তে, দুই সেকেন্ড পরে আবার পাঠাও।'));
@@ -280,7 +296,7 @@ async function startLive(A) {
     $('lv').hidden = !B; $('lv').textContent = tr('এখন লাইভে ') + bn(n) + tr(' জন') + (n > 1 ? tr(' (তোমাকে নিয়ে)') : tr(', শুধু তুমি')); if (mineO) waiting(); };
   let sentAt = 0, was = ''; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   ext.frame = dt => {
-    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); if (race) raceFrame(now); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
+    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); else atDoor(now); if (race) raceFrame(now); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
     if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode(), seat, teas].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode(), s: A.mode() === 'cafe' ? seat : null, e: A.mode() === 'cafe' ? teas : null }); }
   };
   onLang(() => { drawCourses(); drawHide(); drawNotes(); count(); drawTop(); if (view === 'best') drawBest(); cafeHead(); drawChat(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
