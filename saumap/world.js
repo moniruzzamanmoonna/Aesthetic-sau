@@ -530,7 +530,7 @@ function buildWorld(D, scene) {
     W.places.push({ name: 'শহীদ মিনার (সূর্যালোকে বর্ণমালা)', x, y, top: z + 11, k: 'open', node: nearRoad(x, y) });
   }
   const spot = (name, x, y, up = 5) => W.places.push({ name, x, y, top: H(x, y) + up, k: 'open', node: nearRoad(x, y) });
-  spot('কাঁঠাল চত্বর', -133, 25); spot('প্রেম চত্বর', 133, -133); spot('পানির ট্যাংক', -120, -29, 24); spot('ট্রাম্পি চত্বর', 2, -46); spot('স্বাধীনতা চত্বর', 13.5, -54, 7); spot('ছাগল উন্নয়ন কেন্দ্র', 292, -75, 9); spot('ইকো পার্ক', 235, 372, 9); spot('শাহ মাদানী ঈদগাহ মোড়', -247, -971, 8);
+  spot('কাঁঠাল চত্বর', -133, 25); spot('প্রেম চত্বর', 133, -133); spot('পানির ট্যাংক', -139.5, -36.5, 24); spot('ট্রাম্পি চত্বর', 2, -46); spot('স্বাধীনতা চত্বর', 13.5, -54, 7); spot('ছাগল উন্নয়ন কেন্দ্র', 292, -75, 9); spot('ইকো পার্ক', 235, 372, 9); spot('শাহ মাদানী ঈদগাহ মোড়', -247, -971, 8);
   // round brick court beside the road, east end of the lake
   {
     const x = 13.5, y = -54, z = Math.max(H(x, y), H(x + 5, y), H(x - 5, y), H(x, y + 5)), r = col('#a4452f'), r2 = col('#8f3a28'), p = col('#c08068'), cr = col('#d8d3bd'), arc = (R, a0, a1, h, hw, c, y0 = -1) => { const n = Math.ceil((a1 - a0) * R / 0.8); for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; boxOn(det, x + Math.cos(a) * R, y + Math.sin(a) * R, -Math.sin(a), Math.cos(a), (a1 - a0) * R / n / 2 + 0.03, hw, z + y0, z + h, c); } };
@@ -568,10 +568,10 @@ function buildWorld(D, scene) {
     FAR.drain.forEach(p => { for (let i = 2; i < p.length + 1; i += 2) { const [a, b] = p[i - 2], [c, e] = p[Math.min(i, p.length - 1)], L = Math.hypot(c - a, e - b); if (L < 0.2) continue; const x = (a + c) / 2, y = (b + e) / 2, ux = (c - a) / L, uy = (e - b) / L, z = Math.max(H(x, y), (H(a, b) + H(c, e)) / 2); boxOn(det, x, y, ux, uy, L / 2 + 0.02, 0.6, z - 0.8, z + 0.1, dw); for (const o of [-0.7, 0.7]) boxOn(det, x - uy * o, y + ux * o, ux, uy, L / 2 + 0.02, 0.1, z - 0.9, z + 0.2, kb); if (n++ % 5) boxOn(det, x, y, ux, uy, L / 2 - 0.03, 0.6, z, z + 0.19, sl[n % 3]); clear.push([x, y, 1.6]); } });
     FAR.lamps.forEach(([x, y]) => { posts.push([x, y, 0.3]); clear.push([x, y, 2.2]); });
   }
-  // elevated water tower at the end of the main road
+  // elevated water tower, west of the lane
   {
     // inverted concrete cone, streaked black, on slanting legs; a thin railing round the top
-    const x = -120, y = -29, z = H(x, y), c = col('#c9c8c0'), leg = (a0, r0, r1, e0, e1) => { for (let i = 0; i < 6; i++) { const t = i / 6, u = (i + 1) / 6, m = (t + u) / 2, q = r0 + (r1 - r0) * m; boxOn(det, x + Math.cos(a0) * q, y + Math.sin(a0) * q, Math.cos(a0), Math.sin(a0), 0.32, 0.28, z + e0 + (e1 - e0) * t, z + e0 + (e1 - e0) * u + 0.02, c); } };
+    const x = -139.5, y = -36.5, z = H(x, y), c = col('#c9c8c0'), leg = (a0, r0, r1, e0, e1) => { for (let i = 0; i < 6; i++) { const t = i / 6, u = (i + 1) / 6, m = (t + u) / 2, q = r0 + (r1 - r0) * m; boxOn(det, x + Math.cos(a0) * q, y + Math.sin(a0) * q, Math.cos(a0), Math.sin(a0), 0.32, 0.28, z + e0 + (e1 - e0) * t, z + e0 + (e1 - e0) * u + 0.02, c); } };
     for (let k = 0; k < 8; k++) leg(k * Math.PI / 4, 3.6, 2.9, -1, 14.5);
     const st = tex(1024, 256, (g, w, h) => { g.fillStyle = '#d2d0c6'; g.fillRect(0, 0, w, h); let q = 7; const R = () => (q = (q * 73 + 11) % 1009) / 1009; for (let i = 0; i < 260; i++) { const a = R() * w, l = h * (0.25 + R() * 0.75), k = g.createLinearGradient(0, 0, 0, l); k.addColorStop(0, 'rgba(38,36,34,.75)'); k.addColorStop(1, 'rgba(60,55,48,0)'); g.fillStyle = k; g.fillRect(a, 0, 3 + R() * 12, l); } g.fillStyle = '#4a4742'; g.fillRect(0, 0, w, 10); });
     const m = new T.MeshLambertMaterial({ map: st }), m2 = new T.MeshLambertMaterial({ color: '#c9c8c0' }), add = (g, e, k = m2) => { const o = new T.Mesh(g, k); o.position.set(x, e, -y); o.castShadow = o.receiveShadow = true; scene.add(o); };
@@ -624,6 +624,12 @@ function buildWorld(D, scene) {
   { const t = W.gate2, ux = Math.cos(t.a), uy = Math.sin(t.a); for (let d = 6; d < 50; d += 5) for (const s of [-1, 1]) for (let o = 3.6; o < 6; o += 0.4) { const x = t.x + ux * d - uy * s * o, y = t.y + uy * d + ux * s * o; if (free(x, y, 0.7)) { round.push({ x, y, z: H(x, y) - 0.2, s: 0.5 + rnd() * 0.12, w: 0.9, r: rnd() * 6, c: green[(rnd() * 5) | 0] }); break; } } }
   D.trow.forEach(([x, y]) => round.push({ x, y, z: H(x, y) - 0.2, s: 0.5 + rnd() * 0.14, w: 0.8, r: rnd() * 6, c: green[(rnd() * 5) | 0] }));
   for (let i = 0; i < 5000 && bush.length < 900; i++) { const x = -160 + rnd() * 390, y = -515 + rnd() * 900; if (inside(D.uni, x, y) && free(x, y, 0.8)) bush.push({ x, y, z: H(x, y), s: 0.35 + rnd() * 0.6, r: rnd() * 6, w: 1.2, c: green[(rnd() * 5) | 0] }); }
+  // big trees between the main road and the lake; smaller plants give way to them and to the water tower
+  {
+    const big = [[-115.5, -61], [-107, -60.5], [-98.5, -60], [-90, -60.5], [-81.5, -60], [-111.5, -69], [-103, -68.5], [-94.5, -68], [-86, -67], [-77.5, -66]], off = l => { for (let i = l.length; i--;) if (Math.hypot(l[i].x + 139.5, l[i].y + 36.5) < 8 || big.some(b => Math.hypot(l[i].x - b[0], l[i].y - b[1]) < 5)) l.splice(i, 1); };
+    [round, palm, bush].forEach(off); solid(-139.5, -36.5, 4);
+    big.forEach(([x, y], i) => round.push({ x, y, z: H(x, y) - 0.3, s: 1.65 + (i * 7 % 5) * 0.09, w: 1, r: i * 1.7, c: green[i * 3 % 5] }));
+  }
   // crowns that hang low block the walker too, tall ones only at the trunk
   W.crown = new Map(); const crown = (t, r, lo, hi) => { const k = Math.floor(t.x / 8) + '_' + Math.floor(t.y / 8); W.crown.has(k) || W.crown.set(k, []); W.crown.get(k).push([t.x, t.y, t.z + lo, t.z + hi, r]); };
   round.forEach(t => { const r = 2.6 * t.s * (t.w || 1); solid(t.x, t.y, 2.9 * t.s < 2.1 ? r * 0.8 : 0.5); crown(t, r + 0.3, 2.5 * t.s, 7.2 * t.s); });
