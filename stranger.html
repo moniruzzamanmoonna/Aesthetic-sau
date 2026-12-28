@@ -254,9 +254,12 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
 .fr.new .ft small{color:var(--txt);font-weight:700}
 .fr .fn{width:10px;height:10px;border-radius:50%;background:var(--p);flex:none;display:none}
 .fr.new .fn{display:block}
-.fcard{align-self:center;width:min(340px,100%);background:var(--glass2);border:1px solid var(--p);border-radius:18px;padding:14px;text-align:center;display:grid;gap:10px;margin:6px 4px;font-size:14.5px;line-height:1.6}
-.fcard button{background:var(--grad);color:var(--ink);font-weight:800;border-radius:99px;padding:11px 18px;font-size:15px}
-.fcard button:disabled{opacity:.5;cursor:default}
+/* friend request pop-up: drops down under the chat header, above the messages */
+.fcard{flex:none;background:var(--panel);border:1px solid var(--p);border-radius:18px;padding:12px 14px;display:grid;gap:10px;margin:10px 0 2px;font-size:14.5px;line-height:1.5;box-shadow:0 12px 30px rgba(0,0,0,.22);animation:fdrop .28s ease-out}
+@keyframes fdrop{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
+.fcard .fb{display:flex;gap:8px;justify-content:flex-end}
+.fcard button{border-radius:99px;padding:10px 18px;font-size:14.5px;font-weight:700;background:var(--glass2)}
+.fcard button.yes{background:var(--grad);color:var(--ink);font-weight:800}
 .fin{width:100%;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:13px 14px;font:inherit;font-size:16px;color:var(--txt)}
 .ferr{color:var(--danger)!important;min-height:1.2em}
 .fgo{background:var(--grad);color:var(--ink);font-weight:800;font-size:16px;padding:14px;border-radius:99px}
@@ -356,6 +359,7 @@ h1 span{background:var(--gt);-webkit-background-clip:text;background-clip:text;c
           </div>
         </div>
       </div>
+      <div id="fpop" aria-live="polite"></div>
       <div class="msgs" id="msgs"></div>
       <div class="typing" id="typing"></div>
       <div class="dock" id="dock">
@@ -474,8 +478,8 @@ const I18N = {
     uni:"সিলেট কৃষি বিশ্ববিদ্যালয়",
     statM:"চ্যাট শুরু হয়েছে", statT:"মেসেজ পাঠানো হয়েছে",
     friendsOn:"১৫টি মেসেজ হয়ে গেছে! এখন তোমরা বন্ধু হতে পারো, আর লিংক শেয়ার করতে পারবে।",
-    frTitle:"আমার ফ্রেন্ড", frAdd:"ফ্রেন্ড হও", frOffer:"কথা বলে ভালো লাগছে? দুজনেই চাপলে তোমরা ফ্রেন্ড হবে, পরে আবার কথা বলতে পারবে।",
-    frWants:"অচেনা মানুষ তোমার ফ্রেন্ড হতে চায়!", frAccept:"আমিও চাই", frWait:"রিকোয়েস্ট পাঠানো হয়েছে, তার উত্তরের অপেক্ষা...",
+    frTitle:"আমার ফ্রেন্ড", frAdd:"ফ্রেন্ড হও", frOffer:"🤝 ১৫টি মেসেজ হয়ে গেছে! ফ্রেন্ড হবে? সে রাজি হলে পরে আবার কথা বলতে পারবে। এখন লিংকও শেয়ার করা যাবে।", frNo:"এখন না", frOk:"ঠিক আছে",
+    frWants:"🤝 অচেনা মানুষ তোমার ফ্রেন্ড হতে চায়!", frAccept:"আমিও চাই", frWait:"রিকোয়েস্ট পাঠানো হয়েছে, তার উত্তরের অপেক্ষা...",
     frDone:"🎉 তোমরা এখন ফ্রেন্ড! হোমপেজে তাকে পাবে।",
     frAskT:"ফ্রেন্ড হও", frAskP:"সে তোমাকে কী নামে চিনবে? ডাকনাম দিলেই হবে। দুজনেই রাজি হলে এই চ্যাট আর মুছবে না, যতক্ষণ না কেউ ফ্রেন্ড বাদ দেয়। ব্রাউজারের ডাটা মুছলে ফ্রেন্ড লিস্ট হারিয়ে যাবে।",
     frNamePh:"তোমার নাম", frSend:"পাঠাও", frNoName:"একটা নাম লেখো।", frFail:"হয়নি, আবার চেষ্টা করো।",
@@ -532,8 +536,8 @@ const I18N = {
     uni:"Sylhet Agricultural University",
     statM:"chats started", statT:"messages sent",
     friendsOn:"15 messages done! Now you can become friends and share links.",
-    frTitle:"My friends", frAdd:"Become friends", frOffer:"Enjoying the chat? If you both tap this you become friends and can talk again later.",
-    frWants:"The stranger wants to be your friend!", frAccept:"Me too", frWait:"Request sent, waiting for their answer...",
+    frTitle:"My friends", frAdd:"Become friends", frOffer:"🤝 15 messages done! Become friends? If they agree, you can talk again later. Links are allowed now too.", frNo:"Not now", frOk:"OK",
+    frWants:"🤝 The stranger wants to be your friend!", frAccept:"Me too", frWait:"Request sent, waiting for their answer...",
     frDone:"🎉 You are friends now! Find them on the home page.",
     frAskT:"Become friends", frAskP:"What name should they see? A nickname is fine. Once you both agree, this chat is kept until one of you removes the other. Clearing your browser data loses your friend list.",
     frNamePh:"Your name", frSend:"Send", frNoName:"Please enter a name.", frFail:"That didn't work, try again.",
@@ -1102,7 +1106,7 @@ function add(text, cls, key, o){
   const p = $('panel');
   p ? msgs.insertBefore(d, p) : msgs.appendChild(d);
   msgs.scrollTop = msgs.scrollHeight;
-  if(bubble && o && o.mid && ++msgTotal === FRIEND_AT){ linksOn = true; add(t('friendsOn'), 'tip', 'friendsOn'); friendCard(); }
+  if(bubble && o && o.mid && ++msgTotal === FRIEND_AT){ linksOn = true; friendCard(); if(!$('fcard')) add(t('friendsOn'), 'tip', 'friendsOn'); }
   return d;
 }
 function showConfirm(on){ const lh = $('confirm').querySelector('small'); lh.dataset.i18n = isFriend ? 'leaveHintF' : 'leaveHint'; lh.textContent = t(lh.dataset.i18n); $('form').hidden = on; $('confirm').hidden = !on; renderReplyBar(); }
@@ -1110,7 +1114,7 @@ function clearChat(){
   msgs.innerHTML = ''; input.value = ''; $('typing').textContent = '';
   lastMine = null; seenEl = null; lastMinute = null; clearTimeout(againTimer);
   replyTo = null; closeActions(); for(const k in MSGS) delete MSGS[k];
-  msgTotal = 0; linksOn = false; askedMe = askedThem = isFriend = false; $('mFriend').hidden = true;
+  msgTotal = 0; linksOn = false; askedMe = askedThem = isFriend = false; popHidden = ''; $('fpop').innerHTML = ''; $('mFriend').hidden = true;
   $('fmodal').classList.remove('on'); $('umodal').classList.remove('on');
   showConfirm(false);
 }
@@ -1141,19 +1145,22 @@ Transport.handlers.onAway = on => { if(chatState === 'live') $('typing').textCon
 
 /* ---------- friends ---------- */
 let askedMe = false, askedThem = false, isFriend = false;
-/* the card inside a stranger chat; appears after FRIEND_AT messages, or as soon as the other side asks */
+let popHidden = '';      /* the pop-up the user has closed; a different one (e.g. the other side asks) still shows */
+/* pop-up above the messages; appears after FRIEND_AT messages, or as soon as the other side asks */
 function friendCard(){
-  const old = $('fcard'); if(old) old.remove();
+  const box = $('fpop'), atEnd = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 90; box.innerHTML = '';
   if(friendChat || isFriend || chatState !== 'live' || !(linksOn || askedThem) || FRIENDS[Transport.other()]) { $('mFriend').hidden = true; return; }
   $('mFriend').hidden = askedMe;
-  const d = document.createElement('div'); d.className = 'fcard'; d.id = 'fcard';
-  const p = document.createElement('span'), k = askedMe ? 'frWait' : askedThem ? 'frWants' : 'frOffer';
-  p.dataset.k = k; p.textContent = t(k); d.appendChild(p);
-  if(!askedMe){
-    const b = document.createElement('button'), bk = askedThem ? 'frAccept' : 'frAdd';
-    b.type = 'button'; b.dataset.k = bk; b.textContent = t(bk); b.onclick = askName; d.appendChild(b);
-  }
-  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+  const k = askedMe ? 'frWait' : askedThem ? 'frWants' : 'frOffer';
+  if(popHidden === k) return;
+  const d = document.createElement('div'), p = document.createElement('span'), row = document.createElement('div');
+  d.className = 'fcard'; d.id = 'fcard'; row.className = 'fb';
+  p.dataset.i18n = k; p.textContent = t(k);
+  const btn = (key, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.dataset.i18n = key; b.textContent = t(key); b.onclick = fn; row.appendChild(b); };
+  btn(askedMe ? 'frOk' : 'frNo', 'no', () => { popHidden = k; friendCard(); });
+  if(!askedMe) btn(askedThem ? 'frAccept' : 'frAdd', 'yes', askName);
+  d.append(p, row); box.appendChild(d);
+  if(atEnd) msgs.scrollTop = msgs.scrollHeight;      /* the pop-up takes some height: keep the last message in view */
 }
 Transport.handlers.onFriend = (a, b) => {
   if(a === askedMe && b === askedThem) return;
