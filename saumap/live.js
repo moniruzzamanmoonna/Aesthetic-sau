@@ -14,7 +14,7 @@ async function startLive(A) {
 
   // ---------- comments
   const LAB = { new: 'নতুন', todo: 'করা হবে', done: 'হয়ে গেছে', no: 'বাদ' }; let notes = [], filter = 'all', at = null;
-  const spotNow = () => { const p = W.places.filter(p => !p.num).map(p => [Math.hypot(p.x - P.x, p.y - P.y), p]).sort((a, b) => a[0] - b[0])[0][1]; return { p: p.name, x: Math.round(P.x), y: Math.round(P.y) }; };
+  const spotNow = () => { const P = A.eye(), p = W.places.filter(p => !p.num).map(p => [Math.hypot(p.x - P.x, p.y - P.y), p]).sort((a, b) => a[0] - b[0])[0][1]; return { p: p.name, x: Math.round(P.x), y: Math.round(P.y) }; };
   const msg = (s, bad) => { $('fm').textContent = s; $('fm').className = bad ? 'bad' : ''; };
   const ago = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 1 ? 'এইমাত্র' : m < 60 ? bn(Math.floor(m)) + ' মিনিট আগে' : m < 1440 ? bn(Math.floor(m / 60)) + ' ঘণ্টা আগে' : bn(Math.floor(m / 1440)) + ' দিন আগে'; };
   const drawNotes = () => {

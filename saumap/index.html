@@ -100,10 +100,10 @@ button:disabled{opacity:.5;cursor:default}
 <div id="hud" hidden>
   <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div></div>
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
-  <div id="side"><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bn">মতামত</button></div>
+  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bn">মতামত</button></div>
   <div id="joy"><b></b></div>
   <div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
-  <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button></div>
+  <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
 </div>
 <section id="places" class="sheet" hidden aria-label="জায়গার তালিকা"><header><h2>কোথায় যাবে?</h2><button id="px">বন্ধ</button></header><div id="plist"></div></section>
 <section id="notes" class="sheet" hidden aria-label="মতামত"><header><h2>মতামত</h2><button data-close>বন্ধ</button></header><div class="scr">
@@ -124,7 +124,7 @@ button:disabled{opacity:.5;cursor:default}
 <section id="intro" hidden>
   <h1>সিকৃবি 3D ক্যাম্পাস</h1>
   <p>ক্যাম্পাসের আসল রাস্তা ধরে হাঁটো, রিকশায় ঘোরো, অথবা জায়গা বেছে দাও, নিজে নিজেই পৌঁছে যাবে।</p>
-  <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button></div><p id="iv"></p><p id="by">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</p>
+  <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</p>
   <small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small>
 </section>
 <div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p></div></div>
