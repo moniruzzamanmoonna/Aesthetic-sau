@@ -586,6 +586,34 @@
           }
         }
       },
+      "best": {
+        ".read": true,
+        ".indexOn": [
+          "p"
+        ],
+        "$uid": {
+          ".write": "auth != null && ((auth.uid === $uid && newData.exists()) || (!newData.exists() && auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com')))",
+          ".validate": "newData.hasChildren(['n', 'p', 'h', 'm', 't'])",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 24"
+          },
+          "p": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 300 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "h": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= newData.parent().child('p').val()"
+          },
+          "m": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440 && (!data.exists() || newData.val() >= data.val())"
+          },
+          "t": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
       "race": {
         "$rid": {
           ".read": "auth != null",

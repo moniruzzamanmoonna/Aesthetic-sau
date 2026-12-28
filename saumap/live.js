@@ -173,8 +173,26 @@ async function startLive(A) {
     return [...best.values()].sort((a, b) => b.pts - a.pts || b.h - a.h || b.on - a.on);
   };
   const stay = ms => { const m = Math.floor(ms / 6e4), h = Math.floor(m / 60); return h ? tr('{h} ঘণ্টা {m} মিনিট', { h: bn(h), m: bn(m % 60) }) : m ? tr('{m} মিনিট', { m: bn(m) }) : tr('১ মিনিটের কম'); };
+  // all-time best: the most points in one round and the longest stay, kept for good
+  let view = 'live', best = null, offBest = null, own, saving = false;
+  const keepBest = async () => {
+    if (own === undefined) { own = null; try { own = await B.myBest() || {}; } catch { own = null; } } const r = table.find(r => r.me); if (!own || !r || saving) return;
+    const m = Math.min(1440, Math.floor(r.on / 6e4)), z = last && last.find(r => r.me), q = z && z.pts > r.pts ? z : r, up = q.pts > num(own.p), o = { n: r.n, p: up ? Math.min(300, q.pts) : num(own.p), h: up ? Math.min(300, q.h) : num(own.h), m: Math.max(m, num(own.m)) }; if (!o.p || (o.p === own.p && o.m === own.m && o.n === own.n)) return;
+    saving = true; try { await B.setBest(o); own = o; } catch { own = null; } saving = false;
+  };
+  const drawBest = () => {
+    const l = $('to'), list = (best || []).map(r => ({ n: nameOf(r), p: num(r.p), h: num(r.h), m: num(r.m), id: r.id, me: r.me })).filter(r => r.p > 0).sort((a, b) => b.p - a.p || b.h - a.h || b.m - a.m), a = list[0]; l.textContent = '';
+    $('tl').textContent = a ? tr('রেকর্ড: ৫ মিনিটে {p} পয়েন্ট, {n}', { p: bn(a.p), n: a.n }) : best ? tr('এখনও কোনো রেকর্ড নেই।') : tr('আনা হচ্ছে…');
+    list.forEach((r, i) => { const e = el('li', r.me ? 'me' : ''), d = el('div'); d.append(el('b', '', r.n + (r.me ? tr(' (তুমি)') : '')), el('i', '', tr('সবচেয়ে বেশি টানা {t} · ধাক্কা {h}', { t: stay(r.m * 6e4), h: bn(r.h) }))); if (B.owner) { const x = el('button', 'lk', tr('মুছে ফেলো')); let sure; x.onclick = () => { if (!sure) { sure = 1; x.textContent = tr('সত্যি মুছবে?'); return; } B.delBest(r.id).catch(() => {}); }; d.append(x); } e.append(el('span', '', bn(i + 1)), d, el('em', '', bn(r.p))); l.append(e); });
+    $('tp').textContent = '';
+  };
+  const showBoard = v => {
+    view = v; $('vl').setAttribute('aria-pressed', v === 'live'); $('vb').setAttribute('aria-pressed', v === 'best'); $('nl2').hidden = v !== 'live'; $('nb2').hidden = v !== 'best';
+    if (v === 'best' && !offBest && B) offBest = B.onBest(l => { best = l; if (view === 'best') drawBest(); }); if (v === 'best') drawBest(); else drawTop();
+  };
+  $('vl').onclick = () => showBoard('live'); $('vb').onclick = () => showBoard('best');
   const drawTop = () => {
-    const me = table.find(r => r.me); $('bl').textContent = tr('লিডারবোর্ড') + (me ? ' · ' + bn(me.pts) : ''); $('bl').hidden = !B; if ($('top').hidden) return;
+    const me = table.find(r => r.me); $('bl').textContent = tr('লিডারবোর্ড') + (me ? ' · ' + bn(me.pts) : ''); $('bl').hidden = !B; if ($('top').hidden) { if (offBest) { offBest(); offBest = best = null; } return; } if (view !== 'live') return;
     const s = Math.max(0, Math.ceil(((round + 1) * RND - clock()) / 1000)); $('tl').textContent = tr('নতুন র‍্যাংকিং {t} পরে', { t: bn(Math.floor(s / 60)) + ':' + bn(String(s % 60).padStart(2, '0')) });
     const l = $('to'); l.textContent = ''; table.slice(0, 50).forEach((r, i) => { const e = el('li', r.me ? 'me' : ''), d = el('div'); d.append(el('b', '', r.n + (r.me ? tr(' (তুমি)') : '')), el('i', '', tr('টানা {t} · ধাক্কা {h}', { t: stay(r.on), h: bn(r.h) }))); e.append(el('span', '', bn(i + 1)), d, el('em', '', bn(r.pts))); l.append(e); });
     if (!table.length) l.append(el('p', '', tr('নাম দিয়ে ম্যাপে ঢুকলে এখানে দেখাবে।')));
@@ -184,12 +202,12 @@ async function startLive(A) {
     const t = clock(), now = Date.now(), w = Math.floor(t / RND); if (!since || now - beat > 90000) since = t; beat = now; // a page that slept starts its time again
     if (w !== round) { if (round && w === round + 1) { last = rank(w * RND); if (last.length > 1 && !$('hud').hidden) toast = now; } round = w; mine = 0; }
     if (since !== tick.c || round !== tick.w) { tick.c = since; tick.w = round; B.setMe({ c: Math.round(since), k: mine, w: round }); }
-    table = rank(t); drawTop();
+    table = rank(t); drawTop(); keepBest();
     if (toast && now - toast > 30000) toast = 0;
     if (toast && !race && $('ask').hidden && $('wait').hidden && $('rend').hidden && $('top').hidden) { toast = 0; const l = $('pl'); l.textContent = ''; last.slice(0, 3).forEach((r, i) => l.append(el('span', r.me ? 'me' : '', bn(i + 1) + '. ' + r.n + ' · ' + bn(r.pts)))); const i = last.findIndex(r => r.me); if (i > 2) l.append(el('span', 'me', tr('তুমি {i} নম্বরে · {p}', { i: bn(i + 1), p: bn(last[i].pts) }))); $('pop').hidden = false; clearTimeout(tick.h); tick.h = setTimeout(() => { $('pop').hidden = true; }, 10000); }
     if (race || !$('ask').hidden || !$('wait').hidden) $('pop').hidden = true;
   };
-  $('bl').onclick = () => { if (ext.race) return; $('pop').hidden = true; open('top'); drawTop(); };
+  $('bl').onclick = () => { if (ext.race) return; $('pop').hidden = true; open('top'); showBoard('live'); };
 
   // ---------- other visitors on the map
   let alone = store.get('sau-alone') === '1'; const drawHide = () => { $('bh').hidden = !alone && !others().length; $('bh').textContent = alone ? tr('অন্যদের দেখাও') : tr('অন্যদের লুকাও'); $('bh').setAttribute('aria-pressed', alone); };
@@ -229,7 +247,7 @@ async function startLive(A) {
     const now = performance.now(); if (race) raceFrame(now); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
     if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode()].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode() }); }
   };
-  onLang(() => { drawCourses(); drawHide(); drawNotes(); count(); drawTop(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
+  onLang(() => { drawCourses(); drawHide(); drawNotes(); count(); drawTop(); if (view === 'best') drawBest(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
   drawCourses(); drawHide(); drawTop();
   window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, get notes() { return notes; }, C, begin };
   B = await openBackend(); tried = true; if (!B) { count(); return; }

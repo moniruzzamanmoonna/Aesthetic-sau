@@ -67,6 +67,11 @@ async function firebaseBackend() {
     setState: (id, s) => root.child('state/' + id).set(s === 'new' ? null : s),
     reply: (id, t) => root.child('replies/' + id).set(t ? { t, at: SV.TIMESTAMP } : null),
     async delNote(n) { if (owner) { await root.child('replies/' + n.id).remove(); await root.child('state/' + n.id).remove(); } await root.child('notes/' + n.id).remove(); },
+    // all-time best: one entry for each browser, which can only go up; an admin can remove one
+    myBest: async () => (await root.child('best/' + uid).get()).val(),
+    setBest: o => root.child('best/' + uid).set({ ...o, t: SV.TIMESTAMP }),
+    onBest(cb) { const q = root.child('best').orderByChild('p').limitToLast(50), h = q.on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(k => ({ ...v[k], id: k, me: k === uid }))); }, () => cb([])); return () => q.off('value', h); },
+    delBest: id => root.child('best/' + id).remove(),
     onVisits(cb) { root.child('stats').on('value', s => { const v = s.val() || {}; if ((v.visits || 0) >= (v.people || 0)) cb(v); }); /* our own +1 can show up before the real total */ },
     uid
   };
@@ -79,7 +84,7 @@ async function claudeBackend() {
   let states = {}; const putState = (id, o) => db.doc('state/' + id).set({ s: 'new', ...states[id], ...o });
   let canWrite = !!(db && uid && await user.can('data.write')), mineDoc = null;
   const keyOf = () => { const p = room && room.peers().find(p => p.sameTab); return p ? p.peer : 'me'; };
-  if (canWrite) { const d = db.doc('visits/' + uid); d.get().then(s => d.set({ n: ((s.exists && s.data().n) || 0) + 1 })).catch(() => {}); }
+  if (canWrite) { const d = db.doc('visits/' + uid); d.get().then(s => d.set({ ...(s.exists ? s.data() : {}), n: ((s.exists && s.data().n) || 0) + 1 })).catch(() => {}); }
   return {
     get key() { return keyOf(); }, now: () => Date.now(), owner, get canWrite() { return canWrite; }, uid,
     setMe(p) { room && room.presence(p).catch(() => {}); },
@@ -96,6 +101,10 @@ async function claudeBackend() {
     setState: (id, s) => putState(id, { s }),
     reply: (id, t) => putState(id, { r: t ? { t, at: Date.now() } : null }),
     async delNote(n) { const d = db.doc('notes/' + n.u), s = await d.get(); if (s.exists) await d.set({ list: (s.data().list || []).filter(m => m.id !== n.id) }); },
+    async myBest() { if (!canWrite) throw Error('read only'); const s = await db.doc('visits/' + uid).get(); return (s.exists && s.data().b) || null; },
+    async setBest(o) { const d = db.doc('visits/' + uid), s = await d.get(); await d.set({ ...(s.exists ? s.data() : {}), b: o }); },
+    onBest(cb) { if (!db) { cb([]); return () => {}; } return db.collection('visits').onSnapshot(s => cb(s.docs.filter(d => d.data().b).map(d => ({ ...d.data().b, id: d.id, me: d.id === uid }))), () => cb([])) || (() => {}); },
+    async delBest(id) { const d = db.doc('visits/' + id), s = await d.get(), v = { ...s.data() }; delete v.b; await d.set(v); },
     onVisits(cb) { db && db.collection('visits').onSnapshot(s => cb({ visits: s.docs.reduce((a, d) => a + (+d.data().n || 0), 0), people: s.size }), () => {}); }
   };
 }

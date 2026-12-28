@@ -528,3 +528,19 @@ test('saumap live: points and time on the site stay within bounds, only on your 
   await assertFails(me.set({ ...base, points: 5 }));
   await assertFails(v.ref('saumap/live/visitor2_abc123').set(base));
 });
+
+test('saumap best: your own record only goes up, an admin can remove one', async () => {
+  const v = env.authenticatedContext('visitor1').database(), me = v.ref('saumap/best/visitor1'), r = { n: 'Nil', p: 15, h: 11, m: 12, t: TS };
+  await assertSucceeds(me.set(r));
+  await assertSucceeds(anon().ref('saumap/best').orderByChild('p').limitToLast(50).get());
+  await assertFails(me.set({ ...r, p: 14 }));
+  await assertFails(me.set({ ...r, m: 11 }));
+  await assertFails(me.set({ ...r, p: 301 }));
+  await assertFails(me.set({ ...r, h: 16 }));
+  await assertFails(me.set({ ...r, n: '' }));
+  await assertFails(me.set({ ...r, extra: 1 }));
+  await assertSucceeds(me.set({ ...r, p: 16 }));
+  await assertFails(v.ref('saumap/best/visitor2').set(r));
+  await assertFails(me.remove());
+  await assertSucceeds(adminDb().ref('saumap/best/visitor1').remove());
+});
