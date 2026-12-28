@@ -491,3 +491,17 @@ test('existing site nodes keep their previous behaviour', async () => {
   await assertFails(anon().ref('random-node').set(1));
   await assertFails(anon().ref().get());
 });
+
+test('saumap talk: only the two racers can read or write their pair', async () => {
+  const pair = 'saumap/talk/raceA~raceB', me = { q: 'race1', y: true, s: 'strangerA', t: TS };
+  const a = env.authenticatedContext('raceA').database(), b = env.authenticatedContext('raceB').database(), c = env.authenticatedContext('raceC').database();
+  await assertSucceeds(a.ref(pair + '/raceA').set(me));
+  await assertSucceeds(b.ref(pair + '/raceA').get());
+  await assertSucceeds(b.ref(pair + '/raceB').set({ q: 'race1', y: false, t: TS }));
+  await assertFails(c.ref(pair).get());
+  await assertFails(c.ref(pair + '/raceC').set(me));
+  await assertFails(b.ref(pair + '/raceA').set(me));
+  await assertFails(anon().ref(pair).get());
+  await assertFails(a.ref(pair + '/raceA').set({ ...me, extra: 1 }));
+  await assertFails(a.ref('saumap/talk').get());
+});

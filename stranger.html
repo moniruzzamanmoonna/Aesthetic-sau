@@ -526,6 +526,7 @@ const I18N = {
     chat_live:"অচেনা মানুষের সাথে কথা হচ্ছে", chat_left:"অচেনা মানুষ চলে গেছে",
     chat_me:"তুমি চ্যাট ছেড়েছ", chat_reported:"রিপোর্ট পাঠানো হয়েছে",
     connected:"সংযুক্ত", connectedTxt:"তুমি এখন একজন অচেনা মানুষের সাথে কথা বলছ। একটা হাই বলো!",
+    mapTxt:"যার সাথে ম্যাপে রেস দিলে, এখানে তার সাথেই কথা হবে। নিয়ম মেনে ঢুকলেই সে তোমার লেখা দেখবে।", toMap:"ম্যাপে ফিরে যাও",
     tip:"টিপ: কখনো ফোন নম্বর বা বাসার ঠিকানা দিও না, আর একা কোনো অচেনা মানুষের সাথে দেখা করতে রাজি হয়ো না।",
     tipLate:"গভীর রাতের টিপ: কখনো ফোন নম্বর বা বাসার ঠিকানা দিও না, আর একা কোনো অচেনা মানুষের সাথে দেখা করতে রাজি হয়ো না।",
     next:"পরবর্তী", placeholder:"কিছু লেখো...", seen:"দেখেছে",
@@ -592,6 +593,7 @@ const I18N = {
     chat_live:"Chatting with a stranger", chat_left:"Stranger left",
     chat_me:"You left the chat", chat_reported:"Report sent",
     connected:"Connected", connectedTxt:"You are now chatting with a stranger. Say hi!",
+    mapTxt:"This is the person you just raced on the map. They will see your messages once they accept the rules.", toMap:"Back to the map",
     tip:"Tip: never share your phone number or home address, and never agree to meet a stranger alone.",
     tipLate:"Late night tip: never share your phone number or home address, and never agree to meet a stranger alone.",
     next:"Next", placeholder:"Type a message", seen:"Seen",
@@ -1136,6 +1138,23 @@ const Transport = (() => {
         if(token === finding) enter(r, o, cb, true);
       })();
     },
+    /* a room made on the campus map (/saumap) for two people who both agreed to talk */
+    async openRoom(r, cb){
+      const token = ++finding, u = await authReady; uid = u.uid;
+      stopWait(); await closeRoom();
+      const m = (await db.ref('stranger-rooms/' + r + '/members').once('value')).val() || {};
+      if(token !== finding) return;
+      if(m.a !== uid && m.b !== uid) throw new Error('not my room');
+      if(m.a === uid) bump('matches');
+      enter(r, m.a === uid ? m.b : m.a, cb);
+    },
+    /* until the rules are accepted: a closed tab counts as "away", going back counts as leaving */
+    async holdRoom(r){ const u = await authReady; await quiet(db.ref('stranger-rooms/' + r + '/off/' + u.uid).onDisconnect().set(SV)); },
+    async refuseRoom(r){
+      const u = await authReady, b = db.ref('stranger-rooms/' + r);
+      quiet(b.child('off/' + u.uid).onDisconnect().cancel());
+      await quiet(b.child('left/' + u.uid).set(SV)); await quiet(b.child('gone/' + u.uid).set(SV));
+    },
     async unfriend(o, r, keepRoom){
       const me = uid || (await authReady).uid;
       const up = { ['stranger-friends/' + me + '/' + o]: null, ['stranger-friends/' + o + '/' + me]: null };
@@ -1451,19 +1470,35 @@ function startFlow(){
 }
 $('agree').onchange = () => { $('go').disabled = !$('agree').checked; };
 $('go').onclick = () => { if(!$('agree').checked) return; accepted = true; try{ sessionStorage.setItem('sau-rules', '1'); }catch(e){} search(); };
-$('back').onclick = () => go('home');
+$('back').onclick = () => { dropMapRoom(); go('home'); };
+
+/* two people who raced on the campus map and both agreed to talk arrive as stranger.html#room=<id>; the rules still come first */
+let mapRoom = null, fromMap = false;
+function dropMapRoom(){ if(mapRoom) Transport.refuseRoom(mapRoom).catch(console.error); mapRoom = null; }
+function joinMapRoom(){
+  const r = mapRoom; mapRoom = null; fromMap = true;
+  friendChat = null; clearChat(); chatState = 'live'; renderHead();
+  Transport.openRoom(r, () => {
+    connected('mapTxt');
+    const o = Transport.other();      /* the other one never opened the page */
+    setTimeout(() => { if(chatState === 'live' && Transport.other() === o && !friendOn[o]){ Transport.leave(); endChat('left'); } }, 45000);
+  }).catch(e => { console.error('map room', e); fromMap = false; go('home'); });
+}
 
 function search(){
-  if(banned){ go('home'); $('bmodal').classList.add('on'); return; }
+  if(banned){ dropMapRoom(); go('home'); $('bmodal').classList.add('on'); return; }
+  if(mapRoom){ joinMapRoom(); return; }
+  fromMap = false;
   friendChat = null; clearChat(); chatState = 'live'; renderHead(); go('search');
-  Transport.find(() => {
+  Transport.find(() => connected('connectedTxt'));
+}
+function connected(txt){
     go('chat'); randomAvatar(); setInputEnabled(true);
     add(t('connected'), 'pill', 'connected');
-    add(t('connectedTxt'), 'sys', 'connectedTxt');
+    add(t(txt), 'sys', txt);
     const h = new Date().getHours(), late = h >= 23 || h < 5;
     add(t(late ? 'tipLate' : 'tip'), 'tip', late ? 'tipLate' : 'tip');
     if(!hintShown){ hintShown = true; add(t('gestureTip'), 'sys', 'gestureTip'); }
-  });
 }
 
 function endChat(kind){
@@ -1480,6 +1515,7 @@ function endChat(kind){
     (kind !== 'reported'
       ? '<button class="again" id="again" data-i18n="talkAgain"></button><p class="hint" data-i18n="talkHint"></p><hr>'
       : '') +
+    (fromMap ? '<button class="again" id="pMap" data-i18n="toMap"></button>' : '') +
     '<p class="q" data-i18n="overQ"></p>' +
     '<div class="row"><button class="soft" id="pHome" data-i18n="home"></button>' +
     '<button class="main" id="pNew" data-i18n="newChat"></button></div>';
@@ -1488,6 +1524,7 @@ function endChat(kind){
   msgs.scrollTop = msgs.scrollHeight;
   $('pHome').onclick = () => { Transport.close(); friendChat = null; clearChat(); go('home'); };
   $('pNew').onclick = () => { search(); };
+  if($('pMap')) $('pMap').onclick = async () => { await Transport.close(); location.href = '/saumap/'; };
   const again = $('again');
   if(again){
     again.onclick = () => {
@@ -1789,6 +1826,10 @@ randomAvatar();
 applyLang();
 applyTheme(document.documentElement.getAttribute('data-theme'));
 go('home');
+{
+  const m = /^#room=([-\w]{10,40})$/.exec(location.hash);
+  if(m){ history.replaceState(null, '', location.pathname); mapRoom = m[1]; Transport.holdRoom(mapRoom).catch(console.error); authReady.then(startFlow).catch(console.error); }
+}
 </script>
 </body>
 </html>

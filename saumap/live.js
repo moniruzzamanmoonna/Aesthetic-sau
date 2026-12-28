@@ -5,10 +5,21 @@ async function startLive(A) {
   const store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
   const cut = (s, n) => String(s == null ? '' : s).replace(/[\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g, ' ').trim().slice(0, n);
   const num = v => typeof v === 'number' && isFinite(v) ? v : 0;
-  let tried = false, myName = cut(store.get('sau-name'), 24), B = null, peers = [];
-  const nameOf = d => cut(d && d.n, 24) || 'অতিথি';
-  const setName = v => { myName = cut(v, 24); store.set('sau-name', myName); for (const i of [$('fn'), $('rn')]) if (i.value !== myName && document.activeElement !== i) i.value = myName; B && B.setMe({ n: myName || 'অতিথি' }); };
-  for (const i of [$('fn'), $('rn')]) { i.value = myName; i.addEventListener('change', () => setName(i.value)); }
+  let tried = false, myName = cut(store.get('sau-name'), 24).replace(/^অতিথি( [০-৯]+)?$/, ''), B = null, peers = [];
+  const nameOf = d => cut(d && d.n, 24) || 'একজন';
+  const inputs = [$('nm'), $('fn'), $('rn')];
+  const setName = v => { v = cut(v, 24); if (v && v !== myName) { myName = v; store.set('sau-name', v); B && B.setMe({ n: v }); } for (const i of inputs) if (i.value !== myName && document.activeElement !== i) i.value = myName; };
+  const named = () => {
+    if ($('intro').hidden) return true; setName($('nm').value); const ok = !!cut($('nm').value, 24);
+    $('ne').textContent = ok ? '' : 'আগে একটা নাম লেখো, যেকোনো নাম চলবে।'; $('nm').setAttribute('aria-invalid', !ok); if (!ok) $('nm').focus(); return ok;
+  };
+  // the first page asks for a name before any of its start buttons works
+  $('go').addEventListener('click', e => {
+    if (e.target.closest('button') && !named()) e.stopPropagation();
+  }, true);
+  $('nm').addEventListener('input', () => { $('ne').textContent = ''; $('nm').removeAttribute('aria-invalid'); });
+  $('nm').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) $('gw').click(); });
+  for (const i of inputs) { i.value = myName; i.addEventListener('change', () => setName(i.value)); }
   const sheets = ['places', 'notes', 'race'], open = id => { sheets.forEach(s => $(s).hidden = s !== id); if (id) $(id).querySelector('button,input').focus(); };
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => { open(null); A.focus(); });
 
@@ -26,7 +37,7 @@ async function startLive(A) {
     const l = $('fl'); l.textContent = ''; const show = notes.filter(n => filter === 'all' || n.s === filter).reverse();
     if (!show.length) l.append(el('p', 'none', B ? 'এখনও কোনো মতামত নেই। প্রথমটা তুমিই লেখো।' : ''));
     show.forEach(n => {
-      const a = el('article', 's-' + n.s), h = el('header'); h.append(el('b', '', cut(n.n, 24) || 'অতিথি'), el('i', '', ago(num(n.at)))); if (n.s !== 'new') h.append(el('em', '', LAB[n.s] || ''));
+      const a = el('article', 's-' + n.s), h = el('header'); h.append(el('b', '', nameOf(n)), el('i', '', ago(num(n.at)))); if (n.s !== 'new') h.append(el('em', '', LAB[n.s] || ''));
       a.append(h, el('p', '', cut(n.t, 500))); const r = el('div', 'row');
       if (n.p) { const b = el('button', 'lk', cut(n.p, 60) + ' দেখো'); b.onclick = () => { if (ext.race) return; open(null); A.teleport(num(n.x), num(n.y)); }; r.append(b); }
       if (B.owner) for (const k of ['todo', 'done', 'no']) { const b = el('button', 'st', LAB[k]); b.setAttribute('aria-pressed', n.s === k); b.onclick = () => B.setState(n.id, n.s === k ? 'new' : k).catch(() => msg('বদলানো গেল না।', 1)); r.append(b); }
@@ -60,7 +71,7 @@ async function startLive(A) {
   let race = null; // {c, i, rid, foe, foeName, side, t0, prog, fp, foeF, mine, end}
   const big = s => { $('rb').textContent = s; $('rb').hidden = !s; };
   const begin = (i, rid, foe, foeName, side) => {
-    const c = C[i]; open(null); $('ask').hidden = true; $('rend').hidden = true; if (race) stop();
+    const c = C[i]; open(null); $('ask').hidden = true; endTalk(); $('rend').hidden = true; if (race) stop();
     A.setMode('ride'); const [x, y, a] = pointAt(c, 1), o = foe ? side * 1.25 : 0; P.x = x - Math.sin(a) * o; P.y = y + Math.cos(a) * o; P.a = P.cam = a; P.v = 0; A.snap();
     race = ext.race = { c, i, rid, foe, foeName, side, prog: 0, fp: 0, seen: performance.now(), n: 0, go: performance.now() + 4000 }; ext.lock = true; ext.path = c.p; ext.done = () => race ? race.prog : 0;
     const q = new T.Object3D(), up = new T.Vector3(0, 0, 1); let k = 0; for (let d = 14; d < c.len - 4 && k < 260; d += 12) { const [u, v, b] = pointAt(c, d); q.position.set(u, W.H(u, v) + 0.16, -v); q.rotation.set(-Math.PI / 2, 0, b - Math.PI / 2, 'YXZ'); q.updateMatrix(); arrow.setMatrixAt(k++, q.matrix); } arrow.count = k; arrow.instanceMatrix.needsUpdate = true; arrow.visible = true;
@@ -69,8 +80,32 @@ async function startLive(A) {
     if (foe) { race.off = B.onFast(rid, (k, d) => { if (!race || k !== race.foe) return; race.seen = performance.now(); race.fd = d; race.fp = Math.max(race.fp, num(d.p)); if (d.f && !race.foeF) race.foeF = num(d.f); if (d.q) race.gone = 1; }); B.setMe({ o: null, busy: 1 }); }
   };
   const stop = () => { if (!race) return; race.off && race.off(); race = ext.race = ext.path = null; ext.lock = false; arrow.visible = arch.visible = false; $('rh').hidden = true; big(''); $('hud').classList.remove('racing'); if (B) B.setMe({ o: null, j: null, g: null, busy: null }); };
-  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? 'তোমার সময় ' + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? 'আবার রেসে ডাকো' : 'আবার চালাও'; $('ra').onclick = () => { $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); };
-  $('rx').onclick = () => { $('rend').hidden = true; A.focus(); };
+  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? 'তোমার সময় ' + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? 'আবার রেসে ডাকো' : 'আবার চালাও'; $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); };
+  $('rx').onclick = () => { endTalk(); $('rend').hidden = true; A.focus(); };
+  // after a race both finished: talk on the Stranger page, only if both want to
+  let talk = null, talkT;
+  const say = (s, y, n) => { $('tt').textContent = s; $('ty').hidden = !y; $('ty').textContent = y || ''; $('tn').hidden = !n; $('tk').hidden = false; };
+  const endTalk = () => { clearTimeout(talkT); if (talk) talk.no(); talk = null; $('tk').hidden = true; };
+  const askTalk = r => {
+    if (!B || !B.talk) return; const n = r.foeName; let mine = false, asked = false;
+    const over = s => { clearTimeout(talkT); talk = null; say(s); };
+    const t = talk = B.talk(r.foe, r.rid, r.side === 1, (k, room) => {
+      if (talk !== t) return;
+      if (k === 'asked') { asked = true; if (!mine) say(n + ' তোমার সাথে কথা বলতে চায়। রাজি হলে দুজনের জন্য Stranger পেজে আলাদা চ্যাট খুলবে।', 'রাজি', 1); }
+      else if (k === 'go') { over('চ্যাট খুলছে…'); location.href = '/stranger.html#room=' + room; }
+      else if (k === 'no') over(mine ? n + ' বলেছে, এখন না।' : ''), $('tk').hidden = !mine;
+      else if (mine || asked) over(k === 'gone' ? n + ' চলে গেছে।' : 'চ্যাট খোলা গেল না।');
+      else endTalk();
+    });
+    if (!t) return;
+    say(n + '-এর সাথে কথা বলবে?', 'কথা বলো');
+    $('ty').onclick = async () => {
+      mine = true; say(asked ? 'চ্যাট খুলছে…' : n + '-কে জিজ্ঞেস করা হয়েছে। রাজি হলে দুজনেই Stranger চ্যাটে যাবে।');
+      clearTimeout(talkT); talkT = setTimeout(() => { if (talk !== t) return; t.no(); over('সাড়া পাওয়া গেল না।'); }, 60000);
+      try { await t.yes(); } catch (e) { if (talk === t) { t.no(); over(e.message === 'banned' ? 'Stranger চ্যাটে তুমি এখন কথা বলতে পারবে না।' : 'চ্যাট খোলা গেল না।'); } }
+    };
+    $('tn').onclick = endTalk;
+  };
   $('rq').onclick = () => { if (!race) return; if (race.foe && B) B.fast(race.rid, { q: 1, p: race.prog }); const r = race; setTimeout(() => { if (race === r) { stop(); A.hint('রেস থেকে বের হয়ে গেছো।', 4000); } }, r.foe ? 350 : 0); };
   const raceFrame = now => {
     const r = race, left = r.go - now;
@@ -95,15 +130,15 @@ async function startLive(A) {
   const cancel = quiet => { clearTimeout(offT); if (mineO || joined) B.setMe({ o: null, j: null, g: null }); mineO = joined = null; $('wait').hidden = true; if (quiet) A.hint(quiet, 5000); };
   const waiting = () => { const n = others().length; $('wt').textContent = n ? 'এখন লাইভে থাকা আরও ' + bn(n) + ' জনের কাছে রেসের আহ্বান গেছে। কেউ রাজি হলেই শুরু হবে।' : 'এখন আর কেউ লাইভে নেই। কেউ ঢুকলেই তোমার আহ্বান দেখবে।'; };
   const offer = i => {
-    if (!B) return; course = i; open(null); cancel(); if (!myName) setName('অতিথি ' + bn(10 + Math.floor(Math.random() * 90)));
+    if (!B) return; course = i; open(null); cancel();
     mineO = { id: Math.random().toString(36).slice(2, 10), c: i }; B.setMe({ o: mineO, j: null, g: null }); waiting(); $('wait').hidden = false; offT = setTimeout(() => cancel('কেউ সাড়া দেয়নি। একটু পরে আবার ডেকো।'), 180000);
   };
   $('wx').onclick = () => cancel('আহ্বান তুলে নেওয়া হয়েছে।');
-  $('ro').onclick = () => { setName($('rn').value); if (!myName) { rmsg('তোমার নামটা লেখো, যাতে অন্যরা চিনতে পারে।'); return $('rn').focus(); } offer(course); };
+  $('ro').onclick = () => { setName($('rn').value); if (!cut($('rn').value, 24)) { rmsg('তোমার নামটা লেখো, যাতে অন্যরা চিনতে পারে।'); return $('rn').focus(); } offer(course); };
   $('rs').onclick = () => { setName($('rn').value); cancel(); begin(course); };
   $('br').onclick = () => { if (ext.race) return; rmsg(B ? '' : 'দুইজনের রেস এখানে চালু নেই, একা চালানো যাবে।'); $('ro').disabled = !B; drawCourses(); count(); open('race'); };
   $('ai').onclick = () => { const p = $('ask').p; ignored.add(p.d.o.id); $('ask').hidden = true; };
-  $('ay').onclick = () => { const p = $('ask').p, o = p.d.o; ignored.add(o.id); $('ask').hidden = true; cancel(); if (!myName) setName('অতিথি ' + bn(10 + Math.floor(Math.random() * 90))); joined = { id: o.id, c: o.c, key: p.key, n: nameOf(p.d) }; B.setMe({ j: { id: o.id } }); $('wt').textContent = joined.n + '-এর সাথে জোড়া লাগানো হচ্ছে…'; $('wait').hidden = false; offT = setTimeout(() => cancel('সাড়া পাওয়া গেল না।'), 10000); };
+  $('ay').onclick = () => { if (!named()) return; const p = $('ask').p, o = p.d.o; ignored.add(o.id); $('ask').hidden = true; cancel(); joined = { id: o.id, c: o.c, key: p.key, n: nameOf(p.d) }; B.setMe({ j: { id: o.id } }); $('wt').textContent = joined.n + '-এর সাথে জোড়া লাগানো হচ্ছে…'; $('wait').hidden = false; offT = setTimeout(() => cancel('সাড়া পাওয়া গেল না।'), 10000); };
   const negotiate = () => {
     if (race) return;
     if (mineO) { const q = others().find(p => p.d.j && p.d.j.id === mineO.id); if (q) { const m = mineO; clearTimeout(offT); mineO = null; $('wait').hidden = true; B.setMe({ o: null, g: { id: m.id, to: q.key } }); begin(m.c, m.id, q.key, nameOf(q.d), 1); return; } }
@@ -138,7 +173,7 @@ async function startLive(A) {
   drawCourses();
   window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get notes() { return notes; }, C, begin };
   B = await openBackend(); tried = true; if (!B) { count(); return; }
-  B.setMe({ n: myName || 'অতিথি' });
+  B.setMe({ n: myName });
   B.onPeers(l => { peers = l; count(); negotiate(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });
   setInterval(() => { negotiate(); }, 1000);
 }

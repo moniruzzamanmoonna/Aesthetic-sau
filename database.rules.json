@@ -601,6 +601,33 @@
             }
           }
         }
+      },
+      "talk": {
+        "$pair": {
+          ".read": "auth != null && ($pair.beginsWith(auth.uid + '~') || $pair.endsWith('~' + auth.uid))",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && ($pair.beginsWith(auth.uid + '~') || $pair.endsWith('~' + auth.uid))",
+            ".validate": "newData.hasChildren(['q', 'y', 't'])",
+            "q": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "y": {
+              ".validate": "newData.isBoolean()"
+            },
+            "s": {
+              ".validate": "newData.isString() && newData.val().length <= 128"
+            },
+            "r": {
+              ".validate": "newData.isString() && newData.val().length <= 40"
+            },
+            "t": {
+              ".validate": "newData.val() === now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
       }
     },
     "bday-public": {
