@@ -57,6 +57,7 @@ h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:7
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--red);color:#fff;z-index:9;padding:20px}
 #load h1{font-size:40px}
 @media(max-width:560px){#mini{width:104px;height:119px}#side{top:141px}#where{max-width:calc(100% - 136px)}#where h2{font-size:17px}#bar button{padding:8px 11px}#intro{padding-top:18px}}
+@media(max-width:560px) and (max-height:660px){#side{gap:6px}#side button{padding:6px 12px}}
 @media(max-height:480px){#side{top:12px;right:166px;grid-auto-flow:column}#where{max-width:40%}#mini{height:140px;width:122px}}
 #iv:empty{display:none}
 #intro #iv{margin:12px 0 0;font-weight:600}
@@ -77,6 +78,7 @@ button:disabled{opacity:.5;cursor:default}
 #fl article{padding:12px 0;border-bottom:1px solid #12261c2b;-webkit-user-select:text;user-select:text}
 #fl article header{padding:0;justify-content:flex-start;gap:8px;flex-wrap:wrap}#fl i{font:400 13px 'Hind Siliguri',sans-serif;opacity:.75}
 #fl em{font:600 13px 'Hind Siliguri',sans-serif;background:var(--teal);color:#fff;border-radius:5px;padding:1px 8px}#fl .s-no em{background:#6b6f6a}#fl .s-todo em{background:#8a5a00}
+#fl .rep{margin:4px 0 8px;padding:8px 12px;border-left:4px solid var(--teal);background:#0f6b5c14;border-radius:0 8px 8px 0}#fl .rep b{color:var(--teal);margin-right:8px}#fl .rep p{margin:2px 0 0;white-space:pre-line}.rf{display:grid;gap:8px;margin-top:8px}
 #fl p{margin:4px 0 8px;overflow-wrap:anywhere}.row{display:flex;flex-wrap:wrap;gap:6px}.row .lk{background:none;padding:5px 0;margin-right:8px;color:var(--teal);text-decoration:underline;text-align:start}
 #rc{display:grid;gap:6px;margin-bottom:10px}#rc button{display:grid;gap:2px;text-align:start;padding:9px 12px;border-radius:8px;background:#fff;border:2px solid #12261c22}#rc button[aria-pressed=true]{border-color:var(--teal);background:#e3f2ec}#rc i{font:400 14px 'Hind Siliguri',sans-serif}
 .card{position:fixed;left:50%;top:96px;transform:translateX(-50%);width:min(360px,calc(100% - 28px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;padding:14px 18px;display:grid;gap:4px;z-index:4;text-align:center}
@@ -107,7 +109,7 @@ button:disabled{opacity:.5;cursor:default}
 <div id="hud" hidden>
   <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div></div>
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
-  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bn">মতামত</button></div>
+  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bn">মতামত</button><button id="bh" hidden></button></div>
   <div id="joy"><b></b></div>
   <button id="nb" hidden>নাইট্রো</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
@@ -137,9 +139,9 @@ button:disabled{opacity:.5;cursor:default}
 </section>
 <div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p></div></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="world.js?v=3"></script>
-<script src="backend.js?v=3"></script>
-<script src="live.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="world.js?v=4"></script>
+<script src="backend.js?v=4"></script>
+<script src="live.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

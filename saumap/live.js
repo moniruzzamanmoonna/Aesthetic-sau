@@ -28,22 +28,33 @@ async function startLive(A) {
   const spotNow = () => { const P = A.eye(), p = W.places.filter(p => !p.num).map(p => [Math.hypot(p.x - P.x, p.y - P.y), p]).sort((a, b) => a[0] - b[0])[0][1]; return { p: p.name, x: Math.round(P.x), y: Math.round(P.y) }; };
   const msg = (s, bad) => { $('fm').textContent = s; $('fm').className = bad ? 'bad' : ''; };
   const ago = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 1 ? 'এইমাত্র' : m < 60 ? bn(Math.floor(m)) + ' মিনিট আগে' : m < 1440 ? bn(Math.floor(m / 60)) + ' ঘণ্টা আগে' : bn(Math.floor(m / 1440)) + ' দিন আগে'; };
+  let draft = null; // the reply the admin is writing; kept while the list redraws
+  const replyBox = n => {
+    const f = el('form', 'rf'), t = el('textarea'), s = el('button', 'main', 'রিপ্লাই পাঠাও'), x = el('button', 'alt', 'বাতিল'), w = el('div', 'row'); t.id = 'fr'; t.rows = 2; t.maxLength = 500; t.value = draft.t; t.setAttribute('aria-label', 'তোমার রিপ্লাই'); x.type = 'button';
+    t.oninput = () => { draft.t = t.value; }; x.onclick = () => { draft = null; drawNotes(); };
+    f.onsubmit = async e => { e.preventDefault(); s.disabled = true; try { await B.reply(n.id, cut(t.value, 500)); draft = null; } catch { msg('রিপ্লাই পাঠানো গেল না।', 1); } drawNotes(); };
+    w.append(s, x); f.append(t, w); return f;
+  };
   const drawNotes = () => {
     $('bn').textContent = 'মতামত' + (notes.length ? ' (' + bn(notes.length) + ')' : '');
     if ($('notes').hidden) return;
     const c = { all: notes.length }; notes.forEach(n => c[n.s] = (c[n.s] || 0) + 1);
     $('fa').hidden = !(B && B.signIn); if (B && B.signIn) $('fa').onclick = () => B.signIn().catch(() => msg('সাইন ইন হয়নি।', 1));
     const f = $('ff'); f.textContent = ''; for (const k of ['all', 'new', 'todo', 'done', 'no']) { if (k !== 'all' && !c[k]) continue; const b = el('button', '', (k === 'all' ? 'সব' : LAB[k]) + ' ' + bn(c[k] || 0)); b.setAttribute('aria-pressed', filter === k); b.onclick = () => { filter = k; drawNotes(); }; f.append(b); }
+    const typing = document.activeElement && document.activeElement.id === 'fr' ? document.activeElement.selectionStart : -1;
     const l = $('fl'); l.textContent = ''; const show = notes.filter(n => filter === 'all' || n.s === filter).reverse();
     if (!show.length) l.append(el('p', 'none', B ? 'এখনও কোনো মতামত নেই। প্রথমটা তুমিই লেখো।' : ''));
     show.forEach(n => {
       const a = el('article', 's-' + n.s), h = el('header'); h.append(el('b', '', nameOf(n)), el('i', '', ago(num(n.at)))); if (n.s !== 'new') h.append(el('em', '', LAB[n.s] || ''));
       a.append(h, el('p', '', cut(n.t, 500))); const r = el('div', 'row');
+      if (n.r && cut(n.r.t, 500)) { const q = el('div', 'rep'); q.append(el('b', '', 'অ্যাডমিন রিপ্লাই দিয়েছে'), el('i', '', ago(num(n.r.at))), el('p', '', cut(n.r.t, 500))); a.append(q); }
       if (n.p) { const b = el('button', 'lk', cut(n.p, 60) + ' দেখো'); b.onclick = () => { if (ext.race) return; open(null); A.teleport(num(n.x), num(n.y)); }; r.append(b); }
       if (B.owner) for (const k of ['todo', 'done', 'no']) { const b = el('button', 'st', LAB[k]); b.setAttribute('aria-pressed', n.s === k); b.onclick = () => B.setState(n.id, n.s === k ? 'new' : k).catch(() => msg('বদলানো গেল না।', 1)); r.append(b); }
       if (n.own || B.owner) { const b = el('button', 'lk', 'মুছে ফেলো'); let sure; b.onclick = () => { if (!sure) { sure = 1; b.textContent = 'সত্যি মুছবে?'; return; } B.delNote(n).catch(() => msg('মোছা গেল না।', 1)); }; r.append(b); }
-      a.append(r); l.append(a);
+      if (B.owner) { const b = el('button', 'lk', n.r ? 'রিপ্লাই বদলাও' : 'রিপ্লাই দাও'); b.onclick = () => { draft = { id: n.id, t: n.r ? cut(n.r.t, 500) : '' }; drawNotes(); $('fr').focus(); }; r.append(b); }
+      a.append(r); if (B.owner && draft && draft.id === n.id) a.append(replyBox(n)); l.append(a);
     });
+    if (typing >= 0 && $('fr')) { $('fr').focus(); $('fr').setSelectionRange(typing, typing); }
   };
   $('bn').onclick = () => { if (ext.race) return; at = spotNow(); $('fp').textContent = 'কাছের জায়গা: ' + at.p; msg(B ? (B.canWrite ? '' : 'এই পেজ থেকে তুমি মতামত পড়তে পারবে, লিখতে পারবে না।') : (tried ? 'মতামতের ব্যবস্থা এখানে চালু নেই।' : 'যুক্ত হচ্ছে, একটু পরে আবার খোলো।'), !B); open('notes'); drawNotes(); };
   let lastSent = 0;
@@ -58,10 +69,11 @@ async function startLive(A) {
 
   // ---------- race courses, on the real roads
   const pl = s => W.places.find(p => p.name.includes(s));
-  const C = [['জুলাই ৩৬', 'কাঁঠাল চত্বর'], ['জুলাই ৩৬', 'শহীদ মিনার'], ['২ নং', '৩ নং'], ['জুলাই ৩৬', '৬ নং']].map(([a, b]) => { const s = pl(a), e = pl(b), r = A.route(s.node, e.node); let d = 0; const cum = r.p.map((p, i) => d += i ? Math.hypot(p[0] - r.p[i - 1][0], p[1] - r.p[i - 1][1]) : 0); return { s, e, p: r.p, cum, len: d, name: s.name + ' থেকে ' + e.name }; });
+  const C = [['জুলাই ৩৬', 'কাঁঠাল চত্বর'], ['জুলাই ৩৬', 'দুররে সামাদ'], ['২ নং', '৩ নং'], ['জুলাই ৩৬', '৬ নং']].map(([a, b]) => { const s = pl(a), e = pl(b), r = A.route(s.node, e.node); let d = 0; const cum = r.p.map((p, i) => d += i ? Math.hypot(p[0] - r.p[i - 1][0], p[1] - r.p[i - 1][1]) : 0); return { s, e, p: r.p, cum, len: d, name: s.name + ' থেকে ' + e.name }; });
   let course = 0;
   const secs = ms => { const s = ms / 1000; return (s >= 60 ? bn(Math.floor(s / 60)) + ' মি ' : '') + bn((s % 60).toFixed(1)) + ' সে'; };
-  const drawCourses = () => { const l = $('rc'); l.textContent = ''; C.forEach((c, i) => { const b = el('button'), best = +store.get('sau-best-' + i); b.append(el('b', '', c.name), el('i', '', bn(Math.round(c.len / 10) * 10) + ' মি' + (best ? ' · সেরা ' + secs(best) : ''))); b.setAttribute('aria-pressed', course === i); b.onclick = () => { course = i; drawCourses(); }; l.append(b); }); };
+  const bestKey = i => 'sau-best-' + i + (i === 1 ? 'b' : ''); // course 1 got a new finish, so its old best time no longer counts
+  const drawCourses = () => { const l = $('rc'); l.textContent = ''; C.forEach((c, i) => { const b = el('button'), best = +store.get(bestKey(i)); b.append(el('b', '', c.name), el('i', '', bn(Math.round(c.len / 10) * 10) + ' মি' + (best ? ' · সেরা ' + secs(best) : ''))); b.setAttribute('aria-pressed', course === i); b.onclick = () => { course = i; drawCourses(); }; l.append(b); }); };
   // guide arrows on the road and a finish arch
   const arrow = new T.InstancedMesh(new T.ShapeGeometry(new T.Shape([[-0.9, -0.7], [0, 0.5], [0.9, -0.7], [0.9, 0.1], [0, 1.3], [-0.9, 0.1]].map(a => new T.Vector2(...a)))), new T.MeshBasicMaterial({ color: '#ffc62e', side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 260); arrow.visible = false; arrow.frustumCulled = false; scene.add(arrow);
   const arch = new T.Group(); { const m = new T.MeshLambertMaterial({ color: '#d3222a' }); for (const s of [-3.6, 3.6]) { const q = new T.Mesh(new T.BoxGeometry(0.35, 5, 0.35), m); q.position.set(s, 2.5, 0); arch.add(q); } const cv = el('canvas'); cv.width = 1024; cv.height = 144; const g = cv.getContext('2d'); g.fillStyle = '#d3222a'; g.fillRect(0, 0, 1024, 144); for (let i = 0; i < 64; i++) for (const y of [0, 128]) { g.fillStyle = (i + (y ? 1 : 0)) % 2 ? '#fff' : '#12261c'; g.fillRect(i * 16, y, 16, 16); } g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 84px "Baloo Da 2","Hind Siliguri",sans-serif'; g.fillText('শেষ সীমানা', 512, 76); const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; for (const o of [0, Math.PI]) { const q = new T.Mesh(new T.PlaneGeometry(7.5, 1.05), new T.MeshBasicMaterial({ map: t })); q.position.set(0, 4.6, o ? -0.02 : 0.02); q.rotation.y = o; arch.add(q); } } arch.visible = false; scene.add(arch);
@@ -73,11 +85,11 @@ async function startLive(A) {
   const begin = (i, rid, foe, foeName, side) => {
     const c = C[i]; open(null); $('ask').hidden = true; endTalk(); $('rend').hidden = true; if (race) stop();
     A.setMode('ride'); const [x, y, a] = pointAt(c, 1), o = foe ? side * 1.25 : 0; P.x = x - Math.sin(a) * o; P.y = y + Math.cos(a) * o; P.a = P.cam = a; P.v = 0; A.snap();
-    race = ext.race = { c, i, rid, foe, foeName, side, prog: 0, fp: 0, seen: performance.now(), n: 0, go: performance.now() + 4000 }; ext.lock = true; ext.path = c.p; ext.done = () => race ? race.prog : 0;
+    race = ext.race = { c, i, rid, foe, foeName, side, prog: 0, fp: 0, seen: performance.now(), n: 0, hits: 0, fh: 0, go: performance.now() + 4000 }; ext.lock = true; ext.path = c.p; ext.done = () => race ? race.prog : 0;
     const q = new T.Object3D(), up = new T.Vector3(0, 0, 1); let k = 0; for (let d = 14; d < c.len - 4 && k < 260; d += 12) { const [u, v, b] = pointAt(c, d); q.position.set(u, W.H(u, v) + 0.16, -v); q.rotation.set(-Math.PI / 2, 0, b - Math.PI / 2, 'YXZ'); q.updateMatrix(); arrow.setMatrixAt(k++, q.matrix); } arrow.count = k; arrow.instanceMatrix.needsUpdate = true; arrow.visible = true;
     const [u, v, b] = pointAt(c, c.len - 0.5); arch.position.set(u, W.H(u, v), -v); arch.rotation.y = b + Math.PI / 2; arch.visible = true;
     $('rh').hidden = false; $('hud').classList.add('racing'); A.hint('');
-    if (foe) { race.off = B.onFast(rid, (k, d) => { if (!race || k !== race.foe) return; race.seen = performance.now(); race.fd = d; race.fp = Math.max(race.fp, num(d.p)); if (d.f && !race.foeF) race.foeF = num(d.f); if (d.q) race.gone = 1; }); B.setMe({ o: null, busy: 1 }); }
+    if (foe) { race.off = B.onFast(rid, (k, d) => { if (!race || k !== race.foe) return; race.seen = performance.now(); race.fd = d; if (num(d.h) > race.fh) { race.fh = num(d.h); const f = figs.get(k); if (f) thrown(f, k); } race.fp = Math.max(race.fp, num(d.p)); if (d.f && !race.foeF) race.foeF = num(d.f); if (d.q) race.gone = 1; }); B.setMe({ o: null, busy: 1 }); }
   };
   const stop = () => { if (!race) return; race.off && race.off(); race = ext.race = ext.path = null; ext.lock = false; arrow.visible = arch.visible = false; $('rh').hidden = true; big(''); $('hud').classList.remove('racing'); if (B) B.setMe({ o: null, j: null, g: null, busy: null }); };
   const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? 'তোমার সময় ' + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? 'আবার রেসে ডাকো' : 'আবার চালাও'; $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); };
@@ -112,12 +124,12 @@ async function startLive(A) {
     if (left > 0) { big(left > 3000 ? 'রেডি?' : bn(Math.ceil(left / 1000))); }
     else {
       if (ext.lock && !r.mine) { ext.lock = false; big('চলো!'); setTimeout(() => race === r && !r.mine && big(''), 900); }
-      if (!r.mine) { r.prog = progress(r.c, P.x, P.y, r.prog); if (r.prog > r.c.len - 3) { r.mine = Math.round(now - r.go); ext.lock = true; P.v = 0; const k = 'sau-best-' + r.i, b = +store.get(k); if (!b || r.mine < b) store.set(k, r.mine); r.fin = now; if (r.foe) big(r.foeF && r.foeF < r.mine ? 'পৌঁছে গেছো' : 'সবার আগে!'); } }
+      if (!r.mine) { r.prog = progress(r.c, P.x, P.y, r.prog); if (r.prog > r.c.len - 3) { r.mine = Math.round(now - r.go); ext.lock = true; P.v = 0; const k = bestKey(r.i), b = +store.get(k); if (!b || r.mine < b) store.set(k, r.mine); r.fin = now; if (r.foe) big(r.foeF && r.foeF < r.mine ? 'পৌঁছে গেছো' : 'সবার আগে!'); } }
     }
     const t = r.mine || Math.max(0, now - r.go); $('r1').textContent = secs(t); const lm = Math.max(0, Math.round((r.c.len - r.prog) / 5) * 5);
     $('r2').textContent = r.foe ? (Math.abs(r.prog - r.fp) < 2 ? 'সমান সমান' : r.prog > r.fp ? 'তুমি ' + bn(Math.round(r.prog - r.fp)) + ' মি এগিয়ে' : r.foeName + ' ' + bn(Math.round(r.fp - r.prog)) + ' মি এগিয়ে') + ' · বাকি ' + bn(lm) + ' মি' : 'বাকি ' + bn(lm) + ' মি';
     if (!r.foe) { if (r.mine && now - r.fin > 700) finish('পৌঁছে গেছো!'); return; }
-    if (now - (r.sent || 0) > 110) { r.sent = now; B.fast(r.rid, { x: +P.x.toFixed(2), y: +P.y.toFixed(2), a: +P.a.toFixed(3), p: Math.round(r.prog), n: r.n++, ...(r.mine ? { f: r.mine } : {}) }); }
+    if (now - (r.sent || 0) > 110) { r.sent = now; B.fast(r.rid, { x: +P.x.toFixed(2), y: +P.y.toFixed(2), a: +P.a.toFixed(3), v: +P.v.toFixed(1), h: r.hits, p: Math.round(r.prog), n: r.n++, ...(r.mine ? { f: r.mine } : {}) }); }
     if (r.mine && r.foeF) { if (now - r.fin > 900) finish(r.mine === r.foeF ? 'একদম সমান সমান!' : r.mine < r.foeF ? 'তুমি জিতেছো!' : r.foeName + ' জিতেছে!'); }
     else if (r.gone || now - r.seen > 12000) finish(r.foeName + ' রেস ছেড়ে গেছে।' + (r.mine ? ' তুমি জিতেছো!' : ''));
     else if (r.mine && now - r.fin > 90000) finish('তুমি জিতেছো!');
@@ -149,15 +161,31 @@ async function startLive(A) {
   };
 
   // ---------- other visitors on the map
+  let alone = store.get('sau-alone') === '1'; const drawHide = () => { $('bh').hidden = !alone && !others().length; $('bh').textContent = alone ? 'অন্যদের দেখাও' : 'অন্যদের লুকাও'; $('bh').setAttribute('aria-pressed', alone); };
+  $('bh').onclick = () => { alone = !alone; store.set('sau-alone', alone ? '1' : ''); if (B && !race) B.setMe({ busy: alone ? 2 : null }); drawHide(); A.hint(alone ? 'লাইভে থাকা অন্যদের আর দেখাবে না। রেস দিলে শুধু প্রতিপক্ষকে দেখবে।' : 'লাইভে থাকা সবাইকে আবার দেখাবে।', 4000); A.focus(); };
   const figs = new Map();
-  const fig = k => { let f = figs.get(k); if (!f) { const g = new T.Group(), man = makePerson('#8a3f86', '#2f3440', '#ffc62e'), rk = makeRickshaw(); g.add(man, rk); scene.add(g); const e = el('span', 'p'); $('tags').append(e); figs.set(k, f = { g, man, rk, e, x: null, ph: 0 }); } return f; };
+  const fig = k => { let f = figs.get(k); if (!f) { const g = new T.Group(), man = makePerson('#8a3f86', '#2f3440', '#ffc62e'), rk = makeRickshaw(); g.add(man, rk); scene.add(g); const e = el('span', 'p'); $('tags').append(e); figs.set(k, f = { g, man, rk, e, x: null, ph: 0, v: 0, hit: -1e4, spin: -1e4 }); } return f; };
+  // Two rickshaws touch: the slower one is thrown, on its own screen. The faster one also tells it, in case the slower one saw no touch.
+  const heard = new Set();
+  const thrown = (f, k) => { const now = performance.now(); if (now - f.hit < 1500 || ext.lock || A.mode() !== 'ride' || Math.hypot(f.x - P.x, f.y - P.y) > 9) return; f.hit = now; if (A.knock(P.x - f.x + Math.cos(f.a), P.y - f.y + Math.sin(f.a), f.v)) A.hint(f.t + '-এর ধাক্কায় ছিটকে গেলে!', 2500); };
+  const crash = now => {
+    if (A.mode() !== 'ride' || ext.lock) return;
+    figs.forEach((f, k) => {
+      if (!f.ride || f.busy || f.x == null || now - f.hit < 1500 || !A.hits(f.x, f.y)) return; const v = Math.abs(P.v), w = Math.abs(f.v); if (v + w < 1) return;
+      if (Math.abs(v - w) < 0.7) { f.hit = now; return A.knock(P.x - f.x, P.y - f.y, 0, 1); }
+      if (v < w) return thrown(f, k);
+      f.hit = f.spin = now; P.v *= 0.8; A.hint('তুমি ' + f.t + '-কে ধাক্কা দিলে!', 2500);
+      if (race) race.hits++; else if (B) { const h = { to: k, id: Math.random().toString(36).slice(2, 10) }; sentAt = now; B.setMe({ h, x: +P.x.toFixed(1), y: +P.y.toFixed(1), v: +P.v.toFixed(1) }); setTimeout(() => B.setMe({ h: null }), 1500); }
+    });
+  };
+  const hearHits = () => { if (race || alone) return; others().forEach(p => { const h = p.d.h; if (!h || h.to !== B.key || heard.has(h.id)) return; heard.add(h.id); const f = figs.get(p.key); if (f && f.x != null) thrown(f, p.key); }); };
   const drawPeers = dt => {
     const live = new Set();
     others().slice(0, 20).forEach(p => {
-      const r = race && race.foe === p.key && race.fd, d = r ? race.fd : p.d; if (typeof d.x !== 'number' || (race && !r)) return; live.add(p.key);
+      const r = race && race.foe === p.key && race.fd, d = r ? race.fd : p.d; if (typeof d.x !== 'number' || ((race || alone) && !r)) return; live.add(p.key);
       const f = fig(p.key), ride = r || p.d.m === 'ride', x = num(d.x), y = num(d.y), a = num(d.a); if (f.x == null || Math.hypot(f.x - x, f.y - y) > 40) { f.x = x; f.y = y; f.a = a; }
-      const k = 1 - Math.exp(-dt * (r ? 7 : 1.6)), ox = f.x, oy = f.y; f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * k; const v = Math.hypot(f.x - ox, f.y - oy); f.ph += v * (ride ? 1.6 : 2.3);
-      f.g.position.set(f.x, W.H(f.x, f.y) + 0.08, -f.y); f.g.rotation.y = f.a + Math.PI / 2; f.rk.visible = !!ride; f.man.position.set(0, 0.02, ride ? 0.8 : 0); f.man.scale.setScalar(1);
+      f.ride = !!ride; f.busy = !r && !!p.d.busy; f.v = num(d.v); f.near = Math.hypot(x - P.x, y - P.y) < 35; const k = 1 - Math.exp(-dt * (r ? 7 : f.near ? 4 : 1.6)), ox = f.x, oy = f.y; f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * k; const v = Math.hypot(f.x - ox, f.y - oy); f.ph += v * (ride ? 1.6 : 2.3);
+      f.g.position.set(f.x, W.H(f.x, f.y) + 0.08, -f.y); { const u = (performance.now() - f.spin) / 900; f.g.rotation.y = f.a + Math.PI / 2 + (u < 1 && !calm ? u * 2 * Math.PI : 0); } f.rk.visible = !!ride; f.man.position.set(0, 0.02, ride ? 0.8 : 0); f.man.scale.setScalar(1);
       if (ride) { A.roll(f.rk.userData, f.ph); const u = f.man.userData; u.L.rotation.x = u.R.rotation.x = -1.25; u.a.rotation.x = u.b.rotation.x = -0.6; } else A.swing(f.man.userData, f.ph, Math.min(1, v / Math.max(dt, 0.001) / 3.4) * 0.75);
       const q = new T.Vector3(f.x, f.g.position.y + (ride ? 2.7 : 2.1), -f.y), dist = q.distanceTo(cam.position); q.project(cam); const on = q.z < 1 && dist < (A.mode() === 'top' ? 1e4 : 160) && Math.abs(q.x) < 1.1; f.e.style.display = on ? '' : 'none'; f.g.visible = dist < 400; const t = nameOf(p.d); if (f.t !== t) f.e.textContent = f.t = t; if (on) f.e.style.transform = `translate(${((q.x + 1) / 2 * innerWidth) | 0}px,${((1 - q.y) / 2 * innerHeight - 14) | 0}px) translateX(-50%)`;
     });
@@ -165,15 +193,15 @@ async function startLive(A) {
   };
   let vis = {}; const count = () => { const n = Math.max(1, peers.length), t = 'এখন ' + bn(n) + ' জন' + (vis.visits ? ' · মোট ' + bn(vis.visits) + ' বার দেখা, ' + bn(vis.people || 1) + ' জন মানুষ' : ''); $('iv').textContent = B ? t : '';
     $('lv').hidden = !B; $('lv').textContent = 'এখন লাইভে ' + bn(n) + ' জন' + (n > 1 ? ' (তোমাকে নিয়ে)' : ', শুধু তুমি'); if (mineO) waiting(); };
-  let sentAt = 0, was = '';
+  let sentAt = 0, was = ''; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   ext.frame = dt => {
-    const now = performance.now(); if (race) raceFrame(now); drawPeers(dt); if (!B || race || now - sentAt < 900) return;
-    if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), A.mode()].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), m: A.mode() === 'top' ? A.prev() : A.mode() }); }
+    const now = performance.now(); if (race) raceFrame(now); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.ride && f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
+    if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode()].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode() }); }
   };
-  drawCourses();
+  drawCourses(); drawHide();
   window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get notes() { return notes; }, C, begin };
   B = await openBackend(); tried = true; if (!B) { count(); return; }
   B.setMe({ n: myName });
-  B.onPeers(l => { peers = l; count(); negotiate(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });
+  B.onPeers(l => { peers = l; count(); drawHide(); hearHits(); negotiate(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });
   setInterval(() => { negotiate(); }, 1000);
 }

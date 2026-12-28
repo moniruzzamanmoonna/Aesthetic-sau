@@ -505,3 +505,15 @@ test('saumap talk: only the two racers can read or write their pair', async () =
   await assertFails(a.ref(pair + '/raceA').set({ ...me, extra: 1 }));
   await assertFails(a.ref('saumap/talk').get());
 });
+
+test('saumap replies: everyone reads, only an admin writes, only on a real comment', async () => {
+  const v = env.authenticatedContext('visitor1').database(), re = { t: 'Thanks, will fix', at: TS };
+  await assertSucceeds(v.ref('saumap/notes/n1').set({ u: 'visitor1', n: 'Nil', t: 'Fewer trees', at: TS }));
+  await assertFails(v.ref('saumap/replies/n1').set(re));
+  await assertFails(anon().ref('saumap/replies/n1').set(re));
+  await assertFails(adminDb().ref('saumap/replies/missing').set(re));
+  await assertFails(adminDb().ref('saumap/replies/n1').set({ ...re, t: '' }));
+  await assertSucceeds(adminDb().ref('saumap/replies/n1').set(re));
+  await assertSucceeds(anon().ref('saumap/replies').get());
+  await assertSucceeds(adminDb().ref('saumap/replies/n1').remove());
+});

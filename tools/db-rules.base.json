@@ -558,6 +558,20 @@
           "t": {
             ".validate": "newData.val() === now"
           },
+          "v": {
+            ".validate": "newData.isNumber()"
+          },
+          "h": {
+            "to": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "id": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
           "$other": {
             ".validate": false
           }
@@ -599,6 +613,22 @@
             "$other": {
               ".validate": false
             }
+          }
+        }
+      },
+      "replies": {
+        ".read": true,
+        "$id": {
+          ".write": "auth != null && (auth != null && auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com')) && (!newData.exists() || root.child('saumap/notes/' + $id).exists())",
+          ".validate": "newData.hasChildren(['t', 'at'])",
+          "t": {
+            ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 500"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "$other": {
+            ".validate": false
           }
         }
       }

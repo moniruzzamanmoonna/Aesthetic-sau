@@ -144,7 +144,7 @@ function start(D) {
   const setMode = m => {
     if (ext.race && (m === 'walk' || m === 'drone')) return hint('রেস চলছে। আগে রেস শেষ করো বা ছেড়ে দাও।', 4000);
     const air = m === 'top' || m === 'drone'; if (!air) prev = m; mode = m; P.v = 0;
-    if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = 'থামাও'; } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; }
+    kn.t = kn.r = kn.z = 0; if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = 'থামাও'; } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; }
     $('intro').hidden = true; $('hud').hidden = false; for (const [i, k] of [['mw', 'walk'], ['mr', 'ride'], ['mt', 'top'], ['md', 'drone']]) $(i).setAttribute('aria-pressed', k === m);
     $('joy').classList.toggle('on', !air); $('mini').hidden = m === 'top'; if (m === 'top') where();
     if (m === 'ride') { // put the rickshaw on the road
@@ -211,7 +211,25 @@ function start(D) {
     const b = $('nb'), hot = nitro.on > 0; b.style.setProperty('--f', Math.round(nitro.full * 100) + '%'); if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); const off = !hot && nitro.full < 1; if (b.disabled !== off) b.disabled = off;
     const f = (cam.aspect < 0.8 ? 70 : 58) + (hot && !calm ? 14 : 0); if (Math.abs(cam.fov - f) > 0.05) { cam.fov += (f - cam.fov) * (1 - Math.exp(-dt * 4)); cam.updateProjectionMatrix(); }
   };
+  // rickshaw crashes: the slower one is thrown aside and spins, the faster one keeps going
+  const kn = { t: 0, len: 1, x: 0, y: 0, r: 0, z: 0, turn: 0, safe: 0 };
+  const knock = (dx, dy, v, soft) => {
+    if (kn.safe > 0) return false; const l = Math.hypot(dx, dy) || 1, q = soft ? 3 : 7 + Math.min(17, v) * 0.4;
+    kn.x = dx / l * q; kn.y = dy / l * q; kn.t = kn.len = soft ? 0.4 : 0.9; kn.safe = soft ? 1 : 2.6; kn.turn = soft || calm ? 0 : (dx * Math.sin(P.a) - dy * Math.cos(P.a) > 0 ? -1 : 1) * Math.PI * 2; if (!soft) { P.v = 0; nitro.on = 0; } return true;
+  };
+  const fly = dt => {
+    kn.t = Math.max(0, kn.t - dt); const u = kn.t / kn.len, nx = P.x + kn.x * u * dt, ny = P.y + kn.y * u * dt;
+    if (free(nx, ny, 0.8) || !free(P.x, P.y, 0.8)) { P.x = nx; P.y = ny; } else if (free(nx, P.y, 0.8)) P.x = nx; else if (free(P.x, ny, 0.8)) P.y = ny;
+    kn.r = kn.turn * (1 - u * u); kn.z = kn.turn ? Math.sin(Math.PI * u) * 0.5 : 0; if (!kn.t) kn.r = kn.z = 0;
+  };
+  const hits = (x, y) => { const dx = x - P.x, dy = y - P.y, c = Math.cos(P.a), s = Math.sin(P.a); return Math.abs(dx * c + dy * s) < 2.3 && Math.abs(dy * c - dx * s) < 1.15; };
+  const crashNpc = () => npc.forEach(n => {
+    if (!n.rk || !n.g.visible || n.hit > 0) return; const x = n.g.position.x, y = -n.g.position.z, v = Math.abs(P.v); if (v < 0.5 || !hits(x, y)) return;
+    if (v >= n.v) { n.hit = 1.8; const dx = x - P.x + Math.cos(P.a), dy = y - P.y + Math.sin(P.a), l = Math.hypot(dx, dy) || 1; n.kx = dx / l * 3.2; n.ky = dy / l * 3.2; P.v *= 0.88; } else knock(P.x - x + Math.cos(n.h), P.y - y + Math.sin(n.h), n.v);
+  });
   const step = dt => {
+    kn.safe = Math.max(0, kn.safe - dt); if (kn.t > 0) { fly(dt); if (kn.turn) return; }
+    if (mode === 'ride' && !ext.lock) crashNpc();
     let f = (keys.f || 0) - (keys.b || 0) + joy.y, s = (keys.r || 0) - (keys.l || 0) + joy.x; if (ext.lock) f = s = 0; const man = Math.abs(f) + Math.abs(s) > 0.15, ride = mode === 'ride';
     if (man && auto) { auto = null; hint(ctl[mode], 4000); }
     let want = 0, dir = P.a;
@@ -235,16 +253,17 @@ function start(D) {
   const tilt = (o, x, y, a, l) => { const p = Math.atan2(H(x + Math.cos(a) * l, y + Math.sin(a) * l) - H(x - Math.cos(a) * l, y - Math.sin(a) * l), 2 * l); o.rotation.order = 'YXZ'; o.rotation.x = -p; };
   const roll = (u, ph) => { u.wheels.forEach(w => w.rotation.x = ph * 1.8); const q = u.puller.userData; q.L.rotation.x = -0.65 + Math.sin(ph) * 0.38; q.R.rotation.x = -0.65 - Math.sin(ph) * 0.38; };
   const actors = dt => {
-    const ride = mode === 'ride' || ((mode === 'top' || mode === 'drone') && prev === 'ride'), z = H(P.x, P.y) + 0.08;
-    rk.visible = ride; if (ride) { rk.position.set(P.x, z, -P.y); rk.rotation.y = P.a + Math.PI / 2; tilt(rk, P.x, P.y, P.a, 1); roll(rk.userData, P.ph); if (auto) rk.userData.front.rotation.y = 0; }
+    const ride = mode === 'ride' || ((mode === 'top' || mode === 'drone') && prev === 'ride'), z = H(P.x, P.y) + 0.08 + kn.z, fa = P.a + kn.r;
+    rk.visible = ride; if (ride) { rk.position.set(P.x, z, -P.y); rk.rotation.y = fa + Math.PI / 2; tilt(rk, P.x, P.y, P.a, 1); roll(rk.userData, P.ph); if (auto) rk.userData.front.rotation.y = 0; }
     const u = me.userData;
-    if (ride) { me.position.set(P.x - Math.cos(P.a) * 0.8, z + 0.02, -(P.y - Math.sin(P.a) * 0.8)); me.rotation.y = P.a + Math.PI / 2; u.L.rotation.x = u.R.rotation.x = -1.25; u.a.rotation.x = u.b.rotation.x = -0.6; u.body.position.y = 0.06; }
+    if (ride) { me.position.set(P.x - Math.cos(fa) * 0.8, z + 0.02, -(P.y - Math.sin(fa) * 0.8)); me.rotation.y = fa + Math.PI / 2; u.L.rotation.x = u.R.rotation.x = -1.25; u.a.rotation.x = u.b.rotation.x = -0.6; u.body.position.y = 0.06; }
     else { me.position.set(P.x, z, -P.y); me.rotation.y = P.a + Math.PI / 2; swing(u, P.ph, Math.min(1, Math.abs(P.v) / 3.4) * 0.75); }
     npc.forEach(n => {
       const A = N[n.a], B = N[n.b], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; n.t += n.v * dt / L; n.ph += n.v * dt * (n.rk ? 1.6 : 2.6);
       if (n.t >= 1) { n.t = 0; const o = adj[n.b].map(e => e[0]).filter(i => i !== n.a && W.inside(D.uni, N[i][0], N[i][1])); const nx = o.length ? o[(n.ph * 97 | 0) % o.length] : n.a; n.a = n.b; n.b = nx; return; }
       const a = Math.atan2(B[1] - A[1], B[0] - A[0]); n.h = n.h ? lerpA(n.h, a, Math.min(1, dt * 5)) : a;
       const x = A[0] + (B[0] - A[0]) * n.t + Math.sin(n.h) * n.o, y = A[1] + (B[1] - A[1]) * n.t - Math.cos(n.h) * n.o; n.g.position.set(x, H(x, y) + 0.08, -y); n.g.rotation.y = n.h + Math.PI / 2;
+      if (n.hit > 0) { n.hit = Math.max(0, n.hit - dt); const u = 1 - n.hit / 1.8, o = Math.sin(Math.PI * Math.sqrt(u)); n.g.position.x += n.kx * o; n.g.position.z -= n.ky * o; if (!calm && u < 0.5) n.g.rotation.y += u * 4 * Math.PI; }
       n.g.visible = Math.hypot(x - cam.position.x, y + cam.position.z) < 160; if (n.g.visible) n.rk ? (tilt(n.g, x, y, n.h, 1), roll(n.g.userData, n.ph)) : swing(n.g.userData, n.ph, 0.55);
     });
   };
@@ -290,9 +309,9 @@ function start(D) {
   const back = d => { if (d && isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.a = +d.a || 0; if (d.m === 'walk' || d.m === 'ride') setMode(d.m); } };
   hot && hot.snapshot && hot.snapshot(() => ({ x: P.x, y: P.y, a: P.a, m: mode === 'intro' ? 'intro' : prev }));
   if (hot && hot.ready) hot.ready(back); else back(hot && hot.data);
-  window.__c = { nitro, boost, drone, tour, cam, P, W, R, frame, setMode, go, route, setTod, top, D, keys, get auto() { return auto; }, get mode() { return mode; } };
+  window.__c = { kn, knock, npc, nitro, boost, drone, tour, cam, P, W, R, frame, setMode, go, route, setTod, top, D, keys, get auto() { return auto; }, get mode() { return mode; } };
   if (mode === 'intro') $('intro').hidden = false;
-  startLive({ P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, eye: () => mode === 'drone' ? drone : P, mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
+  startLive({ knock, hits, P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, eye: () => mode === 'drone' ? drone : P, mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
     teleport: (x, y) => { x = Math.max(X0 + 6, Math.min(X1 - 6, x)); y = Math.max(Y0 + 6, Math.min(Y1 - 6, y)); auto = null; if (mode !== 'walk') setMode('walk'); P.x = x; P.y = y; P.v = 0; snap = true; } }).catch(e => console.error(e));
   $('load').remove(); requestAnimationFrame(loop);
 }

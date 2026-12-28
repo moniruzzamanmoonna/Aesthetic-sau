@@ -62,9 +62,10 @@ async function firebaseBackend() {
       };
     },
     addNote(n) { return root.child('notes').push({ ...n, u: uid, at: SV.TIMESTAMP }); },
-    onNotes(cb) { let notes = {}, st = {}; const go = () => cb(Object.keys(notes).map(id => ({ ...notes[id], id, own: notes[id].u === uid, s: st[id] || 'new' }))); root.child('notes').limitToLast(300).on('value', s => { notes = s.val() || {}; go(); }); root.child('state').on('value', s => { st = s.val() || {}; go(); }); },
+    onNotes(cb) { let notes = {}, st = {}, re = {}; const go = () => cb(Object.keys(notes).map(id => ({ ...notes[id], id, own: notes[id].u === uid, s: st[id] || 'new', r: re[id] || null }))); root.child('replies').on('value', s => { re = s.val() || {}; go(); }, () => {}); root.child('notes').limitToLast(300).on('value', s => { notes = s.val() || {}; go(); }); root.child('state').on('value', s => { st = s.val() || {}; go(); }); },
     setState: (id, s) => root.child('state/' + id).set(s === 'new' ? null : s),
-    delNote: n => root.child('notes/' + n.id).remove(),
+    reply: (id, t) => root.child('replies/' + id).set(t ? { t, at: SV.TIMESTAMP } : null),
+    async delNote(n) { if (owner) { await root.child('replies/' + n.id).remove(); await root.child('state/' + n.id).remove(); } await root.child('notes/' + n.id).remove(); },
     onVisits(cb) { root.child('stats').on('value', s => cb(s.val() || {})); },
     uid
   };
@@ -74,6 +75,7 @@ async function claudeBackend() {
   const [db, room, user] = await Promise.all([claude.use('db'), claude.use('room'), claude.use('user')]);
   const uid = user ? await user.id() : null, owner = user ? !!(await user.isOwner()) : false;
   if (!db && !room) return null;
+  let states = {}; const putState = (id, o) => db.doc('state/' + id).set({ s: 'new', ...states[id], ...o });
   let canWrite = !!(db && uid && await user.can('data.write')), mineDoc = null;
   const keyOf = () => { const p = room && room.peers().find(p => p.sameTab); return p ? p.peer : 'me'; };
   if (canWrite) { const d = db.doc('visits/' + uid); d.get().then(s => d.set({ n: ((s.exists && s.data().n) || 0) + 1 })).catch(() => {}); }
@@ -86,11 +88,12 @@ async function claudeBackend() {
     async addNote(n) { const list = (mineDoc && mineDoc.list) || []; if (mineDoc === null) throw Error('not loaded'); const id = uid.slice(0, 12) + '-' + Date.now().toString(36); await db.doc('notes/' + uid).set({ list: [...list, { ...n, id, at: Date.now() }].slice(-60) }); },
     onNotes(cb) {
       if (!db) return cb([]); let notes = [], st = {};
-      const go = () => cb(notes.map(n => ({ ...n, s: st[n.id] || 'new' })).sort((a, b) => a.at - b.at));
+      const go = () => cb(notes.map(n => ({ ...n, s: (st[n.id] && st[n.id].s) || 'new', r: (st[n.id] && st[n.id].r) || null })).sort((a, b) => a.at - b.at));
       db.collection('notes').onSnapshot(s => { notes = s.docs.flatMap(d => (d.data().list || []).map(n => ({ ...n, u: d.id, own: d.id === uid }))); const m = s.docs.find(d => d.id === uid); if (m) mineDoc = m.data(); else if (!s.metadata.fromCache) mineDoc = {}; go(); }, () => { canWrite = false; go(); });
-      db.collection('state').onSnapshot(s => { st = {}; s.docs.forEach(d => st[d.id] = d.data().s); go(); }, () => {});
+      db.collection('state').onSnapshot(s => { st = {}; s.docs.forEach(d => st[d.id] = d.data()); states = st; go(); }, () => {});
     },
-    setState: (id, s) => db.doc('state/' + id).set({ s }),
+    setState: (id, s) => putState(id, { s }),
+    reply: (id, t) => putState(id, { r: t ? { t, at: Date.now() } : null }),
     async delNote(n) { const d = db.doc('notes/' + n.u), s = await d.get(); if (s.exists) await d.set({ list: (s.data().list || []).filter(m => m.id !== n.id) }); },
     onVisits(cb) { db && db.collection('visits').onSnapshot(s => cb({ visits: s.docs.reduce((a, d) => a + (+d.data().n || 0), 0), people: s.size }), () => {}); }
   };
