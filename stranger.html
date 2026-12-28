@@ -587,9 +587,9 @@ const LINK_RE = /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|me|co|bd|xyz|app|l
 const isBad = s => BAD_RE.test(norm(s)) || BAD_BN.some(w => s.includes(w));
 const warnInput = k => { $('typing').textContent = t(k); setTimeout(() => { if($('typing').textContent === t(k)) $('typing').textContent = ''; }, 3000); };
 
-/* online count: real presence (stranger-online) shown boosted: x3, plus or minus 1, at least 5 */
-let realOnline = 0, onlineJit = 0;
-const shownOnline = () => realOnline < 3 ? 5 : realOnline * 3 + onlineJit;
+/* online count: real presence (stranger-online, this visitor included) shown boosted: x3 plus 1 or 2 */
+let realOnline = 1, onlineJit = 1;
+const shownOnline = () => Math.max(1, realOnline) * 3 + onlineJit;
 let statM = 0, statT = 0;
 const shown = { stM: 0, stT: 0 }, statRaf = {};
 function renderStats(){ if($('stM')) $('stM').textContent = nf(Math.round(shown.stM)); if($('stT')) $('stT').textContent = nf(Math.round(shown.stT)); }
@@ -701,22 +701,31 @@ document.addEventListener('visibilitychange', () => { if(!document.hidden) db.go
 const authReady = new Promise(res => { const off = auth.onAuthStateChanged(u => { off(); res(u); }); })
   .then(u => u || auth.signInAnonymously().then(c => c.user));
 
+/* a node can be left behind when a phone or browser dies, so every open page refreshes its own node
+   and anything older than FRESH is not counted as online */
+const BEAT = 120000, FRESH = 300000;
+
 /* presence (used only to detect ghost waiters while matching; not shown as the count) */
 authReady.then(u => {
   const me = db.ref('stranger-online/' + u.uid);
   db.ref('.info/connected').on('value', s => { if(s.val()){ me.onDisconnect().remove(); me.set(SV).catch(e => console.error('presence', e)); } });
+  setInterval(() => quiet(me.set(SV)), BEAT);      /* "still here" */
 }).catch(console.error);
 
 /* count everyone currently online (each tab/user has one node, removed on disconnect) */
 authReady.then(() => {
-  db.ref('stranger-online').on('value', sn => {
-    const n = sn.numChildren();
-    if(n !== realOnline){ realOnline = n; onlineJit = Math.floor(Math.random() * 3) - 1; }
+  let nodes = {};
+  const count = () => {
+    const v = {}, min = srvNow() - FRESH; let ch = false;
+    Object.keys(nodes).forEach(k => { if(nodes[k] > min) v[k] = nodes[k]; });
+    const n = Object.keys(v).length;
+    if(n !== realOnline){ realOnline = n; onlineJit = 1 + Math.floor(Math.random() * 2); }
     renderOnline();
-    const v = sn.val() || {}; let ch = false;
     Object.keys(FRIENDS).forEach(k => { if(!!v[k] !== !!friendOn[k]) ch = true; });
     friendOn = v; if(ch){ renderFriends(); renderHead(); }
-  }, e => console.error('online', e));
+  };
+  db.ref('stranger-online').on('value', sn => { nodes = sn.val() || {}; count(); }, e => console.error('online', e));
+  setInterval(count, 30000);      /* old nodes expire without any database event */
 }).catch(console.error);
 
 /* moderation: warnings and bans are written by admins in the console (stranger-warnings/<uid>, stranger-bans/<uid>) */
