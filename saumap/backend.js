@@ -1,0 +1,72 @@
+// Shared data for the map: comments, visit count, who is here, race messages.
+// On Firebase Hosting it uses the Realtime Database under /saumap; inside Claude it uses the artifact's own store.
+async function openBackend() {
+  const withTimeout = (p, ms) => Promise.race([p, new Promise(r => setTimeout(() => r(null), ms))]);
+  if (window.claude && window.claude.use) return withTimeout(claudeBackend(), 75000).catch(() => null);
+  return withTimeout(firebaseBackend(), 20000).catch(e => { console.warn('live features are off:', e.message); return null; });
+}
+
+async function firebaseBackend() {
+  let cfg = window.SAU_FIREBASE; const emu = window.SAU_EMULATOR;
+  if (!cfg) { const r = await fetch('/__/firebase/init.json'); if (!r.ok) throw Error('no Firebase config'); cfg = await r.json(); }
+  if (!cfg.databaseURL) throw Error('Realtime Database is not switched on');
+  const add = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => no(Error(src)); document.head.append(s); });
+  const V = 'https://www.gstatic.com/firebasejs/10.14.1/firebase-';
+  await add(V + 'app-compat.js'); await Promise.all([add(V + 'auth-compat.js'), add(V + 'database-compat.js')]);
+  const app = firebase.initializeApp(cfg, 'saumap'), auth = app.auth(), db = app.database(), SV = firebase.database.ServerValue;
+  if (emu) { auth.useEmulator(emu.auth, { disableWarnings: true }); db.useEmulator(emu.host, emu.port); }
+  const user = await new Promise((ok, no) => { const off = auth.onAuthStateChanged(u => { if (u) { off(); ok(u); } else auth.signInAnonymously().catch(no); }); });
+  const root = db.ref('saumap'), uid = user.uid, key = uid + '_' + Math.random().toString(36).slice(2, 8);
+  // The site's admins open /saumap/?admin and sign in with Google; the database rules check the address.
+  const isAdmin = async u => { if (u.isAnonymous) return false; try { return (await root.child('admin').get()).val() !== undefined; } catch { return false; } };
+  const owner = await isAdmin(user);
+  await root.child('stats').get(); // throws while the rules for /saumap are not live yet
+  // one visit per opened page; one person per browser
+  const plus = { '.sv': { increment: 1 } };
+  const seen = root.child('seen/' + uid);
+  seen.get().then(async s => { await root.child('stats/visits').set(plus); if (!s.exists()) { await seen.set(SV.TIMESTAMP); await root.child('stats/people').set(plus); } }).catch(() => {});
+  const mine = root.child('live/' + key); let me = {}, up = false;
+  const push = () => up && mine.set({ ...me, t: SV.TIMESTAMP }).catch(() => {});
+  db.ref('.info/connected').on('value', s => { up = !!s.val(); if (up) mine.onDisconnect().remove().then(push); });
+  const fastRefs = new Map();
+  return {
+    key, owner, canWrite: true,
+    signIn: !owner && /[?&]admin\b/.test(location.search) ? async () => { up = false; await mine.onDisconnect().cancel(); await mine.remove(); await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()); location.reload(); } : null,
+    setMe(p) { me = { ...me, ...p }; for (const k in me) if (me[k] == null) delete me[k]; push(); },
+    onPeers(cb) { root.child('live').on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(k => ({ key: k, me: k === key, d: v[k] || {} }))); }); },
+    fast(rid, o) { let r = fastRefs.get(rid); if (!r) { r = root.child('race/' + rid + '/' + key); r.onDisconnect().remove(); fastRefs.set(rid, r); } r.set(o).catch(() => {}); },
+    onFast(rid, cb) { const r = root.child('race/' + rid), h = r.on('value', s => { const v = s.val() || {}; for (const k in v) if (k !== key) cb(k, v[k]); }); return () => { r.off('value', h); const m = fastRefs.get(rid); if (m) { m.remove().catch(() => {}); fastRefs.delete(rid); } }; },
+    addNote(n) { return root.child('notes').push({ ...n, u: uid, at: SV.TIMESTAMP }); },
+    onNotes(cb) { let notes = {}, st = {}; const go = () => cb(Object.keys(notes).map(id => ({ ...notes[id], id, own: notes[id].u === uid, s: st[id] || 'new' }))); root.child('notes').limitToLast(300).on('value', s => { notes = s.val() || {}; go(); }); root.child('state').on('value', s => { st = s.val() || {}; go(); }); },
+    setState: (id, s) => root.child('state/' + id).set(s === 'new' ? null : s),
+    delNote: n => root.child('notes/' + n.id).remove(),
+    onVisits(cb) { root.child('stats').on('value', s => cb(s.val() || {})); },
+    uid
+  };
+}
+
+async function claudeBackend() {
+  const [db, room, user] = await Promise.all([claude.use('db'), claude.use('room'), claude.use('user')]);
+  const uid = user ? await user.id() : null, owner = user ? !!(await user.isOwner()) : false;
+  if (!db && !room) return null;
+  let canWrite = !!(db && uid && await user.can('data.write')), mineDoc = null;
+  const keyOf = () => { const p = room && room.peers().find(p => p.sameTab); return p ? p.peer : 'me'; };
+  if (canWrite) { const d = db.doc('visits/' + uid); d.get().then(s => d.set({ n: ((s.exists && s.data().n) || 0) + 1 })).catch(() => {}); }
+  return {
+    get key() { return keyOf(); }, owner, get canWrite() { return canWrite; }, uid,
+    setMe(p) { room && room.presence(p).catch(() => {}); },
+    onPeers(cb) { room && room.onPeers(c => cb(c.peers.filter(p => p.kind === 'viewer').map(p => ({ key: p.peer, me: p.sameTab, d: p.presence }))), () => cb([])); },
+    fast(rid, o) { room && room.presence({ q: { rid, ...o } }).catch(() => {}); },
+    onFast(rid, cb) { if (!room) return () => {}; const off = room.onPeers(c => c.updated.concat(c.joined).forEach(p => { const q = p.presence.q; if (!p.sameTab && q && q.rid === rid) cb(p.peer, q); })); return () => { off(); room.presence({ q: null }).catch(() => {}); }; },
+    async addNote(n) { const list = (mineDoc && mineDoc.list) || []; if (mineDoc === null) throw Error('not loaded'); const id = uid.slice(0, 12) + '-' + Date.now().toString(36); await db.doc('notes/' + uid).set({ list: [...list, { ...n, id, at: Date.now() }].slice(-60) }); },
+    onNotes(cb) {
+      if (!db) return cb([]); let notes = [], st = {};
+      const go = () => cb(notes.map(n => ({ ...n, s: st[n.id] || 'new' })).sort((a, b) => a.at - b.at));
+      db.collection('notes').onSnapshot(s => { notes = s.docs.flatMap(d => (d.data().list || []).map(n => ({ ...n, u: d.id, own: d.id === uid }))); const m = s.docs.find(d => d.id === uid); if (m) mineDoc = m.data(); else if (!s.metadata.fromCache) mineDoc = {}; go(); }, () => { canWrite = false; go(); });
+      db.collection('state').onSnapshot(s => { st = {}; s.docs.forEach(d => st[d.id] = d.data().s); go(); }, () => {});
+    },
+    setState: (id, s) => db.doc('state/' + id).set({ s }),
+    async delNote(n) { const d = db.doc('notes/' + n.u), s = await d.get(); if (s.exists) await d.set({ list: (s.data().list || []).filter(m => m.id !== n.id) }); },
+    onVisits(cb) { db && db.collection('visits').onSnapshot(s => cb({ visits: s.docs.reduce((a, d) => a + (+d.data().n || 0), 0), people: s.size }), () => {}); }
+  };
+}

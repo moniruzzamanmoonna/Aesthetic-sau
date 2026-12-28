@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<script>if(/\.(web\.app|firebaseapp\.com)$/.test(location.hostname)&&!/(\/|\.html)$/.test(location.pathname))location.replace(location.pathname+"/"+location.search)</script>
+<title>সিকৃবি 3D ক্যাম্পাস</title>
+<meta name="claude:search" content="Interactive 3D map of Sylhet Agricultural University (সিকৃবি, SAU Sylhet) with real road and building outlines. Walk or ride with an on-screen joystick through the July 36 gate and out to the eco park road, choose a place and be taken there, or look down from above. Bright low-poly world with hills, ponds, trees and Bangla labels. Also called a campus tour, virtual campus walk or 3D campus game.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+Da+2:wght@500;700&family=Hind+Siliguri:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12261c;--paper:#fffdf4;--red:#d3222a;--yel:#ffc62e;--teal:#0b6b5d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#9fd0ea;color:var(--ink);font:16px/1.5 'Hind Siliguri','Noto Sans Bengali',sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+canvas#v{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block;outline:none}
+button{font:600 16px/1.2 inherit;font-family:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+h1,h2{font-family:'Baloo Da 2','Hind Siliguri',sans-serif;margin:0;font-weight:700}
+[hidden]{display:none!important}
+#tags{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+#tags span{position:absolute;left:0;top:0;white-space:nowrap;background:var(--paper);padding:3px 10px;border-radius:6px;font-weight:600;font-size:14px;box-shadow:0 2px 0 #12261c55;will-change:transform}
+#tags span.n{background:var(--ink);color:#fff;border-radius:20px;padding:2px 9px;font-size:13px}
+#tags span.g{background:var(--red);color:#fff}
+#intro{opacity:.99;position:fixed;left:0;right:0;bottom:0;padding:26px max(20px,5vw) 22px;background:var(--red);color:#fff;border-top:8px solid var(--yel)}
+#intro h1{font-size:clamp(34px,6vw,52px);line-height:1.1}
+#intro p{margin:4px 0 16px;max-width:60ch}
+#go{display:flex;flex-wrap:wrap;gap:10px}
+#go button{padding:12px 22px;border-radius:8px;background:var(--yel);color:var(--ink);font-size:18px}
+#go button+button{background:#fff}
+#intro small{display:block;margin-top:14px;font-size:13px;line-height:1.45}
+#intro a{color:#fff}
+#where{position:fixed;left:14px;top:12px;max-width:calc(100% - 190px);background:var(--paper);border-radius:8px;padding:8px 14px;box-shadow:0 3px 0 #12261c55}
+#where h2{font-size:20px;line-height:1.25}
+#where div{font-size:14px}
+#mini{position:fixed;right:12px;top:12px;width:140px;height:160px;border-radius:10px;border:3px solid var(--paper);background:#7fb069;box-shadow:0 3px 0 #12261c55;cursor:pointer;padding:0}
+#bar{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;background:var(--ink);border-radius:12px;padding:5px;gap:4px;color:#fff;max-width:calc(100% - 20px)}
+#bar button{background:none;padding:8px 14px;border-radius:8px;white-space:nowrap}
+#bar button[aria-pressed=true]{background:var(--yel);color:var(--ink)}
+#side{position:fixed;right:12px;top:182px;display:grid;gap:8px;justify-items:end}
+#side button{background:var(--paper);border-radius:8px;padding:8px 14px;box-shadow:0 3px 0 #12261c55}
+#places{position:fixed;right:12px;top:12px;bottom:80px;width:min(320px,calc(100% - 24px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:3}
+#places header{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 18px}
+#places h2{font-size:22px}
+#places header button{background:none;padding:0 12px}
+#plist{overflow:auto;padding:0 8px 10px;overscroll-behavior:contain}
+#plist button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:start;background:none;padding:10px;border-radius:8px;align-items:center}
+#plist button:hover{background:#ffeeb8}
+#plist i{font:400 14px 'Hind Siliguri';white-space:nowrap}
+#hint{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#12261ce6;color:#fff;padding:8px 16px;border-radius:8px;width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px}
+#joy{position:fixed;left:22px;bottom:84px;width:132px;height:132px;border-radius:50%;background:#fffdf466;border:3px solid #fffdf4cc;touch-action:none;display:none;cursor:grab}
+#joy b{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--paper);box-shadow:0 3px 0 #12261c55}
+#joy.on{display:block}
+#joy::before,#joy::after{content:"";position:absolute;left:50%;margin-left:-8px;border:8px solid transparent;border-bottom-color:#12261c99;top:2px}
+#joy::after{top:auto;bottom:2px;transform:rotate(180deg)}
+@media(max-width:760px){#joy.on~#hint{bottom:232px}}
+#load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--red);color:#fff;z-index:9;padding:20px}
+#load h1{font-size:40px}
+@media(max-width:560px){#mini{width:104px;height:119px}#side{top:141px}#where{max-width:calc(100% - 136px)}#where h2{font-size:17px}#bar button{padding:8px 11px}#intro{padding-top:18px}}
+@media(max-height:480px){#side{top:12px;right:166px;grid-auto-flow:column}#where{max-width:40%}#mini{height:140px;width:122px}}
+#where div#wv:empty,#iv:empty{display:none}
+#wv{opacity:.75}
+#intro #iv{margin:12px 0 0;font-weight:600}
+.sheet{position:fixed;right:12px;top:12px;bottom:80px;width:min(360px,calc(100% - 24px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:3}
+.sheet header{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 18px}
+.sheet h2{font-size:22px}.sheet header button{background:none;padding:0 12px}
+.scr{overflow:auto;overscroll-behavior:contain;padding:0 18px 18px}
+.scr p{margin:6px 0 8px}.scr label{display:block;font-weight:600;font-size:14px;margin:0 0 10px}
+.scr small{display:block;font-size:13px;margin-top:8px;opacity:.8}
+input,textarea{display:block;width:100%;margin-top:4px;font:400 16px/1.4 'Hind Siliguri','Noto Sans Bengali',sans-serif;color:var(--ink);background:#fff;border:2px solid #12261c55;border-radius:8px;padding:9px 11px;-webkit-user-select:text;user-select:text;resize:vertical}
+input:focus,textarea:focus{outline:none;border-color:var(--teal)}
+.main,.alt{width:100%;padding:11px 16px;border-radius:8px;background:var(--yel);margin-top:8px}.alt{background:#12261c14}
+button:disabled{opacity:.5;cursor:default}
+#fp{font-size:14px}#fm,#rm{font-size:14px;font-weight:600;color:var(--teal);margin-top:6px}#fm.bad,#rm{color:#a8141b}
+#ff{display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 4px;border-top:2px solid #12261c1f;padding-top:14px}
+#ff button,.row button{min-height:36px;padding:5px 11px;border-radius:7px;background:#12261c14;font-size:14px}
+#ff button[aria-pressed=true],.row button[aria-pressed=true]{background:var(--ink);color:#fff}
+#fl article{padding:12px 0;border-bottom:1px solid #12261c2b;-webkit-user-select:text;user-select:text}
+#fl article header{padding:0;justify-content:flex-start;gap:8px;flex-wrap:wrap}#fl i{font:400 13px 'Hind Siliguri',sans-serif;opacity:.75}
+#fl em{font:600 13px 'Hind Siliguri',sans-serif;background:var(--teal);color:#fff;border-radius:5px;padding:1px 8px}#fl .s-no em{background:#6b6f6a}#fl .s-todo em{background:#8a5a00}
+#fl p{margin:4px 0 8px;overflow-wrap:anywhere}.row{display:flex;flex-wrap:wrap;gap:6px}.row .lk{background:none;padding:5px 0;margin-right:8px;color:var(--teal);text-decoration:underline;text-align:start}
+#rc{display:grid;gap:6px;margin-bottom:10px}#rc button{display:grid;gap:2px;text-align:start;padding:9px 12px;border-radius:8px;background:#fff;border:2px solid #12261c22}#rc button[aria-pressed=true]{border-color:var(--teal);background:#e3f2ec}#rc i{font:400 14px 'Hind Siliguri',sans-serif}
+.card{position:fixed;left:50%;top:96px;transform:translateX(-50%);width:min(360px,calc(100% - 28px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;padding:14px 18px;display:grid;gap:4px;z-index:4;text-align:center}
+.card b{font:700 21px/1.3 'Baloo Da 2','Hind Siliguri',sans-serif}.card div{display:flex;gap:8px}.card.mid{top:50%;transform:translate(-50%,-50%)}.card.mid b{font-size:30px}
+#rh{position:fixed;left:50%;width:max-content;max-width:calc(100% - 20px);top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;z-index:2;white-space:nowrap}
+#rh b{font:700 24px/1.2 'Baloo Da 2','Hind Siliguri',sans-serif;font-variant-numeric:tabular-nums}#rh span{font-size:14px;grid-row:2;grid-column:1}#rh button{grid-row:1/3;grid-column:2;background:#ffffff26;border-radius:8px;padding:8px 12px}
+#rb{position:fixed;left:50%;width:max-content;top:34%;transform:translate(-50%,-50%);font:700 clamp(64px,16vw,130px)/1 'Baloo Da 2','Hind Siliguri',sans-serif;color:var(--yel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;z-index:2;pointer-events:none;white-space:nowrap}
+.racing #where,.racing #side,.racing #bar{display:none}
+#tags span.p{background:var(--teal);color:#fff;padding:1px 9px}
+@media(max-width:760px){.racing #mini{top:92px}}
+@media(max-height:560px){#side{grid-template-columns:auto auto;top:12px;right:164px}#where{max-width:calc(100% - 420px)}.sheet{bottom:12px}}
+</style>
+</head>
+<body>
+<canvas id="v" tabindex="0" aria-label="সিকৃবি ক্যাম্পাসের 3D দৃশ্য"></canvas>
+<div id="tags"></div>
+<div id="hud" hidden>
+  <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div><div id="wv"></div></div>
+  <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
+  <div id="side"><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bn">মতামত</button></div>
+  <div id="joy"><b></b></div>
+  <div id="hint" role="status"></div>
+  <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button></div>
+</div>
+<section id="places" class="sheet" hidden aria-label="জায়গার তালিকা"><header><h2>কোথায় যাবে?</h2><button id="px">বন্ধ</button></header><div id="plist"></div></section>
+<section id="notes" class="sheet" hidden aria-label="মতামত"><header><h2>মতামত</h2><button data-close>বন্ধ</button></header><div class="scr">
+  <form id="fform"><p>ম্যাপের কোন জিনিসটা পাল্টানো বা আরও ভালো করা দরকার?</p>
+    <label>তোমার নাম<input id="fn" maxlength="24" autocomplete="nickname"></label>
+    <label>কী পাল্টাতে চাও<textarea id="ft" rows="3" maxlength="500" placeholder="যেমন: এই গেটের রং আসলে সবুজ"></textarea></label>
+    <div id="fp"></div><button id="fs" class="main">মতামত পাঠাও</button><div id="fm" role="status"></div><small>নাম আর লেখা সবাই দেখতে পাবে।</small></form>
+  <button id="fa" class="alt" hidden>অ্যাডমিন হিসেবে সাইন ইন</button>
+  <div id="ff" role="group" aria-label="কোন মতামত দেখাবে"></div><div id="fl"></div></div></section>
+<section id="race" class="sheet" hidden aria-label="রিকশা রেস"><header><h2>রিকশা রেস</h2><button data-close>বন্ধ</button></header><div class="scr">
+  <label>তোমার নাম<input id="rn" maxlength="24" autocomplete="nickname"></label>
+  <p>রাস্তা বেছে নাও</p><div id="rc" role="group" aria-label="রেসের রাস্তা"></div>
+  <button id="ro" class="main">লাইভে রেসের আহ্বান দাও</button><button id="rs" class="alt">একা সময় মেপে চালাও</button><div id="rm" role="status"></div><small id="ro2"></small></div></section>
+<div id="ask" class="card" role="alertdialog" aria-labelledby="at" hidden><b id="at"></b><span id="ad"></span><div><button id="ay" class="main">রাজি, চলো</button><button id="ai" class="alt">এখন না</button></div></div>
+<div id="wait" class="card" role="status" hidden><span id="wt"></span><div><button id="wx" class="alt">বাতিল</button></div></div>
+<div id="rend" class="card mid" role="alertdialog" aria-labelledby="rt" hidden><b id="rt"></b><span id="rd"></span><div><button id="ra" class="main"></button><button id="rx" class="alt">বন্ধ</button></div></div>
+<div id="rh" hidden><b id="r1"></b><span id="r2"></span><button id="rq">রেস ছাড়ো</button></div><div id="rb" role="status" hidden></div>
+<section id="intro" hidden>
+  <h1>সিকৃবি 3D ক্যাম্পাস</h1>
+  <p>ক্যাম্পাসের আসল রাস্তা ধরে হাঁটো, রিকশায় ঘোরো, অথবা জায়গা বেছে দাও, নিজে নিজেই পৌঁছে যাবে।</p>
+  <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button></div><p id="iv"></p>
+  <small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small>
+</section>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="world.js?v=1"></script>
+<script src="backend.js?v=1"></script>
+<script src="live.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>
