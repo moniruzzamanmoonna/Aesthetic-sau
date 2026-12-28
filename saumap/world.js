@@ -9,6 +9,10 @@ function buildWorld(D, scene) {
   const COURTS = [{ p: [[22, -18], [60, -20]], w: 20 }, { p: [[-55, 87], [-54, 64]], w: 21 }];
   // ---------- height lookup on the same triangles as the ground mesh
   const h = D.h, nx = D.nx, ny = D.ny, S = D.s;
+  // hillocks behind the wall north of the halls: x, y, half length, half width, turn, rise. Places and sizes follow the satellite image, the height data smooths them away, so the rise is an estimate
+  const TILA = [[-87, 223, 33, 20, 0, 8], [-40, 212, 25, 20, 1.2, 7], [-13, 262, 38, 27, 0.4, 12], [-158, 232, 40, 31, 0.5, 11], [-82, 270, 34, 23, 0.3, 10], [-125, 312, 62, 27, 0, 12], [48, 312, 44, 30, 0.3, 11]];
+  const tila = (x, y) => { let m = 0; TILA.forEach(([a, b, l, w, t, e]) => { const u = x - a, v = y - b, c = Math.cos(t), s = Math.sin(t), q = 1 - ((u * c + v * s) / l) ** 2 - ((v * c - u * s) / w) ** 2; if (q > 0) m = Math.max(m, e * q * q * (3 - 2 * q)); }); return m; };
+  for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) h[j * nx + i] += 10 * tila(D.x0 + i * S, D.y0 + j * S);
   const hAt = (i, j) => h[Math.min(ny - 1, Math.max(0, j)) * nx + Math.min(nx - 1, Math.max(0, i))] / 10;
   const H = W.H = (x, y) => {
     const u = (x - D.x0) / S, v = (y - D.y0) / S, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
@@ -49,6 +53,8 @@ function buildWorld(D, scene) {
     { p: [[-68, -203.5], [-35, -198], [-12, -197], [-9, -211], [-25, -228], [-25, -243.5], [-58, -243.5], [-68, -228]], g: [5, 28] }];
   SHUT.forEach(s => { const n = s.p.length; s.p.forEach((a, i) => { const b = s.p[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]), at = k => [a[0] + (b[0] - a[0]) * k / L, a[1] + (b[1] - a[1]) * k / L];
     if (i !== s.g[0]) return D.wall.push(dens([a, b], 3)); const m = s.g[1]; s.at = at(m); s.u = [(b[0] - a[0]) / L, (b[1] - a[1]) / L]; D.wall.push(dens([a, at(m - 2.6)], 3), dens([at(m + 2.6), b], 3)); }); });
+  // boundary wall behind the lane from Zia hall to Osmani hall, with the hillocks outside it. Trees hide its exact line on the satellite image
+  D.wall.push(dens([[-61.3, 184], [-52, 178.6], [-29, 177], [12, 175.4]], 3));
   // ---------- far side of the Alurtol road, opposite the campus wall: road edge, drain, lamp posts, wall. The satellite image shows the drain and most of the wall
   // the lamp posts go on along the same side all the way to the Madani corner
   const FAR = W.far = { drain: [], wall: [], lamps: [] };
@@ -132,13 +138,14 @@ function buildWorld(D, scene) {
   // ---------- ground
   {
     const n = nx * ny, pos = new Float32Array(n * 3), c = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = [];
-    const A = col('#8cb257'), B = col('#6f9c46'), F = col('#4f8040'), P = col('#a4cc62'), K = col('#a5946c'), O = col('#a9aa7a'), t = new T.Color();
+    const A = col('#8cb257'), B = col('#6f9c46'), F = col('#4f8040'), P = col('#a4cc62'), K = col('#a5946c'), O = col('#a9aa7a'), R = col('#a8804f'), t = new T.Color();
     for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const k = j * nx + i, x = D.x0 + i * S, y = D.y0 + j * S, e = h[k] / 10;
       pos.set([x, e, -y], k * 3); uv.set([i / (nx - 1), j / (ny - 1)], k * 2);
       const w = 0.5 + 0.5 * Math.sin(x * 0.045 + Math.sin(y * 0.03) * 2) * Math.cos(y * 0.05);
       t.copy(A).lerp(B, w).lerp(F, Math.min(1, Math.max(0, (e - 5) / 9)));
       if (inside(D.park, x, y)) t.copy(F); else if (!inside(D.uni, x, y)) t.lerp(O, 0.45);
+      const ti = tila(x, y); if (ti) t.lerp(R, Math.min(0.8, ti / 5));
       if (inside(D.pitch, x, y)) t.copy(P);
       if (D.ponds.some(q => inside(q.p, x, y))) t.copy(K).multiplyScalar(0.7);
       c.set([t.r, t.g, t.b], k * 3);
@@ -557,7 +564,7 @@ function buildWorld(D, scene) {
   }
   const spot = (name, x, y, up = 5) => W.places.push({ name, x, y, top: H(x, y) + up, k: 'open', node: nearRoad(x, y) });
   spot(W.cafe.name, W.cafe.x, W.cafe.y, 6.6);
-  spot('কাঁঠাল চত্বর', -133, 25); spot('প্রেম চত্বর', 133, -133); spot('পানির ট্যাংক', -139.5, -36.5, 24); spot('ট্রাম্পি চত্বর', 2, -46); spot('স্বাধীনতা চত্বর', 13.5, -54, 7); spot('ছাগল উন্নয়ন কেন্দ্র', 292, -75, 9); spot('সিলেট ইঞ্জিনিয়ারিং কলেজ', 240, -255, 20); spot('জার্মান ঘাসের জমি', 187, -708, 4); spot('ইকো পার্ক', 235, 372, 9); spot('শাহ মাদানী ঈদগাহ মোড়', -247, -971, 8);
+  spot('কাঁঠাল চত্বর', -133, 25); spot('প্রেম চত্বর', 133, -133); spot('পানির ট্যাংক', -139.5, -36.5, 24); spot('স্বাধীনতা চত্বর', 13.5, -54, 7); spot('ছাগল উন্নয়ন কেন্দ্র', 292, -75, 9); spot('সিলেট ইঞ্জিনিয়ারিং কলেজ', 240, -255, 20); spot('জার্মান ঘাসের জমি', 187, -708, 4); spot('ইকো পার্ক', 235, 372, 9); spot('শাহ মাদানী ঈদগাহ মোড়', -247, -971, 8);
   // round brick court beside the road, east end of the lake
   {
     const x = 13.5, y = -54, z = Math.max(H(x, y), H(x + 5, y), H(x - 5, y), H(x, y + 5)), r = col('#a4452f'), r2 = col('#8f3a28'), p = col('#c08068'), cr = col('#d8d3bd'), arc = (R, a0, a1, h, hw, c, y0 = -1) => { const n = Math.ceil((a1 - a0) * R / 0.8); for (let i = 0; i < n; i++) { const a = a0 + (a1 - a0) * (i + 0.5) / n; boxOn(det, x + Math.cos(a) * R, y + Math.sin(a) * R, -Math.sin(a), Math.cos(a), (a1 - a0) * R / n / 2 + 0.03, hw, z + y0, z + h, c); } };
@@ -638,7 +645,7 @@ function buildWorld(D, scene) {
   const free = (x, y, r) => { if (clear.some(c => Math.hypot(x - c[0], y - c[1]) < c[2])) return false; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (M(x + a, y + b)) return false; return true; };
   for (let i = 0; i < 26000 && round.length < 3000; i++) {
     const x = D.x0 + rnd() * mw, y = D.y0 + rnd() * mh, u = inside(D.uni, x, y), z = H(x, y), pk = inside(D.park, x, y);
-    if (!free(x, y, 2.5) || rnd() > (pk ? 0.8 : u ? (y > 200 ? 0.12 : 0.35 + z / 14) : z > 8 ? 0.32 : 0.1)) continue;
+    if (!free(x, y, 2.5) || rnd() > (pk ? 0.8 : tila(x, y) ? 0.1 : u ? (y > 200 ? 0.12 : 0.35 + z / 14) : z > 8 ? 0.32 : 0.1)) continue;
     const core = u && !pk && z < 9, t = { x, y, z: z - 0.2, s: core ? 0.42 + rnd() * 0.3 : 0.75 + rnd() * 0.75, w: 0.85 + rnd() * 0.3, r: rnd() * 6, c: green[(rnd() * 5) | 0] };
     if (pk) t.s *= 1.35;
     if (!free(x, y, 2.7 * t.s * t.w + 0.3)) continue; // no crown hangs over a road, wall or roof

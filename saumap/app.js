@@ -114,7 +114,7 @@ function start(D) {
   const map = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
   addEventListener('keydown', e => {
     if (mode === 'intro' || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (e.code === 'Escape') { document.querySelectorAll('.sheet').forEach(s => s.hidden = true); return; }
+    if (e.code === 'Escape') { more(false); document.querySelectorAll('.sheet').forEach(s => s.hidden = true); return; }
     if (e.target.closest && e.target.closest('.sheet,.card,input,textarea')) return;
     const k = map[e.code]; if (k) { keys[k] = 1; e.preventDefault(); }
     else if (!e.repeat && e.code === 'KeyR') setMode(mode === 'ride' ? 'walk' : 'ride');
@@ -164,7 +164,11 @@ function start(D) {
   };
   const ext = { lock: false, path: null, race: null, frame: null }; // set by live.js while a race is on
   // the side buttons fade to half after 10 s, and come back when touched
-  let dimT; const wake = () => { $('side').classList.remove('dim'); clearTimeout(dimT); dimT = setTimeout(() => $('side').classList.add('dim'), 10000); };
+  let dimT; const wake = () => { $('side').classList.remove('dim'); clearTimeout(dimT); if ($('more').hidden) dimT = setTimeout(() => $('side').classList.add('dim'), 10000); };
+  // everything but the four main buttons sits behind the three dots; a choice or a touch anywhere else closes them
+  const more = on => { $('more').hidden = !on; $('bm').setAttribute('aria-expanded', on); wake(); };
+  $('bm').onclick = () => more($('more').hidden); $('more').addEventListener('click', () => more(false));
+  addEventListener('pointerdown', e => { if (!$('more').hidden && !$('mb').contains(e.target)) more(false); }, true);
   for (const e of ['pointerdown', 'pointerleave', 'focusin']) $('side').addEventListener(e, wake);
   const setMode = m => {
     if (ext.race && (m === 'walk' || m === 'drone' || m === 'cafe')) return hint(tr('রেস চলছে। আগে রেস শেষ করো বা ছেড়ে দাও।'), 4000);

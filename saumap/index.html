@@ -21,14 +21,14 @@ h1,h2{font-family:Roboto,'Noto Sans Bengali',sans-serif;margin:0;font-weight:700
 #tags span{position:absolute;left:0;top:0;white-space:nowrap;background:var(--paper);padding:3px 10px;border-radius:6px;font-weight:600;font-size:14px;box-shadow:0 2px 0 #12261c55;will-change:transform}
 #tags span.n{background:var(--ink);color:#fff;border-radius:20px;padding:2px 9px;font-size:13px}
 #tags span.g{background:var(--red);color:#fff}
-#intro{opacity:.99;position:fixed;left:0;right:0;bottom:0;padding:26px max(20px,5vw) 22px;background:var(--red);color:#fff;border-top:8px solid var(--yel);max-height:100%;overflow:auto}
-#intro h1{font-size:clamp(34px,6vw,52px);line-height:1.1}
-#intro p{margin:4px 0 16px;max-width:60ch}
-#go{display:flex;flex-wrap:wrap;gap:10px}
-#go button{padding:12px 22px;border-radius:8px;background:var(--yel);color:var(--ink);font-size:18px}
+#intro{opacity:.99;position:fixed;left:0;right:0;bottom:0;padding:12px max(18px,5vw) 12px;background:var(--red);color:#fff;border-top:5px solid var(--yel);max-height:100%;overflow:auto}
+#intro h1{font-size:clamp(25px,3.4vw,38px);line-height:1.2}
+#intro p{margin:0 0 8px;font-size:15px;line-height:1.4}
+#go{display:flex;gap:8px;max-width:460px}
+#go button{flex:1 1 auto;padding:8px 10px;border-radius:8px;background:var(--yel);color:var(--ink);font-size:16px}
 #go button+button{background:#fff}
-#nl{display:block;max-width:360px;font-weight:600}#nl input{display:block;width:100%;margin-top:4px;padding:11px 14px;border:3px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:600 18px/1.3 Roboto,'Noto Sans Bengali',sans-serif}#nl input:focus{outline:3px solid var(--yel);outline-offset:1px}#nl input[aria-invalid=true]{border-color:var(--yel)}#ne{min-height:24px;margin:2px 0 6px;font-weight:600;color:var(--yel)}
-#intro small{display:block;margin-top:14px;font-size:13px;line-height:1.45}
+#nl{display:flex;align-items:center;gap:10px;max-width:460px;font-weight:600;white-space:nowrap}#nl input{flex:1;min-width:0;padding:7px 12px;border:2px solid var(--ink);border-radius:8px;background:#fff;color:var(--ink);font:600 16px/1.4 Roboto,'Noto Sans Bengali',sans-serif}#nl input:focus{outline:3px solid var(--yel);outline-offset:1px}#nl input[aria-invalid=true]{border-color:var(--yel)}#ne{min-height:8px;padding-top:3px;font-size:15px;line-height:1.5;font-weight:600;color:var(--yel)}
+#intro small{display:block;margin-top:4px;font-size:13px;line-height:1.45;max-height:30vh;overflow:auto}#intro summary{width:max-content;padding:5px 0;font-size:14px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 #intro a{color:#fff}
 #where{position:fixed;left:14px;top:12px;max-width:calc(100% - 190px);background:var(--paper);border-radius:8px;padding:8px 14px;box-shadow:0 3px 0 #12261c55}
 #where h2{font-size:20px;line-height:1.25}
@@ -47,7 +47,7 @@ h1,h2{font-family:Roboto,'Noto Sans Bengali',sans-serif;margin:0;font-weight:700
 #plist button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:start;background:none;padding:10px;border-radius:8px;align-items:center}
 #plist button:hover{background:#ffeeb8}
 #plist i{font:400 14px Roboto,'Noto Sans Bengali';white-space:nowrap}
-#hint{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#12261ce6;color:#fff;padding:8px 16px;border-radius:8px;width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px}
+#hint{pointer-events:none;position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#12261ce6;color:#fff;padding:8px 16px;border-radius:8px;width:max-content;max-width:calc(100% - 32px);text-align:center;font-size:15px}
 #joy{position:fixed;left:22px;bottom:84px;width:132px;height:132px;border-radius:50%;background:#fffdf466;border:3px solid #fffdf4cc;touch-action:none;display:none;cursor:grab}
 #joy b{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px;border-radius:50%;background:var(--paper);box-shadow:0 3px 0 #12261c55}
 #joy.on{display:block}
@@ -56,11 +56,11 @@ h1,h2{font-family:Roboto,'Noto Sans Bengali',sans-serif;margin:0;font-weight:700
 @media(max-width:760px){#joy.on~#hint{bottom:232px}}
 #load{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:var(--red);color:#fff;z-index:9;padding:20px}
 #load h1{font-size:40px}
-@media(max-width:560px){#mini{width:104px;height:119px}#side{top:141px}#where{max-width:calc(100% - 136px)}#where h2{font-size:17px}#bar button{padding:8px 11px}#intro{padding-top:18px}}
+@media(max-width:560px){#mini{width:104px;height:119px}#side{top:141px}#where{max-width:calc(100% - 136px)}#where h2{font-size:17px}#bar button{padding:8px 11px}}
 @media(max-width:760px) and (max-height:760px){#side{gap:5px}#side button{padding:5px 12px;min-height:37px;font-size:15px}}
 @media(max-height:480px){#side{gap:5px}#side button{padding:4px 12px;min-height:36px;font-size:15px}#mini{height:140px;width:122px}}
 #iv:empty{display:none}
-#intro #iv{margin:12px 0 0;font-weight:600}
+#intro #iv{margin:8px 0 0;font-weight:600}
 .sheet{position:fixed;right:12px;top:12px;bottom:80px;width:min(360px,calc(100% - 24px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:3}
 .sheet header{display:flex;align-items:center;justify-content:space-between;padding:10px 8px 6px 18px}
 .sheet h2{font-size:22px}.sheet header button{background:none;padding:0 12px}
@@ -84,7 +84,10 @@ button:disabled{opacity:.5;cursor:default}
 .card{position:fixed;left:50%;top:96px;transform:translateX(-50%);width:min(360px,calc(100% - 28px));background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;padding:14px 18px;display:grid;gap:4px;z-index:4;text-align:center}
 .card b{font:700 21px/1.3 Roboto,'Noto Sans Bengali',sans-serif}.card div{display:flex;gap:8px}.card.mid{top:50%;transform:translate(-50%,-50%)}.card.mid b{font-size:30px}.card #tk{flex-wrap:wrap;margin-top:10px;padding-top:12px;border-top:2px solid #12261c22}#tk[hidden]{display:none}#tt{flex:1 0 100%}
 .card.sm{left:12px;top:84px;transform:none;width:min(232px,calc(100% - 158px));padding:8px 10px 10px;gap:2px;border-radius:10px;box-shadow:0 3px 0 #12261c55;text-align:start;font-size:13px;line-height:1.4}.card.sm b{font-size:16px;overflow-wrap:anywhere}.card.sm div{gap:6px}.card.sm button{min-height:36px;margin-top:6px;padding:5px 8px;font-size:14px;border-radius:7px}#hud[hidden]~.card.sm{top:12px}
+#mb{position:relative;grid-column:-2}#side:has(#more:not([hidden])){z-index:3}#side #bm{display:grid;gap:4px;place-content:center;width:46px;padding:0}#bm i{width:5px;height:5px;border-radius:50%;background:var(--ink)}#bm[data-on]{outline:3px solid var(--yel)}
+#more:not([hidden]){position:absolute;right:0;top:calc(100% + 6px);z-index:3;display:grid;width:max-content;padding:5px;border-radius:10px;background:var(--paper);box-shadow:0 6px 18px #12261c66}#side #more button{text-align:left;box-shadow:none;border-radius:6px}#side #more button:hover{background:#12261c14}
 #side{transition:opacity .6s}#side.dim:not(:has(:focus-visible)){opacity:.5}@media(hover:hover){#side.dim:hover{opacity:1}}
+@media(max-height:480px){#intro>p:not([id]),#by br{display:none}#by a{margin-right:8px}#intro details[open]{padding-bottom:4px}}
 @media(max-height:480px){.card.sm{left:260px;top:66px}}
 .incafe #side,.incafe #mini{display:none}
 #chat{position:fixed;right:12px;top:12px;bottom:12px;width:340px;background:var(--paper);border-radius:12px;box-shadow:0 6px 0 #12261c44;display:flex;flex-direction:column;z-index:2;padding:8px 14px 12px}
@@ -99,7 +102,7 @@ button:disabled{opacity:.5;cursor:default}
 #tv{margin:0 0 10px}#tv button{flex:1;min-height:44px;font-size:15px}#to .lk{background:none;padding:0;min-height:30px;font-size:14px;color:#a8141b;text-decoration:underline}
 #to{list-style:none;margin:0;padding:0}#to li{display:flex;align-items:center;gap:12px;padding:9px 8px;border-bottom:1px solid #12261c2b}#to li.me{background:#ffeeb8;border-radius:8px}#to span{font:700 20px/1 Roboto,'Noto Sans Bengali',sans-serif;min-width:24px;text-align:center}#to div{flex:1}#to b{display:block;overflow-wrap:anywhere;line-height:1.3}#to i{font:400 13px Roboto,'Noto Sans Bengali',sans-serif}#to em{font:700 24px/1 Roboto,'Noto Sans Bengali',sans-serif}#tp:empty{display:none}
 #pl span{display:block;overflow-wrap:anywhere;font-size:14px}#pl .me{font-weight:600}
-#intro .lang{float:right;background:#fff;color:var(--ink);border-radius:8px;padding:8px 16px;margin:0 0 6px 12px}
+#intro .lang{float:right;background:#fff;color:var(--ink);border-radius:8px;padding:5px 12px;min-height:36px;margin:0 0 4px 12px;font-size:15px}
 #rh{position:fixed;left:50%;width:max-content;max-width:calc(100% - 20px);top:12px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:12px;padding:8px 10px 8px 18px;display:grid;grid-template-columns:auto auto;gap:0 14px;align-items:center;z-index:2;white-space:nowrap}
 #rh b{font:700 24px/1.2 Roboto,'Noto Sans Bengali',sans-serif;font-variant-numeric:tabular-nums}#rh span{font-size:14px;grid-row:2;grid-column:1}#rh button{grid-row:1/3;grid-column:2;background:#ffffff26;border-radius:8px;padding:8px 12px}
 #rb{position:fixed;left:50%;width:max-content;top:34%;transform:translate(-50%,-50%);font:700 clamp(64px,16vw,130px)/1 Roboto,'Noto Sans Bengali',sans-serif;color:var(--yel);-webkit-text-stroke:10px var(--ink);paint-order:stroke fill;z-index:2;pointer-events:none;white-space:nowrap}
@@ -109,7 +112,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-height:560px),(min-width:761px) and (max-height:700px){#side{grid-template-columns:auto auto;top:12px;right:164px}#where{max-width:calc(100% - 420px)}.sheet{bottom:12px}}
 #lv{background:var(--teal);color:#fff;border-radius:8px;padding:8px 12px;margin:2px 0 12px;font:700 19px/1.3 Roboto,'Noto Sans Bengali',sans-serif}
 #ver{text-wrap:balance;margin:14px 0 0;font-size:16px;font-weight:600}
-#intro #by{margin:10px 0 0}
+#intro #by{margin:4px 0 0;font-size:14px}
 #cr{position:fixed;right:12px;bottom:84px;text-align:right;font-size:13px;line-height:1.45;color:#fff;background:#12261cb3;border-radius:8px;padding:6px 11px;pointer-events:none;animation:crf 1.5s 10s forwards}
 @keyframes crf{to{opacity:0;visibility:hidden}}
 @media(max-width:560px){#cr{max-width:190px}}
@@ -126,7 +129,7 @@ button:disabled{opacity:.5;cursor:default}
 <div id="hud" hidden>
   <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div></div>
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
-  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="bt">বিকাল করো</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><button id="bn">মতামত</button><button id="bh" hidden></button><button class="lang">English</button></div>
+  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><div id="mb"><button id="bm" aria-label="আরও" aria-expanded="false" aria-controls="more"><i></i><i></i><i></i></button><div id="more" hidden><button id="bt">বিকাল করো</button><button id="bn">মতামত</button><button id="bh" hidden></button><button class="lang">English</button></div></div></div>
   <div id="joy"><b></b></div>
   <button id="nb" hidden>নাইট্রো</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
@@ -158,15 +161,15 @@ button:disabled{opacity:.5;cursor:default}
   <p>ক্যাম্পাসের আসল রাস্তা ধরে হাঁটো, রিকশায় ঘোরো, অথবা জায়গা বেছে দাও, নিজে নিজেই পৌঁছে যাবে।</p>
   <label id="nl">তোমার নাম<input id="nm" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="যেকোনো নাম দিতে পারো" aria-describedby="ne"></label><div id="ne" role="alert"></div>
   <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <a href="https://www.facebook.com/moonna2" target="_blank" rel="noopener"><b>Muhammad Moniruzzaman</b></a><br>Session 22-23, Agricultural Economics Faculty</p>
-  <small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small>
+  <details id="info"><summary>আরো তথ্য</summary><small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small></details>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="10" data-at="2026-12-28T19:43:12Z"></p></div></div>
-<script src="lang.js?v=10"></script>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="11" data-at="2026-12-28T20:07:27Z"></p></div></div>
+<script src="lang.js?v=11"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="world.js?v=10"></script>
-<script src="backend.js?v=10"></script>
-<script src="cafe.js?v=10"></script>
-<script src="live.js?v=10"></script>
-<script src="app.js?v=10"></script>
+<script src="world.js?v=11"></script>
+<script src="backend.js?v=11"></script>
+<script src="cafe.js?v=11"></script>
+<script src="live.js?v=11"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
