@@ -1333,6 +1333,7 @@ footer{background:var(--deep)!important;border-top:1px solid var(--border)!impor
     <span class="nav-brand">Aesthetic SAU</span>
   </a>
   <ul class="nav-links">
+    <li><a href="stranger.html" class="nav-strong">Strangers</a></li>
     <li><a href="sau-ratings.html" class="nav-strong">SAU Ratings</a></li>
     <li><a href="snapp.html" class="nav-strong nav-snapp" title="SNapp by Aesthetic SAU">SNapp<span class="nav-snapp-by"> by Aesthetic SAU</span></a></li>
     <li class="nav-bday"><a href="birthday.html">Birthdays</a></li>
@@ -1359,6 +1360,7 @@ footer{background:var(--deep)!important;border-top:1px solid var(--border)!impor
 </button>
 </nav>
 <div class="nav-mobile-menu" id="mob-menu">
+  <a href="stranger.html" onclick="toggleMenu()">💬 স্ট্রেঞ্জারদের সাথে কথা বলো</a>
   <a href="sau-ratings.html" onclick="toggleMenu()">SAU Ratings</a>
   <a href="snapp.html" onclick="toggleMenu()">SNapp by Aesthetic SAU</a>
   <a href="birthday.html" onclick="toggleMenu()">🎂 Birthday Mate</a>
@@ -1400,6 +1402,10 @@ footer{background:var(--deep)!important;border-top:1px solid var(--border)!impor
 </section>
 
 <section id="featured" class="feat"><div class="feat-grid">
+  <a class="feat-card feat-stranger" href="stranger.html">
+    <span class="feat-tag">SAU Strangers</span><h3>💬 স্ট্রেঞ্জারদের সাথে কথা বলো</h3>
+    <p>SAU-এর একজন অচেনা মানুষের সাথে চ্যাট করো। সাইনআপ লাগবে না, নাম-পরিচয়ও না।</p>
+    <span class="feat-cta">চ্যাট শুরু করো &rarr;</span></a>
   <a class="feat-card" href="sau-ratings.html">
     <span class="feat-tag">New</span><h3>SAU Ratings</h3>
     <p>Rate campus events, food and places from 1 to 10. 100% anonymous, no login.</p>
@@ -4942,5 +4948,37 @@ html[data-mode] .gc-teaser-icon{color:var(--tx3)!important;opacity:1}
 <!-- Birthday Mate (Phase 1): twins, today, calendar, wishes -->
 <script src="js/bday-core.js"></script>
 <script type="module" src="js/bday-home.js"></script>
+<!-- SAU STRANGERS POP-UP: slides up a few seconds after the page opens; once closed or opened it stays away for the day -->
+<style>
+html:root body .feat-grid .feat-card.feat-stranger{grid-column:1/-1;border:2px solid var(--green)!important}
+/* room for the extra menu link */
+@media(max-width:1500px){.nav-links{gap:2px!important}.nav-links a{padding:7px 8px!important}}
+.feat-stranger h3{font-family:'Noto Serif Bengali',var(--serif);line-height:1.4}
+.st-pop{position:fixed;right:20px;bottom:max(20px,env(safe-area-inset-bottom));z-index:290;width:min(340px,calc(100vw - 32px));background:var(--card);color:var(--white);border:1px solid var(--green);border-radius:18px;padding:16px 18px;box-shadow:0 16px 44px rgba(0,0,0,.25);animation:stUp .35s ease-out}
+.st-pop[hidden]{display:none}
+.st-pop b{display:block;font-size:16px;line-height:1.5;padding-right:34px}
+.st-pop p{font-size:14px;line-height:1.6;color:var(--muted);margin:4px 0 12px}
+.st-pop a{display:block;text-align:center;background:var(--green);color:var(--card);font-weight:700;font-size:15px;padding:11px;border-radius:99px;text-decoration:none}
+.st-pop button{position:absolute;top:8px;right:8px;width:36px;height:36px;border:0;border-radius:50%;background:none;color:var(--muted);font-size:16px;cursor:pointer}
+@keyframes stUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+@media(max-width:600px){.st-pop{right:16px}}
+@media(prefers-reduced-motion:reduce){.st-pop{animation:none}}
+</style>
+<div class="st-pop" id="st-pop" role="region" aria-label="SAU Strangers" hidden>
+  <button type="button" id="st-pop-x" aria-label="বন্ধ করো">&#10005;</button>
+  <b>💬 স্ট্রেঞ্জারদের সাথে কথা বলো</b>
+  <p>SAU-এর একজন অচেনা মানুষকে হাই বলো। সাইনআপ নেই।</p>
+  <a href="stranger.html" id="st-pop-go">চ্যাট শুরু করো &rarr;</a>
+</div>
+<script>
+(function(){
+  var KEY = 'sau-stranger-pop', pop = document.getElementById('st-pop'), today = new Date().toDateString();
+  function done(){ pop.hidden = true; try{ localStorage.setItem(KEY, today); }catch(e){} }
+  try{ if(localStorage.getItem(KEY) === today) return; }catch(e){}
+  document.getElementById('st-pop-x').onclick = done;
+  document.getElementById('st-pop-go').addEventListener('click', done);
+  setTimeout(function(){ pop.hidden = false; }, 4000);
+})();
+</script>
 </body>
 </html>
