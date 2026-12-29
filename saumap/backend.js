@@ -31,9 +31,10 @@ async function firebaseBackend() {
   db.ref('.info/connected').on('value', s => { up = !!s.val(); if (up) mine.onDisconnect().remove().then(push); });
   const fastRefs = new Map();
   // Stranger chat: stranger.html keeps its own anonymous sign-in in an app named 'stranger'. The same name and key here give the same person.
-  let sg = null; const stranger = async () => {
-    if (!sg) { const c = window.SAU_FIREBASE || { apiKey: 'AIzaSyD5Ee8qZulCbxGPa3w7UdgEwYscfb8pxck', authDomain: 'aesthetic-sau.firebaseapp.com', databaseURL: 'https://aesthetic-sau-default-rtdb.firebaseio.com', projectId: 'aesthetic-sau', appId: '1:584202645287:web:7893dd0af00cdb04d30302' }, a = firebase.initializeApp(c, 'stranger'); sg = { auth: a.auth(), db: a.database() }; if (emu) { sg.auth.useEmulator(emu.auth, { disableWarnings: true }); sg.db.useEmulator(emu.host, emu.port); } }
+  let sg = null, onWarn = null; const stranger = async () => {
+    if (!sg) { const c = window.SAU_FIREBASE || { apiKey: 'AIzaSyD5Ee8qZulCbxGPa3w7UdgEwYscfb8pxck', authDomain: 'aesthetic-sau.firebaseapp.com', databaseURL: 'https://aesthetic-sau-default-rtdb.firebaseio.com', projectId: 'aesthetic-sau', appId: '1:584202645287:web:7893dd0af00cdb04d30302' }, a = firebase.initializeApp(c, 'stranger'); sg = { auth: a.auth(), db: a.database() }; if (emu) { sg.auth.useEmulator(emu.auth, { disableWarnings: true }); sg.db.useEmulator(emu.host, emu.port); } sg.fresh = 1; }
     const u = await new Promise((ok, no) => { const off = sg.auth.onAuthStateChanged(u => { off(); u ? ok(u) : sg.auth.signInAnonymously().then(c => ok(c.user), no); }); });
+    if (sg.fresh) { sg.fresh = 0; const w = sg.db.ref('stranger-warnings/' + u.uid); w.on('value', s => { const v = s.val(), t = typeof v === 'string' ? v : v && v.msg; if (t && onWarn) onWarn(String(t).slice(0, 300), () => w.remove().catch(() => {})); }, () => {}); }
     const b = (await sg.db.ref('stranger-bans/' + u.uid).get()).val(); if (b && (typeof b !== 'object' || !b.until || b.until > Date.now())) throw Error('banned');
     return { uid: u.uid, db: sg.db };
   };
@@ -45,7 +46,7 @@ async function firebaseBackend() {
     fast(rid, o) { let r = fastRefs.get(rid); if (!r) { r = root.child('race/' + rid + '/' + key); r.onDisconnect().remove(); fastRefs.set(rid, r); } r.set(o).catch(() => {}); },
     onFast(rid, cb) { const r = root.child('race/' + rid), h = r.on('value', s => { const v = s.val() || {}; for (const k in v) if (k !== key) cb(k, v[k]); }); return () => { r.off('value', h); const m = fastRefs.get(rid); if (m) { m.remove().catch(() => {}); fastRefs.delete(rid); } }; },
     // Two racers agree to talk. Only the two of them can read saumap/talk/<one>~<other>; nothing opens unless both said yes.
-    talk(foe, rid, first, cb) {
+    talk(foe, rid, first, cb, stay) { // stay: a chat that stays on the map; an admin can read it only after a report
       const fu = foe.slice(0, foe.lastIndexOf('_')); if (!fu || fu === uid) return null;
       const pair = root.child('talk/' + (first ? uid + '~' + fu : fu + '~' + uid)), own = pair.child(uid), his = pair.child(fu); let me = null, v = null, over = false, busy = false;
       const put = o => own.set({ q: rid, t: SV.TIMESTAMP, ...o });
@@ -54,12 +55,25 @@ async function firebaseBackend() {
         if (over || !v || !me) return;
         if (!first) { if (typeof v.r === 'string' && /^[-\w]{10,40}$/.test(v.r)) end('go', v.r); return; }
         if (busy || !v.y || typeof v.s !== 'string') return; busy = true;
-        try { const r = me.db.ref('stranger-rooms').push().key; await me.db.ref('stranger-rooms/' + r).set({ c: SV.TIMESTAMP, members: { a: me.uid, b: v.s } }); await put({ y: true, s: me.uid, r }); end('go', r); } catch { end('fail'); }
+        try { const r = me.db.ref('stranger-rooms').push().key; await me.db.ref('stranger-rooms/' + r).set({ c: SV.TIMESTAMP, members: { a: me.uid, b: v.s }, ...(stay ? { map: 1 } : {}) }); await put({ y: true, s: me.uid, r }); end('go', r); } catch { end('fail'); }
       };
       const h = his.on('value', s => { const w = s.val(); if (over) return; if (!w || w.q !== rid) { if (v) end('gone'); return; } v = w; if (!v.y) return end('no'); if (!me) cb('asked'); step(); }, () => end('fail'));
       return {
         async yes() { const m = await stranger(); if (over) return; own.onDisconnect().remove(); await put({ y: true, s: m.uid }); me = m; step(); },
         no() { if (over) return; over = true; his.off('value', h); own.onDisconnect().remove(); put({ y: false }).catch(() => {}); }
+      };
+    },
+    // two people going round together: throws 'banned' for somebody the Stranger moderators have banned
+    allowed: () => stranger(), set warned(f) { onWarn = f; },
+    // their private chat, a room of the Stranger page. It is deleted once both have left, unless it was reported.
+    room(r, cb, stopped) {
+      const { db } = sg, me = sg.auth.currentUser.uid, R = db.ref('stranger-rooms/' + r), M = R.child('msgs'), gone = R.child('gone/' + me), ban = db.ref('stranger-bans/' + me); let over = false; gone.onDisconnect().set(SV.TIMESTAMP);
+      const h = M.on('value', s => { const l = []; s.forEach(c => { const v = c.val(); l.push({ id: c.key, t: v.x, own: v.u === me }); }); cb(l); }, () => {}), k = ban.on('value', s => { const v = s.val(); if (v && (typeof v !== 'object' || !v.until || v.until > Date.now() + ahead)) stopped(); }, () => {});
+      const off = () => { over = true; M.off('value', h); ban.off('value', k); };
+      return {
+        send: t => M.push().set({ u: me, x: t, t: SV.TIMESTAMP }),
+        async report(why) { await R.child('reported/' + me).set(SV.TIMESTAMP); await db.ref('stranger-reports').push({ r: why, t: SV.TIMESTAMP, rid: r, by: me }); },
+        async leave() { if (over) return; off(); gone.onDisconnect().cancel(); try { await R.child('left/' + me).set(SV.TIMESTAMP); await gone.set(SV.TIMESTAMP); await R.remove(); } catch {} } // the last to leave deletes it
       };
     },
     addNote(n) { return root.child('notes').push({ ...n, u: uid, at: SV.TIMESTAMP }); },

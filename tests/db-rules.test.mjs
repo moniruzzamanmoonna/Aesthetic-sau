@@ -564,3 +564,28 @@ test('saumap cafeteria chat: signed, slow, open to read, admins delete and block
   await assertSucceeds(v.ref('saumap/live/visitor1_abc123').set({ n: 'Nil', m: 'cafe', s: 3, e: 2, t: TS }));
   await assertFails(v.ref('saumap/live/visitor1_abc123').set({ n: 'Nil', m: 'cafe', s: 32, t: TS }));
 });
+
+test('saumap live: icon, a request to one person and going round together', async () => {
+  const v = env.authenticatedContext('visitor1').database(), me = v.ref('saumap/live/visitor1_abc123'), base = { n: 'Nil', f: 1, t: TS }, u = { k: 1, to: 'visitor2_abc123', id: 'req1' };
+  await assertSucceeds(me.set({ ...base, u }));
+  await assertSucceeds(me.set({ ...base, b: 1, u: { ...u, k: 5, r: 1 } }));
+  await assertFails(me.set({ ...base, f: 2 }));
+  await assertFails(me.set({ ...base, u: { ...u, k: 9 } }));
+  await assertFails(me.set({ ...base, u: { k: 1, id: 'req1' } }));
+  await assertFails(me.set({ ...base, u: { ...u, text: 'hello' } }));
+  await assertFails(v.ref('saumap/live/visitor2_abc123').set({ ...base, u }));
+});
+
+test('stranger rooms: an admin reads a chat from the map only after a report; other rooms as before', async () => {
+  const a = env.authenticatedContext('u1').database(), adm = env.authenticatedContext('adm', ADMIN).database(), room = { c: TS, members: { a: 'u1', b: 'u2' } };
+  await assertSucceeds(a.ref('stranger-rooms/plain').set(room));
+  await assertSucceeds(adm.ref('stranger-rooms/plain').get());
+  await assertSucceeds(a.ref('stranger-rooms/onmap').set({ ...room, map: 1 }));
+  await assertSucceeds(a.ref('stranger-rooms/onmap/msgs/m1').set({ u: 'u1', x: 'hi', t: TS }));
+  await assertFails(adm.ref('stranger-rooms/onmap').get());
+  await assertFails(env.authenticatedContext('u3').database().ref('stranger-rooms/onmap').get());
+  await assertFails(adm.ref('stranger-rooms/onmap/reported/adm').set(TS));
+  await assertSucceeds(a.ref('stranger-rooms/onmap/reported/u1').set(TS));
+  await assertSucceeds(adm.ref('stranger-rooms/onmap').get());
+  await assertFails(a.ref('stranger-rooms/other').set({ ...room, map: 2 }));
+});

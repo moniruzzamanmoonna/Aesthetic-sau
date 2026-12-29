@@ -244,9 +244,12 @@
     },
     "stranger-rooms": {
       "$rid": {
-        ".read": "(auth != null && (data.child('members').child('a').val() === auth.uid || data.child('members').child('b').val() === auth.uid)) || (auth != null && auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com'))",
+        ".read": "(auth != null && (data.child('members').child('a').val() === auth.uid || data.child('members').child('b').val() === auth.uid)) || ((!data.child('map').exists() || data.child('reported').exists()) && (auth != null && auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com')))",
         ".write": "auth != null && ((!data.exists() && (!root.child('stranger-bans').child(auth.uid).exists() || (root.child('stranger-bans').child(auth.uid).child('until').exists() && root.child('stranger-bans').child(auth.uid).child('until').val() < now)) && newData.child('members').child('a').val() === auth.uid) || (!newData.exists() && !data.child('reported').exists() && (data.child('members').child('a').val() === auth.uid || data.child('members').child('b').val() === auth.uid) && data.child('gone').child(data.child('members').child('a').val()).exists() && data.child('gone').child(data.child('members').child('b').val()).exists()) || (!newData.exists() && data.child('members').child('a').val() === auth.uid && !data.child('msgs').exists() && !data.child('reported').exists())) || (!newData.exists() && auth != null && auth.token.email_verified === true && (auth.token.email === 'aestheticsau3100@gmail.com' || auth.token.email === 'moniruzzamanmoonna@gmail.com')) || (auth != null && !newData.exists() && !data.child('reported').exists() && (data.child('members').child('a').val() === auth.uid || data.child('members').child('b').val() === auth.uid) && data.child('friend').child(data.child('members').child('a').val()).exists() && data.child('friend').child(data.child('members').child('b').val()).exists())",
         ".validate": "newData.hasChildren(['members','c'])",
+        "map": {
+          ".validate": "newData.isNumber() && newData.val() === 1"
+        },
         "c": {
           ".validate": "newData.isNumber() && newData.val() === now"
         },
@@ -572,6 +575,30 @@
           },
           "t": {
             ".validate": "newData.val() === now"
+          },
+          "f": {
+            ".validate": "newData.isNumber() && (newData.val() === 0 || newData.val() === 1)"
+          },
+          "b": {
+            ".validate": "newData.isNumber() && newData.val() === 1"
+          },
+          "u": {
+            ".validate": "newData.hasChildren(['k', 'to', 'id'])",
+            "k": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+            },
+            "to": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "id": {
+              ".validate": "newData.isString() && newData.val().length <= 12"
+            },
+            "r": {
+              ".validate": "newData.isNumber() && newData.val() === 1"
+            },
+            "$other": {
+              ".validate": false
+            }
           },
           "v": {
             ".validate": "newData.isNumber()"

@@ -121,6 +121,19 @@ button:disabled{opacity:.5;cursor:default}
 @media(min-width:900px){#cr{bottom:14px}}
 #nb:not([hidden])~#cr{bottom:186px}
 @media(max-width:560px){#nb:not([hidden])~#cr{right:auto;left:12px;max-width:236px;bottom:300px;text-align:left}}
+#pg{position:fixed;left:50%;bottom:138px;transform:translateX(-50%);background:var(--yel);border-radius:10px;padding:10px 20px;font-weight:700;box-shadow:0 3px 0 #12261c55;white-space:nowrap}#joy.on~#pg{bottom:138px}@media(max-width:760px){#joy.on~#pg{bottom:296px}}
+.inkick #where,.inkick #side,.inkick #bar,.inkick #mini,.inkick #joy,.inkick #cr{display:none}.inkick #hint,.inkick #joy.on~#hint{bottom:auto;top:118px}#hud.inkick~#rb{top:auto;bottom:16%;font-size:clamp(54px,9vw,76px)}
+#pk{position:fixed;left:50%;top:12px;transform:translateX(-50%);width:min(390px,calc(100% - 20px));background:var(--ink);color:#fff;border-radius:12px;padding:8px 10px 8px 16px;z-index:2}#pk:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}#ps{min-width:0}#ps>div{display:flex;align-items:center;gap:10px}#ps b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}#ps em{font:700 19px/1.4 Roboto,'Noto Sans Bengali',sans-serif;min-width:18px;text-align:right}.dots{display:flex;gap:5px}.dots i{width:13px;height:13px;border-radius:50%;border:2px solid #ffffff80}.dots .in{background:#38c172;border-color:#38c172}.dots .no{background:#e5484d;border-color:#e5484d}#pq{background:#ffffff26;border-radius:8px;padding:8px 12px;font-size:15px}#pr{grid-column:1/3;font-weight:600;color:var(--yel)}
+#pb{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(390px,calc(100% - 20px));background:var(--paper);border-radius:12px;padding:10px;z-index:2;box-shadow:0 3px 0 #12261c55}#pb:not([hidden]){display:flex;gap:12px;align-items:center}#pw{position:relative;flex:1;height:22px;border-radius:6px;background:linear-gradient(90deg,#b9c3bb 0 50%,#38c172 50% 82%,#e5484d 82%)}#pw b{position:absolute;top:-5px;bottom:-5px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink)}#pf{width:auto;margin:0;padding:12px 26px;font-size:19px;font-weight:700}
+@media(max-height:480px) and (min-width:700px){.inkick #hint,.inkick #joy.on~#hint{left:auto;right:12px;top:12px;transform:none;max-width:200px;font-size:13px;padding:8px 12px}#hud.inkick~#rb{bottom:2%}#pk{left:12px;transform:none}#pb{left:auto;right:12px;transform:none;width:300px}}
+#nr{display:flex;gap:10px;align-items:center;max-width:460px}#nr #nl{flex:1}.figs{display:flex;gap:6px}.figs button{width:46px;height:46px;min-height:46px;padding:0;border-radius:50%;background:#fff;border:3px solid transparent;opacity:.6;display:grid;place-items:center}.figs button[aria-pressed=true]{border-color:var(--yel);opacity:1;box-shadow:0 0 0 2px var(--ink)}.fc{display:block;width:100%;height:100%;border-radius:50%;background-size:cover}
+.mef{display:flex;align-items:center;justify-content:space-between;font-weight:600;padding:4px 2px 8px}#duos .dp{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #12261c2b}#duos .dp .fc{flex:none;width:36px;height:36px}#duos .dp div{flex:1}#duos .dp b{display:block;line-height:1.3;overflow-wrap:anywhere}#duos .dp span{font-size:13px}#duos .dp button{flex:none;padding:6px 11px;border-radius:7px;background:#12261c14;font-size:14px}#duos .dp .y{background:var(--yel)}#dn{margin-top:16px}#dm{font-size:14px;font-weight:600;color:#a8141b}
+#tags span.f0::before,#tags span.f1::before{content:"";display:inline-block;width:18px;height:18px;margin:0 5px 0 -4px;vertical-align:-4px;border-radius:50%;background:var(--f0) center/cover}#tags span.f1::before{background-image:var(--f1)}#tags span.p{cursor:pointer}
+#dask #dz{background:none;min-height:30px;padding:2px;font-size:13px;text-decoration:underline;font-weight:400}
+#duo{position:fixed;left:12px;top:84px;width:min(290px,calc(100% - 158px));background:var(--paper);border-radius:10px;box-shadow:0 3px 0 #12261c55;padding:8px 10px 10px;z-index:3}#du{display:flex;align-items:center;gap:8px}#du .fc{flex:none;width:28px;height:28px}#du b{font-size:16px;line-height:1.3;overflow-wrap:anywhere}#ds{font-size:13px}#da,#dr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#da button,#dr button{flex:1 0 auto;min-height:38px;padding:5px 9px;font-size:14px;border-radius:7px;background:#12261c14}#db.hot,#dnr{background:var(--yel)!important}#dg{color:#a8141b}#dr{border-top:2px solid #12261c1f;padding-top:8px}#dr span{flex:1 0 100%;font-size:14px;font-weight:600}#dl2{width:100%;text-align:start;min-height:34px;margin-top:6px;padding:5px 10px;border-radius:4px 10px 10px;background:#12261c12;font-size:14px;font-weight:400;overflow-wrap:anywhere}
+#duo.big{width:min(320px,calc(100% - 24px))}#dh{height:min(220px,34vh);overflow:auto;overscroll-behavior:contain;margin-top:6px;border-top:2px solid #12261c1f;-webkit-user-select:text;user-select:text}#dh>div{margin:5px 30px 5px 0;padding:5px 10px;border-radius:4px 12px 12px;background:#12261c12;width:fit-content}#dh>.own{margin:5px 0 5px auto;border-radius:12px 4px 12px 12px;background:#d9eee6}#dh p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}#dh .none{font-size:12.5px;opacity:.8;padding:6px 0}#de{display:flex;gap:6px;margin-top:6px}#de input{margin:0;flex:1;padding:7px 10px}#de .main{width:auto;margin:0;padding:6px 12px}
+#hud.incafe~#duo,#hud.inkick~#duo,#hud.racing~#duo{display:none}#duo{background:#fffdf380;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:none;text-shadow:0 0 3px #fffdf3,0 0 6px #fffdf3,0 0 9px #fffdf3}#dh>div{background:#fffdf3cc}#dh>.own{background:#d9eee6cc}#dh .none{opacity:1}#da button,#dr button,#dl2{background:#fffdf3bf}#de input{background:#fffdf38c}@media(max-width:560px){#duo.big{width:min(290px,calc(100% - 140px))}#dh{height:min(150px,22vh)}}
+@media(max-height:480px){#duo{top:66px}#dh{height:22vh}#duo:has(#dr:not([hidden])) #dc{display:none}}
 </style>
 </head>
 <body>
@@ -129,9 +142,9 @@ button:disabled{opacity:.5;cursor:default}
 <div id="hud" hidden>
   <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div></div>
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
-  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><div id="mb"><button id="bm" aria-label="আরও" aria-expanded="false" aria-controls="more"><i></i><i></i><i></i></button><div id="more" hidden><button id="bt">বিকাল করো</button><button id="bn">মতামত</button><button id="bh" hidden></button><button class="lang">English</button></div></div></div>
+  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><div id="mb"><button id="bm" aria-label="আরও" aria-expanded="false" aria-controls="more"><i></i><i></i><i></i></button><div id="more" hidden><button id="bd">কারও সাথে ঘোরো</button><button id="bk">পেনাল্টি শুটআউট</button><button id="bt">বিকাল করো</button><button id="bn">মতামত</button><button id="bh" hidden></button><button class="lang">English</button></div></div></div>
   <div id="joy"><b></b></div>
-  <button id="nb" hidden>নাইট্রো</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div>
+  <button id="nb" hidden>নাইট্রো</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div><button id="pg" hidden>পেনাল্টি শুটআউট খেলো</button>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
 </div>
 <section id="places" class="sheet" hidden aria-label="জায়গার তালিকা"><header><h2>কোথায় যাবে?</h2><button id="px">বন্ধ</button></header><div id="plist"></div></section>
@@ -142,6 +155,14 @@ button:disabled{opacity:.5;cursor:default}
     <div id="fp"></div><button id="fs" class="main">মতামত পাঠাও</button><div id="fm" role="status"></div><small>নাম আর লেখা সবাই দেখতে পাবে।</small></form>
   <button id="fa" class="alt" hidden>অ্যাডমিন হিসেবে সাইন ইন</button>
   <div id="ff" role="group" aria-label="কোন মতামত দেখাবে"></div><div id="fl"></div></div></section>
+<section id="duos" class="sheet" hidden aria-label="কারও সাথে ঘোরো"><header><h2>কারও সাথে ঘোরো</h2><button data-close>বন্ধ</button></header><div class="scr">
+  <div class="mef"><span>তোমার আইকন</span><div class="figs" role="group" aria-label="তোমার আইকন"><button data-fig="0" aria-label="ছেলে" title="ছেলে"></button><button data-fig="1" aria-label="মেয়ে" title="মেয়ে"></button></div></div>
+  <p>যার সাথে ঘুরতে চাও, শুধু তার কাছেই অনুরোধ যাবে।</p><div id="dm" role="status"></div><div id="dl"></div><button id="dn" class="alt"></button></div></section>
+<section id="kick" class="sheet" hidden aria-label="পেনাল্টি শুটআউট"><header><h2>পেনাল্টি শুটআউট</h2><button data-close>বন্ধ</button></header><div class="scr">
+  <p>একজন শট দেবে, আরেকজন গোলী। প্রতি শটের পর জায়গা বদল। ৫টা করে শট, সমান হলে যতক্ষণ না কেউ এগিয়ে যায়।</p>
+  <button id="kl" class="main">লাইভে কাউকে ডাকো</button><button id="ks" class="alt">কম্পিউটারের সাথে খেলো</button><div id="km" role="status"></div></div></section>
+<div id="pk" hidden><div id="ps"></div><button id="pq">খেলা ছাড়ো</button><div id="pr" role="status"></div></div>
+<div id="pb" hidden><div id="pw"><i></i><b></b></div><button id="pf" class="main">শট!</button></div>
 <section id="race" class="sheet" hidden aria-label="রিকশা রেস"><header><h2>রিকশা রেস</h2><button data-close>বন্ধ</button></header><div class="scr">
   <div id="lv" hidden></div><label>তোমার নাম<input id="rn" maxlength="24" autocomplete="nickname"></label>
   <p>রাস্তা বেছে নাও</p><div id="rc" role="group" aria-label="রেসের রাস্তা"></div>
@@ -152,6 +173,10 @@ button:disabled{opacity:.5;cursor:default}
   <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
 <div id="new" class="card sm" role="dialog" aria-labelledby="nh" hidden><b id="nh">নতুন ফিচার এসেছে</b><ul id="nw"></ul><div><button id="nk" class="main">ঠিক আছে</button></div></div>
 <div id="pop" class="card sm" role="status" hidden><b>এই ৫ মিনিটের সেরা ৫</b><span id="pl"></span></div>
+<div id="dask" class="card sm" role="alertdialog" aria-labelledby="dt" hidden><b id="dt"></b><span id="dd"></span><div><button id="dy" class="main"></button><button id="dw" class="alt"></button></div><button id="dz"></button></div>
+<section id="duo" hidden aria-label="একসাথে ঘোরা"><div id="dv"><div id="du"></div><span id="ds" role="status"></span></div><button id="dl2" hidden></button><div id="dc" hidden><div id="dh" aria-live="polite"></div><form id="de"><input id="di" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="কিছু লেখো" aria-label="কিছু লেখো"><button id="dq" class="main">পাঠাও</button></form></div><div id="da"><button id="db"></button><button id="dnr" hidden>কাছে যাও</button><button id="dg">রিপোর্ট</button><button id="dx"></button></div>
+<div id="dr" hidden><span>কেন রিপোর্ট করছো?</span><button data-r="abuse">গালাগালি বা হয়রানি</button><button data-r="sexual">অশ্লীল কথা</button><button data-r="spam">স্প্যাম</button><button data-r="other">অন্য কিছু</button></div></section>
+<div id="warn" class="card mid" role="alertdialog" aria-labelledby="wh" hidden><b id="wh">অ্যাডমিনের সতর্কবার্তা</b><span id="wx2"></span><div><button id="wk" class="main">বুঝেছি</button></div></div>
 <div id="ask" class="card sm" role="alertdialog" aria-labelledby="at" hidden><b id="at"></b><span id="ad"></span><div><button id="ay" class="main">রাজি</button><button id="ai" class="alt">এখন না</button></div></div>
 <div id="wait" class="card sm" role="status" hidden><span id="wt"></span><div><button id="wx" class="alt">বাতিল</button></div></div>
 <div id="rend" class="card mid" role="alertdialog" aria-labelledby="rt" hidden><b id="rt"></b><span id="rd"></span><div><button id="ra" class="main"></button><button id="rx" class="alt">বন্ধ</button></div><div id="tk" hidden><span id="tt" role="status"></span><button id="ty" class="main"></button><button id="tn" class="alt">এখন না</button></div></div>
@@ -159,17 +184,20 @@ button:disabled{opacity:.5;cursor:default}
 <section id="intro" hidden><button class="lang">English</button>
   <h1>সিকৃবি 3D ক্যাম্পাস</h1>
   <p>ক্যাম্পাসের আসল রাস্তা ধরে হাঁটো, রিকশায় ঘোরো, অথবা জায়গা বেছে দাও, নিজে নিজেই পৌঁছে যাবে।</p>
-  <label id="nl">তোমার নাম<input id="nm" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="যেকোনো নাম দিতে পারো" aria-describedby="ne"></label><div id="ne" role="alert"></div>
+  <div id="nr"><label id="nl">তোমার নাম<input id="nm" maxlength="24" autocomplete="nickname" enterkeyhint="go" placeholder="যেকোনো নাম দিতে পারো" aria-describedby="ne"></label><div class="figs" role="group" aria-label="তোমার আইকন"><button data-fig="0" aria-label="ছেলে" title="ছেলে"></button><button data-fig="1" aria-label="মেয়ে" title="মেয়ে"></button></div></div><div id="ne" role="alert"></div>
   <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <a href="https://www.facebook.com/moonna2" target="_blank" rel="noopener"><b>Muhammad Moniruzzaman</b></a><br>Session 22-23, Agricultural Economics Faculty</p>
   <details id="info"><summary>আরো তথ্য</summary><small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small></details>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="12" data-at="2026-12-28T20:16:18Z"></p></div></div>
-<script src="lang.js?v=12"></script>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="13" data-at="2026-12-29T04:28:00Z"></p></div></div>
+<script src="lang.js?v=13"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="world.js?v=12"></script>
-<script src="backend.js?v=12"></script>
-<script src="cafe.js?v=12"></script>
-<script src="live.js?v=12"></script>
-<script src="app.js?v=12"></script>
+<script src="world.js?v=13"></script>
+<script src="backend.js?v=13"></script>
+<script src="cafe.js?v=13"></script>
+<script src="player.js?v=13"></script>
+<script src="kick.js?v=13"></script>
+<script src="duo.js?v=13"></script>
+<script src="live.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

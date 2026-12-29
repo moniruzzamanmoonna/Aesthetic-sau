@@ -21,8 +21,8 @@ function makeCafe(scene, calm) {
   tables.forEach(([x, z]) => { box(1, 0.05, 1.7, wood, x, 0.76, z); for (const s of [-1, 1]) box(0.07, 0.74, 0.07, dark, x, 0.37, z + s * 0.65); for (const [s, d] of [[-1, -0.42], [1, -0.42], [-1, 0.42], [1, 0.42]]) { const cx = x + s * 0.86; seats.push({ x: cx, z: z + d, r: -s * Math.PI / 2 }); box(0.42, 0.05, 0.42, wood, cx, 0.44, z + d); box(0.05, 0.5, 0.42, wood, cx + s * 0.21, 0.72, z + d); for (const a of [-0.17, 0.17]) for (const b of [-0.17, 0.17]) box(0.04, 0.42, 0.04, dark, cx + a, 0.21, z + d + b); } });
   // somebody sitting with a cup: the right arm has an elbow, so the cup reaches the mouth
   const shirts = ['#8a3f86', '#3a6fb0', '#c8402f', '#4c8a55', '#e0a526', '#d86f8e'], people = new Map();
-  const add = (key, me) => {
-    let n = 0; for (const c of key) n = (n * 31 + c.charCodeAt(0)) % 997; const c = me ? '#0b6b5d' : shirts[n % 6], m = makePerson(c, '#2c3550'), u = m.userData; u.L.rotation.x = u.R.rotation.x = -1.5; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.5; u.a.rotation.x = -0.75; u.b.visible = false; g.add(m);
+  const add = (key, me, girl) => {
+    let n = 0; for (const c of key) n = (n * 31 + c.charCodeAt(0)) % 997; const c = me ? '#0b6b5d' : shirts[n % 6], m = makePerson(c, '#2c3550', null, girl), u = m.userData; u.L.rotation.x = u.R.rotation.x = -1.5; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.5; u.a.rotation.x = -0.75; u.b.visible = false; g.add(m);
     m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.emissive.copy(o.material.color); o.material.emissiveIntensity = 0.35; } });
     const up = new T.Group(), fore = new T.Group(); up.position.set(0.235, 1.38, 0); const sm = u.L.parent.children.find(o => o.isMesh).material; for (const [p, l] of [[up, 0.2], [fore, 0.18]]) { const q = new T.Mesh(new T.CapsuleGeometry(0.055, l, 3, 8), sm); q.position.y = -0.13; p.add(q); } fore.position.y = -0.28; up.add(fore);
     const hand = new T.Mesh(new T.SphereGeometry(0.058, 8, 6), mat('#a8714a', 0.35)); hand.position.y = -0.27; fore.add(hand); const cp = cup(fore); cp.position.set(-0.01, -0.29, 0.06); u.body.add(up);
@@ -36,7 +36,7 @@ function makeCafe(scene, calm) {
     // list: {key, me, seat, tea}. Returns where each head is, for the name labels
     show(list, dt) {
       const live = new Set(); if (!calm) fans.forEach(f => { f.rotation.y += dt * 4; });
-      const heads = list.map(p => { const s = seats[p.seat] || seats[0]; live.add(p.key); const f = people.get(p.key) || add(p.key, p.me); f.m.position.set(s.x, -0.32, s.z); f.m.rotation.y = s.r; if (f.tea !== p.tea) { if (f.tea !== null) f.t = 0; f.tea = p.tea; } pose(f, dt); return new T.Vector3(s.x, Y + 1.62, s.z); });
+      const heads = list.map(p => { const s = seats[p.seat] || seats[0]; live.add(p.key); const f = people.get(p.key) || add(p.key, p.me, p.girl); f.m.position.set(s.x, -0.32, s.z); f.m.rotation.y = s.r; if (f.tea !== p.tea) { if (f.tea !== null) f.t = 0; f.tea = p.tea; } pose(f, dt); return new T.Vector3(s.x, Y + 1.62, s.z); });
       people.forEach((f, k) => { if (!live.has(k)) { g.remove(f.m); people.delete(k); } }); return heads;
     },
     // the view from just behind a seat; stays inside the room

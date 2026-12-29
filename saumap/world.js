@@ -619,9 +619,8 @@ function buildWorld(D, scene) {
   // ---------- playground
   {
     let cx = 0, cy = 0; D.pitch.forEach(a => { cx += a[0] / D.pitch.length; cy += a[1] / D.pitch.length; });
-    const b = Bag(), w = col('#ffffff');
-    for (const s of [-1, 1]) { const x = cx + s * 27, z = H(x, cy); for (const t of [-2.6, 2.6]) boxOn(b, x, cy + t, 1, 0, 0.07, 0.07, z - 0.3, z + 2.2, w); boxOn(b, x, cy, 0, 1, 2.65, 0.07, z + 2.1, z + 2.24, w); }
-    mesh(b, plain);
+    W.goal = { x: cx + 27, y: cy, hw: 2.6, h: 2.1 }; // the goal used for penalties
+    const gp = new T.MeshLambertMaterial({ color: '#fbfbf7' }); for (const s of [-1, 1]) { const x = cx + s * 27, z = H(x, cy), post = (l, t, h, r) => { const o = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, l, 14), gp); o.position.set(x, h, -(cy + t)); o.rotation.x = r; o.castShadow = true; scene.add(o); }; for (const t of [-2.63, 2.63]) post(2.5, t, z + 0.92, 0); post(5.4, 0, z + 2.17, Math.PI / 2); }
     W.places.push({ name: 'কেন্দ্রীয় খেলার মাঠ', x: cx, y: cy, top: H(cx, cy) + 4, k: 'open', node: nearRoad(cx, cy) });
     const lx = -62, ly = -72, lake = D.ponds.find(q => inside(q.p, lx, ly));
     W.places.push({ name: 'লেক', x: lx, y: ly, top: lake.l + 3, k: 'open', node: nearRoad(lx, ly) });
@@ -768,6 +767,8 @@ function makePerson(shirt, pants, bag, dupatta) {
   g.userData = { L, R, a, b, body, pack };
   return g;
 }
+// shirt, trousers, bag and long hair of a visitor's figure: a girl or a boy, me or somebody else
+const LOOK = (girl, me) => girl ? [me ? '#b8386e' : '#c9672f', '#2c3550', null, 1] : me ? ['#0b6b5d', '#2c3550', '#ffc62e'] : ['#8a3f86', '#2f3440', '#ffc62e'];
 const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; u.L.knee.rotation.x = Math.max(0, Math.cos(p)) * k * 0.9; u.R.knee.rotation.x = Math.max(0, -Math.cos(p)) * k * 0.9; if (u.pack) u.pack.visible = true; };
 // passenger on the rickshaw's seat: hips on the cushion, back against the rest, feet on the floor board. Joins the rickshaw, so it leans with it on slopes
 const sit = (man, rk) => { if (man.parent !== rk) { rk.add(man); man.position.set(0, 0.11, -0.83); man.rotation.set(0, 0, 0); } const u = man.userData; u.L.rotation.x = u.R.rotation.x = -1.52; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.3; u.a.rotation.x = u.b.rotation.x = -0.62; u.body.position.y = 0; if (u.pack) u.pack.visible = false; };
