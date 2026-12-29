@@ -619,7 +619,7 @@ function buildWorld(D, scene) {
   // ---------- playground
   {
     let cx = 0, cy = 0; D.pitch.forEach(a => { cx += a[0] / D.pitch.length; cy += a[1] / D.pitch.length; });
-    W.goal = { x: cx + 27, y: cy, hw: 2.6, h: 2.1 }; // the goal used for penalties
+    W.goal = { x: cx + 27, y: cy, hw: 2.6, h: 2.1 }; W.goal2 = { x: cx - 27, y: cy }; // the two goals, both used for penalties
     const gp = new T.MeshLambertMaterial({ color: '#fbfbf7' }); for (const s of [-1, 1]) { const x = cx + s * 27, z = H(x, cy), post = (l, t, h, r) => { const o = new T.Mesh(new T.CylinderGeometry(0.07, 0.07, l, 14), gp); o.position.set(x, h, -(cy + t)); o.rotation.x = r; o.castShadow = true; scene.add(o); }; for (const t of [-2.63, 2.63]) post(2.5, t, z + 0.92, 0); post(5.4, 0, z + 2.17, Math.PI / 2); }
     W.places.push({ name: 'কেন্দ্রীয় খেলার মাঠ', x: cx, y: cy, top: H(cx, cy) + 4, k: 'open', node: nearRoad(cx, cy) });
     const lx = -62, ly = -72, lake = D.ponds.find(q => inside(q.p, lx, ly));

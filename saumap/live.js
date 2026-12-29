@@ -82,7 +82,7 @@ async function startLive(A) {
   let race = null; // {c, i, rid, foe, foeName, side, t0, prog, fp, foeF, mine, end}
   const big = s => { $('rb').textContent = s; $('rb').hidden = !s; };
   const begin = (i, rid, foe, foeName, side) => {
-    if (duo.on) duo.leave(); const c = C[i]; open(null); $('ask').hidden = true; endTalk(); $('rend').hidden = true; if (race) stop();
+    if (duo.on) duo.leave(); pit.quit(); const c = C[i]; open(null); $('ask').hidden = true; endTalk(); $('rend').hidden = true; if (race) stop();
     A.setMode('ride'); const [x, y, a] = pointAt(c, 1), o = foe ? side * 1.25 : 0; P.x = x - Math.sin(a) * o; P.y = y + Math.cos(a) * o; P.a = P.cam = a; P.v = 0; A.snap();
     race = ext.race = { c, i, rid, foe, foeName, side, prog: 0, fp: 0, seen: performance.now(), n: 0, hits: 0, fh: 0, go: performance.now() + 4000 }; ext.lock = true; ext.path = c.p; ext.done = () => race ? race.prog : 0;
     const q = new T.Object3D(), up = new T.Vector3(0, 0, 1); let k = 0; for (let d = 14; d < c.len - 4 && k < 260; d += 12) { const [u, v, b] = pointAt(c, d); q.position.set(u, W.H(u, v) + 0.16, -v); q.rotation.set(-Math.PI / 2, 0, b - Math.PI / 2, 'YXZ'); q.updateMatrix(); arrow.setMatrixAt(k++, q.matrix); } arrow.count = k; arrow.instanceMatrix.needsUpdate = true; arrow.visible = true;
@@ -135,14 +135,50 @@ async function startLive(A) {
   };
 
   // ---------- penalty shootout: same invitation as a race, under a course number that no race has
-  const PEN = 99, pen = ext.kick = makeKick({ W, P, A, scene, cam, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, $, el, cut, big, fast: (r, o) => B && B.fast(r, o), onFast: (r, f) => B.onFast(r, f), free: () => { if (B) B.setMe({ o: null, j: null, g: null, busy: alone ? 2 : null }); },
+  const PEN = 99, pen = ext.kick = makeKick({ W, P, A, scene, cam, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, $, el, cut, big, fast: (r, o) => B && B.fast(r, o), onFast: (r, f) => B.onFast(r, f), free: () => { pit.leave(); },
     done(r, text) { $('rt').textContent = text; $('rd').textContent = tr('তুমি {a} · {n} {b}', { a: bn(r.a), n: r.foeName, b: bn(r.b) }); $('ra').textContent = r.foe ? tr('আবার ডাকো') : tr('আবার খেলো'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; r.foe ? offer(PEN) : kickOff(); }; $('rend').hidden = false; $('ra').focus(); if (r.foe) askTalk(r); } });
-  const kickOff = (rid, foe, foeName, side) => { if (duo.on) duo.leave(); open(null); endTalk(); for (const i of ['ask', 'wait', 'rend', 'pop', 'new', 'pg']) $(i).hidden = true; if (!foe) cancel(); pen.begin(rid, foe, foeName, side); if (foe) B.setMe({ o: null, busy: 1 }); };
+  const kickOff = (rid, foe, foeName, side) => { if (duo.on) duo.leave(); open(null); endTalk(); for (const i of ['ask', 'wait', 'rend']) $(i).hidden = true; if (!foe) cancel(); else B.setMe({ o: null }); pit.join({ rid, foe, foeName, side }); };
+  // Two goals, so at most two shootouts at a time; everybody else waits in line and can walk about meanwhile.
+  // Each match has one entry in the line (the caller's); the opponent's entry only says that they are still there. An entry without a sign of life for 25 s no longer counts.
+  const pit = (() => {
+    const DEAD = 25000; let w = null, list = [], seen = 0, watching = false;
+    const live = () => list.filter(e => B.now() - num(e.h) < DEAD), games = l => l.filter(e => e.s === 0 || e.s === 1), line = l => l.filter(e => e.s === -1).sort((a, b) => a.t - b.t || (a.key < b.key ? -1 : 1));
+    const leave = () => { if (w) { w = null; $('wait').hidden = true; if (B && B.pitch) B.pitch.leave(); } if (B) B.setMe({ o: null, j: null, g: null, busy: alone ? 2 : null }); };
+    const quit = text => { if (!w || w.on) return; leave(); if (text) A.hint(text, 5000); };
+    const start = goal => { const q = w; q.on = 1; q.s = q.foe && q.side === -1 ? -2 : goal; if (duo.on) duo.leave(); open(null); endTalk(); for (const i of ['ask', 'wait', 'rend', 'pop', 'new', 'pg']) $(i).hidden = true; pen.begin(q.rid, q.foe, q.foeName, q.side, goal); if (q.foe) B.setMe({ o: null, busy: 1 }); };
+    const look = () => {
+      if (!B || !B.pitch) return; const l = live(), g = games(l), q = line(l);
+      if (!$('kick').hidden) $('km').textContent = g.length < 2 && !q.length ? '' : tr('দুই গোলপোস্টেই খেলা চলছে, ওয়েটিংয়ে {n}টা খেলা। তোমার সিরিয়াল এলেই শুরু হবে।', { n: bn(q.length) });
+      if (!w) return; const own = l.find(e => e.key === B.key); if (own) w.t = own.t;
+      if (w.on) { if (own && own.s >= 0 && g.some(e => e.s === own.s && e.key !== own.key && (e.t < own.t || (e.t === own.t && e.key < own.key)))) { A.setMode('walk'); A.hint(tr('এই গোলপোস্টে আরেকটা খেলা চলছে। আবার সিরিয়াল নাও।'), 6000); } return; }
+      const p = w.foe && l.find(e => e.key === w.foe && e.r === w.r); if (p) w.met = 1; else if (w.foe && (w.met || performance.now() - w.at > 15000)) return quit(w.foeName + tr(' চলে গেছে।'));
+      if (w.foe && w.side === -1) { if (p && p.s >= 0) return start(p.s); }
+      else if (w.ok && !w.claim && (!w.foe || p) && q[0] && q[0].key === B.key) {
+        const free = [0, 1].filter(i => !g.some(e => e.s === i)).sort((a, b) => pen.far(a) - pen.far(b));
+        if (free.length) { const n = w; n.claim = 1; B.pitch.put({ t: n.t, s: free[0], r: n.r }).then(() => { if (w === n) start(free[0]); }, () => { n.claim = 0; }); return; }
+      }
+      const i = q.findIndex(e => e.key === (w.side === -1 ? w.foe : B.key)); if (i < 0 || (g.length < 2 && !i)) return;
+      $('wt').textContent = tr('দুই গোলপোস্টেই খেলা চলছে। তোমার সিরিয়াল {n}। ততক্ষণ ঘুরতে পারো, পালা এলে নিজেই শুরু হবে।', { n: bn(i + 1) }); $('wait').hidden = false;
+    };
+    return {
+      get on() { return !!w && !w.on; }, get list() { return list; }, leave, quit, look,
+      join(o) {
+        if (w) leave(); if (!B || !B.pitch) { w = { ...o }; return start(0); } if (!watching) this.watch();
+        const n = w = { ...o, r: o.rid ? parseInt(o.rid, 36) % 1e9 || 1 : 0, at: performance.now(), sent: performance.now(), t: 0 }; pen.bring();
+        B.pitch.join({ s: o.foe && o.side === -1 ? -2 : -1, r: n.r }).then(() => { n.ok = 1; if (w === n) look(); }, () => { if (w === n) quit(tr('এখন খেলা শুরু করা যাচ্ছে না। একটু পরে আবার চেষ্টা করো।')); });
+      },
+      watch() { if (watching || !B || !B.pitch) return; watching = true; B.pitch.watch(l => { list = l; look(); }); },
+      // runs with the picture, so a page in the background stops giving signs of life and loses its place to somebody who is there
+      frame(now) {
+        if (now - seen < 1000) return; seen = now; if (w && w.t) { const gap = now - w.sent; if (w.on && gap > DEAD) { A.setMode('walk'); return A.hint(tr('অনেকক্ষণ বাইরে ছিলে, তাই খেলা শেষ হয়ে গেছে।'), 6000); } if (gap > 8000 && (w.on || !w.claim)) { w.sent = now; B.pitch.put({ t: w.t, s: w.on ? w.s : w.foe && w.side === -1 ? -2 : -1, r: w.r }).catch(() => {}); } } look();
+      }
+    };
+  })();
   // ---------- going round together with one chosen person
-  const duo = ext.duo = makeDuo({ B: () => B, W, P, A, scene, cam, ext, $, el, cut, num, store, nameOf, named: () => named(), sheet: id => open(id), others: () => others(), uidOf: k => uidOf(k), alone: () => alone, look: g => LOOK(g), quiet: () => { if (mineO || joined) cancel(); for (const i of ['ask', 'wait', 'rend', 'pop', 'new']) $(i).hidden = true; } });
+  const duo = ext.duo = makeDuo({ B: () => B, W, P, A, scene, cam, ext, $, el, cut, num, store, nameOf, named: () => named(), sheet: id => open(id), others: () => others(), uidOf: k => uidOf(k), alone: () => alone, look: g => LOOK(g), quiet: () => { pit.quit(); if (mineO || joined) cancel(); for (const i of ['ask', 'wait', 'rend', 'pop', 'new']) $(i).hidden = true; } });
 
   const enter = (c, ...a) => c === PEN ? kickOff(...a) : begin(c, ...a);
-  $('pg').onclick = $('bk').onclick = () => { if (ext.race) return; $('kl').disabled = !B; $('km').textContent = B ? '' : tr('দুইজনের খেলা এখানে চালু নেই, কম্পিউটারের সাথে খেলা যাবে।'); open('kick'); pen.bring(); };
+  $('pg').onclick = $('bk').onclick = () => { if (ext.race) return; $('kl').disabled = !B; $('km').textContent = B ? '' : tr('দুইজনের খেলা এখানে চালু নেই, কম্পিউটারের সাথে খেলা যাবে।'); open('kick'); pen.bring(); if (B) pit.look(); };
   $('ks').onclick = () => kickOff(); $('kl').onclick = () => offer(PEN);
 
   // ---------- asking for a race: an open call to everyone who is on the map now
@@ -152,17 +188,17 @@ async function startLive(A) {
   const cancel = quiet => { clearTimeout(offT); if (mineO || joined) B.setMe({ o: null, j: null, g: null }); mineO = joined = null; $('wait').hidden = true; if (quiet) A.hint(quiet, 5000); };
   const waiting = () => { const n = others().length; $('wt').textContent = n ? mineO && mineO.c === PEN ? tr('লাইভের {n} জনকে শুটআউটে ডাকা হয়েছে। কেউ রাজি হলেই শুরু।', { n: bn(n) }) : tr('লাইভের ') + bn(n) + tr(' জনকে রেসে ডাকা হয়েছে। কেউ রাজি হলেই শুরু।') : tr('এখন আর কেউ লাইভে নেই। কেউ ঢুকলেই ডাক দেখবে।'); };
   const offer = i => {
-    if (!B) return; if (duo.busy) return A.hint(tr('আগে একসাথে ঘোরা শেষ করো, তারপর ডাকো।'), 4000); if (i !== PEN) course = i; open(null); cancel();
+    if (!B) return; if (duo.busy) return A.hint(tr('আগে একসাথে ঘোরা শেষ করো, তারপর ডাকো।'), 4000); if (i !== PEN) course = i; open(null); pit.quit(); cancel();
     mineO = { id: Math.random().toString(36).slice(2, 10), c: i }; B.setMe({ o: mineO, j: null, g: null }); waiting(); $('wait').hidden = false; offT = setTimeout(() => cancel(tr('কেউ সাড়া দেয়নি। একটু পরে আবার ডেকো।')), 180000);
   };
-  $('wx').onclick = () => cancel(tr('আহ্বান তুলে নেওয়া হয়েছে।'));
+  $('wx').onclick = () => pit.on ? pit.quit(tr('ওয়েটিং থেকে বের হয়ে গেছো।')) : cancel(tr('আহ্বান তুলে নেওয়া হয়েছে।'));
   $('ro').onclick = () => { setName($('rn').value); if (!cut($('rn').value, 24)) { rmsg(tr('তোমার নামটা লেখো, যাতে অন্যরা চিনতে পারে।')); return $('rn').focus(); } offer(course); };
   $('rs').onclick = () => { setName($('rn').value); cancel(); begin(course); };
   $('br').onclick = () => { if (ext.race) return; rmsg(B ? '' : tr('দুইজনের রেস এখানে চালু নেই, একা চালানো যাবে।')); $('ro').disabled = !B; drawCourses(); count(); open('race'); };
   $('ai').onclick = () => { const p = $('ask').p; ignored.add(p.d.o.id); $('ask').hidden = true; };
   $('ay').onclick = () => { if (!named()) return; const p = $('ask').p, o = p.d.o; ignored.add(o.id); $('ask').hidden = true; cancel(); joined = { id: o.id, c: o.c, key: p.key, n: nameOf(p.d) }; B.setMe({ j: { id: o.id } }); $('wt').textContent = joined.n + tr('-এর সাথে জোড়া লাগানো হচ্ছে…'); $('wait').hidden = false; offT = setTimeout(() => cancel(tr('সাড়া পাওয়া গেল না।')), 10000); };
   const negotiate = () => {
-    if (race || pen.on || duo.busy) { $('ask').hidden = true; return; }
+    if (race || pen.on || pit.on || duo.busy) { $('ask').hidden = true; return; }
     if (mineO) { const q = others().find(p => p.d.j && p.d.j.id === mineO.id); if (q) { const m = mineO; clearTimeout(offT); mineO = null; $('wait').hidden = true; B.setMe({ o: null, g: { id: m.id, to: q.key } }); enter(m.c, m.id, q.key, nameOf(q.d), 1); return; } }
     if (joined) { const h = peers.find(p => p.key === joined.key), g = h && h.d.g; if (g && g.id === joined.id) { const j = joined; clearTimeout(offT); joined = null; $('wait').hidden = true; if (g.to === B.key) enter(j.c, j.id, j.key, j.n, -1); else { B.setMe({ j: null }); A.hint(tr('একটু দেরি হয়ে গেছে, আরেকজন আগে রাজি হয়েছে।'), 5000); } return; } if (!h) return cancel(joined.n + tr(' চলে গেছে।')); }
     const a = $('ask'), c = !joined && !mineO && others().find(p => p.d.o && (C[p.d.o.c] || p.d.o.c === PEN) && typeof p.d.o.id === 'string' && !ignored.has(p.d.o.id));
@@ -251,7 +287,7 @@ async function startLive(A) {
   const drawPeers = dt => {
     const live = new Set();
     others().slice(0, 20).forEach(p => {
-      const r = race && race.foe === p.key && race.fd, d = r ? race.fd : p.d; if (typeof d.x !== 'number' || (!r && d.m === 'cafe') || (pen.on && pen.on.foe === p.key) || (duo.on && duo.on.key === p.key) || ((race || alone) && !r)) return; live.add(p.key);
+      const r = race && race.foe === p.key && race.fd, d = r ? race.fd : p.d; if (typeof d.x !== 'number' || (!r && d.m === 'cafe') || (pen.on && (pen.on.foe === p.key || pen.inside(d.x, d.y))) || (duo.on && duo.on.key === p.key) || ((race || alone) && !r)) return; live.add(p.key);
       const f = fig(p.key), pal = !r && p.d.u && p.d.u.k === 5 && peers.find(q => q.key === p.d.u.to && q.d.u && q.d.u.k === 5 && q.d.u.to === p.key), ride = r || p.d.m === 'ride', two = pal && ride && pal.d.m === 'ride', guest = two && !p.d.u.r, lead = guest ? pal.d : d, x = num(lead.x), y = num(lead.y), a = num(lead.a), girl = num(p.d.f) === 1;
       if (f.girl !== girl) { const n = makePerson(...LOOK(girl)); f.man.clear(); f.man.add(...n.children); Object.assign(f.man.userData, n.userData); f.man.removeFromParent(); f.girl = girl; f.e.className = 'p f' + (girl ? 1 : 0); } if (f.x == null || Math.hypot(f.x - x, f.y - y) > 40) { f.x = x; f.y = y; f.a = a; }
       f.ride = !!ride; f.busy = !r && (!!p.d.busy || !!guest); f.v = num(d.v); f.near = Math.hypot(x - P.x, y - P.y) < 35; const k = 1 - Math.exp(-dt * (r ? 7 : f.near ? 4 : 1.6)), ox = f.x, oy = f.y; f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * k; const v = Math.hypot(f.x - ox, f.y - oy); f.ph += v * (ride ? 1.6 : 2.3);
@@ -309,14 +345,14 @@ async function startLive(A) {
     $('lv').hidden = !B; $('lv').textContent = tr('এখন লাইভে ') + bn(n) + tr(' জন') + (n > 1 ? tr(' (তোমাকে নিয়ে)') : tr(', শুধু তুমি')); if (mineO) waiting(); };
   let sentAt = 0, was = ''; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   ext.frame = dt => {
-    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); else atDoor(now); pen.frame(); $('pg').hidden = !!ext.race || !!pen.on || (A.mode() !== 'walk' && A.mode() !== 'ride') || !pen.near() || !$('kick').hidden; if (race) raceFrame(now); duo.frame(dt); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
+    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); else atDoor(now); pit.frame(now); pen.frame(); $('pg').hidden = !!ext.race || !!pen.on || pit.on || (A.mode() !== 'walk' && A.mode() !== 'ride') || !pen.near() || !$('kick').hidden; if (race) raceFrame(now); duo.frame(dt); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
     if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode(), seat, teas].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode(), s: A.mode() === 'cafe' ? seat : null, e: A.mode() === 'cafe' ? teas : null }); }
   };
   onLang(() => { drawCourses(); drawHide(); drawNotes(); count(); drawTop(); if (view === 'best') drawBest(); cafeHead(); drawChat(); pen.words(); duo.words(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
   drawCourses(); drawHide(); drawTop();
-  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, pen, duo, get notes() { return notes; }, C, begin };
+  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, pen, pit, duo, get notes() { return notes; }, C, begin };
   B = await openBackend(); tried = true; if (!B) { count(); return; }
   B.setMe({ n: myName }); duo.live(); B.warned = duo.warn;
-  B.onPeers(l => { peers = l; count(); drawHide(); hearHits(); negotiate(); duo.look(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });
+  pit.watch(); B.onPeers(l => { peers = l; count(); drawHide(); hearHits(); negotiate(); duo.look(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });
   tick(); setInterval(() => { negotiate(); duo.look(); duo.tick(); tick(); cafeTick(); }, 1000);
 }

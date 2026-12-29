@@ -1,10 +1,14 @@
 // Penalty shootout on the playground: one shoots, the other keeps goal, and they change places after every kick.
 // The shooter's page decides where the ball goes, the goalkeeper's page decides whether it was stopped, so a slow connection harms neither.
+// There are two goals. Everything is built for the first one; for the second the whole group is turned round (F = 1).
 // Goal plane: s is metres along the goal from its middle, z is the height. The ball lies D metres in front of it.
 function makeKick(X) {
-  const T = THREE, { W, P, A, scene, cam, calm, $, el, cut } = X, G = W.goal, D = 9, H0 = W.H(G.x, G.y), HS = W.H(G.x - D, G.y), R = 0.115, N = 5;
+  const T = THREE, { W, P, A, scene, cam, calm, $, el, cut } = X, G = W.goal, D = 9, G2 = W.goal2, H0 = W.H(G.x, G.y), H1 = W.H(G2.x, G2.y), R = 0.115, N = 5;
   const g = new T.Group(); g.visible = false; scene.add(g);
   const at = (x, s, z) => new T.Vector3(G.x + x, H0 + z, -(G.y + s)), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), num = v => typeof v === 'number' && isFinite(v) ? v : 0;
+  let F = 0, HS = 0; const out = (x, s) => F ? [G2.x - x, G2.y - s] : [G.x + x, G.y + s], ground = (x, s) => W.H(...out(x, s)) - (F ? H1 : H0) + H0; // on the map; how high the grass is, as the first goal counts it
+  const put = (x, s, a) => { [P.x, P.y] = out(x, s); P.a = P.cam = F ? a + Math.PI : a; P.v = 0; };
+  const side = f => { F = f; HS = ground(-D, 0); g.rotation.y = f ? Math.PI : 0; g.position.set(f ? G2.x + G.x : 0, f ? H1 - H0 : 0, f ? -G2.y - G.y : 0); g.updateMatrixWorld(true); lines.forEach((o, i) => { o.visible = i === f; }); };
   // a ball of twelve dark and twenty white leather patches with seams between
   const skin = () => {
     const f = (1 + Math.sqrt(5)) / 2, u = (x, y, z) => { const l = Math.hypot(x, y, z); return [x / l, y / l, z / l]; }, five = [], six = []; for (const a of [-1, 1]) for (const b of [-f, f]) five.push(u(0, a, b), u(a, b, 0), u(b, 0, a));
@@ -25,11 +29,11 @@ function makeKick(X) {
     const deep = z => { const k = clamp(1 - z / h, 0, 1); return back(k)[0]; };
     return { deep, push(s, z, amp) { if (!amp && !was) return; was = amp; const y = H0 + z, q = -(G.y + s); for (let i = 0; i < n.length; i++) if (n[i]) { const d = (rest[i * 3 + 1] - y) ** 2 + (rest[i * 3 + 2] - q) ** 2; a.array[i * 3] = rest[i * 3] + amp * Math.exp(-d / 0.32); } a.needsUpdate = true; } };
   })();
-  // white lines on the grass
-  {
-    const v = [], quad = (x0, s0, x1, s1) => { const l = Math.hypot(x1 - x0, s1 - s0), n = Math.ceil(l / 0.6), nx = -(s1 - s0) / l * 0.05, ns = (x1 - x0) / l * 0.05; for (let i = 0; i < n; i++) { const c = [i / n, (i + 1) / n].flatMap(k => [-1, 1].map(e => { const x = x0 + (x1 - x0) * k + nx * e, s = s0 + (s1 - s0) * k + ns * e; return [G.x + x, W.H(G.x + x, G.y + s) + 0.025, -(G.y + s)]; })); for (const k of [0, 1, 2, 1, 3, 2]) v.push(...c[k]); } };
+  // white lines on the grass, for each goal
+  const lines = [0, 1].map(f => { F = f;
+    const v = [], quad = (x0, s0, x1, s1) => { const l = Math.hypot(x1 - x0, s1 - s0), n = Math.ceil(l / 0.6), nx = -(s1 - s0) / l * 0.05, ns = (x1 - x0) / l * 0.05; for (let i = 0; i < n; i++) { const c = [i / n, (i + 1) / n].flatMap(k => [-1, 1].map(e => { const x = x0 + (x1 - x0) * k + nx * e, s = s0 + (s1 - s0) * k + ns * e; return [G.x + x, ground(x, s) + 0.025, -(G.y + s)]; })); for (const k of [0, 1, 2, 1, 3, 2]) v.push(...c[k]); } };
     const box = (w, d) => { quad(0, -w, -d, -w); quad(0, w, -d, w); quad(-d, -w - 0.05, -d, w + 0.05); }; quad(0, -9.5, 0, 9.5); box(G.hw + 2, 3.6); box(G.hw + 6, 12); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 12; quad(-D - Math.cos(a) * 0.05, -Math.sin(a) * 0.05, -D + Math.cos(a) * 0.05, Math.sin(a) * 0.05); }
-    const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(v, 3)); b.computeVertexNormals(); const o = new T.Mesh(b, new T.MeshLambertMaterial({ color: '#f4f5ec', side: T.DoubleSide, transparent: true, opacity: 0.85 })); o.receiveShadow = true; g.add(o); }
+    const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(v, 3)); b.computeVertexNormals(); const o = new T.Mesh(b, new T.MeshLambertMaterial({ color: '#f4f5ec', side: T.DoubleSide, transparent: true, opacity: 0.85 })); o.receiveShadow = true; g.add(o); return o; }); side(0);
   const mark = new T.Mesh(new T.RingGeometry(0.16, 0.25, 28), new T.MeshBasicMaterial({ color: '#ffc62e', side: T.DoubleSide, depthTest: false, transparent: true })); mark.rotation.y = -Math.PI / 2; mark.renderOrder = 9; g.add(mark);
   // two shirts for each player, one to shoot in and one with gloves
   let men = null, getting = null; const kits = [{ shirt: '#0b6b5d', shorts: '#f2f0e6', trim: '#ffc62e', sock: '#0b6b5d', boot: '#ffffff', skin: '#e6ccb5', no: '10' }, { shirt: '#c8402f', shorts: '#20242e', trim: '#ffffff', sock: '#c8402f', boot: '#e9e9e9', skin: '#d6b89f', no: '7' }];
@@ -48,7 +52,7 @@ function makeKick(X) {
   };
   const kick = () => { // set up kick number m.k
     m.phase = 'aim'; m.t = now(); m.shot = m.dive = m.hitAt = null; m.held = 0; m.ret = 0; m.power = 0; m.aim = { s: 0, z: 1 }; const s = shooting(); big(''); $('pb').hidden = !s; $('pf').disabled = false; draw();
-    P.x = s ? G.x - D - 1.6 : G.x - 0.25; P.y = G.y; P.a = P.cam = s ? 0 : Math.PI; P.v = 0; A.snap();
+    s ? put(-D - 1.6, 0, 0) : put(-0.25, 0, Math.PI); A.snap();
     A.hint(s ? tr('গোলের যেখানে মারতে চাও সেখানে চাপো, তারপর "শট!" চাপো। দাগটা সবুজ ঘরে থাকলে শট ভালো হয়।') : tr('শট এলে গোলের যেদিকে ঝাঁপ দিতে চাও সেখানে চাপো।'), 9000);
     if (m.foe) { if (!s) send({ d: m.k, r: 0, w: 9, u: 0, v: 0 }); } else m.wait = 1.4 + Math.random() * 1.6;
   };
@@ -81,7 +85,7 @@ function makeKick(X) {
     const f = (g0, a, b, g3) => { const m0 = P0 ? (b - g0) / (t1 - P0[0]) * h : 0, m1 = P3 ? (g3 - a) / (P3[0] - t0) * h : 0; return (2 * k3 - 3 * k2 + 1) * a + (k3 - 2 * k2 + k) * m0 + (3 * k2 - 2 * k3) * b + (k3 - k2) * m1; };
     const o = {}; for (const q in a) { const A0 = P0 && P0[1][q], B3 = P3 && P3[1][q]; o[q] = typeof a[q] === 'number' ? f(A0, a[q], b[q], B3) : a[q].map((v, i) => f(A0 && A0[i], v, b[q][i], B3 && B3[i])); } return o;
   };
-  const show = (f, x, s, turn, ground) => { f.root.visible = true; f.root.position.copy(at(x, s, 0)); f.root.position.y = ground ? W.H(G.x + x, G.y + s) : H0; f.root.rotation.y = turn; };
+  const show = (f, x, s, turn, low) => { f.root.visible = true; f.root.position.copy(at(x, s, 0)); f.root.position.y = low ? ground(x, s) : H0; f.root.rotation.y = turn; };
   // the goalkeeper; inside the figure x runs against s. A hand is [wrist, elbow's way, fingers' way, thumb's way]
   const palms = (x, y, z, wide, roll, down) => { const c = Math.cos(roll), n = Math.sin(roll), o = {}; for (const [k, w] of [['hL', 1], ['hR', -1]]) { const d = down ? -1 : 1; o[k] = [x + c * wide * w, y + n * wide * w, z, w, down ? 0 : -0.5, down ? -0.6 : -0.2, -n * d, c * d, down ? 0.35 : 0.2, -w * c * d, -w * n * d, 0]; } return o; };
   const grown = (m, a) => { const o = {}; for (const k in a) o[k] = typeof a[k] === 'number' ? a[k] : [...a[k]]; return Object.assign(o, m); };
@@ -140,7 +144,7 @@ function makeKick(X) {
       const f = Math.min(1, k), a = Math.max(0, t - Math.max(m.ta, m.phase === 'done' ? m.t : 0)), v = D / S.fly, c = 1 - Math.exp(-2.2 * a); x = -D + D * f; s = S.s * f - Math.sign(S.s) * 0.16 * Math.sin(Math.PI * f); z = z0 + (S.z - z0) * f + 0.35 * Math.sin(Math.PI * f); turn = x * 5;
       if (m.phase === 'done' && f === 1) {
         if (m.ret === 1) { const deep = net.deep(S.z) - R * 0.6, hit = deep / v, q = a - hit; if (q < 0) { x = a * v; z = S.z; s = S.s * (1 + x / D); } else { bulge = 0.5 * Math.exp(-q * 5) * Math.cos(q * 9) * Math.min(1, q / 0.05); z = drop(S.z, 0.6, q); s = S.s * (1 + deep / D); x = Math.min(net.deep(z) - R * 0.6 + (q < 0.6 ? Math.max(0, bulge) : 0), Math.max(0.35, deep + 0.4 - q * 0.6)); m.hitAt = [s, S.z]; } turn = -D * 5 + Math.min(x, 1) * 5; }
-        else if (m.ret === 2 && m.held && kp) { kp.root.updateMatrixWorld(true); const q = kp.X[kp.at.faL], w = kp.X[kp.at.faR]; palm.set((q.x + w.x) / 2, (q.y + w.y) / 2, (q.z + w.z) / 2 + R * 0.75).applyMatrix4(kp.root.matrixWorld); const n = ease(a / 0.08); x += (palm.x - G.x - x) * n; s += (-palm.z - G.y - s) * n; z += (Math.max(R, palm.y - H0) - z) * n; turn = 0; }
+        else if (m.ret === 2 && m.held && kp) { kp.root.updateMatrixWorld(true); const q = kp.X[kp.at.faL], w = kp.X[kp.at.faR]; palm.set((q.x + w.x) / 2, (q.y + w.y) / 2, (q.z + w.z) / 2 + R * 0.75).applyMatrix4(kp.root.matrixWorld); g.worldToLocal(palm); const n = ease(a / 0.08); x += (palm.x - G.x - x) * n; s += (-palm.z - G.y - s) * n; z += (Math.max(R, palm.y - H0) - z) * n; turn = 0; }
         else if (m.ret === 2) { const w = Math.sign(S.s || 1), b = Math.abs(S.s) > 0.62; x = -(b ? 1.6 : 3.4) * c - 0.15 * Math.min(1, a * 8); s = S.s + w * (b ? 3.2 : 0.9) * c; z = drop(S.z, b ? 2 : 1.4, a); turn = x * 6; }
         else { x = 11 * (1 - Math.exp(-v * a / 11)); s = S.s * (1 + x / D); z = drop(S.z, (S.z - z0) / S.fly * 0.7, a); turn = x * 5; }
       }
@@ -149,7 +153,7 @@ function makeKick(X) {
   };
 
   const stop = () => { if (!m) return; if (m.off) m.off(); m = null; g.visible = false; $('pk').hidden = $('pb').hidden = true; big(''); X.free(); };
-  const leave = () => { stop(); P.x = G.x - D - 4; P.y = G.y; P.a = P.cam = 0; P.v = 0; };
+  const leave = () => { stop(); put(-D - 4 - Math.random() * 2, Math.random() * 8 - 4, 0); }; // not all on one spot
   const finish = text => { const r = { rid: m.rid, foe: m.foe, foeName: m.foeName, side: m.side, a: goals(me()), b: goals(1 - me()) }; A.setMode('walk'); X.done(r, text); };
   const frame = () => {
     if (!m) return; const t = now(), s = shooting(); if (m.bad) { send({ q: 1 }); const n = m; A.setMode('walk'); if (m === n) stop(); return A.hint(tr('খেলোয়াড় নামানো যায়নি। নেট দেখে আবার চেষ্টা করো।'), 6000); } read(); if (!men && m.phase === 'aim') { m.t = t; $('pr').textContent = tr('খেলোয়াড় মাঠে নামছে…'); } else if (m.slow) { m.slow = 0; draw(); }
@@ -163,20 +167,21 @@ function makeKick(X) {
     mark.visible = m.phase === 'aim' && shooting(); mark.position.copy(at(-0.05, m.aim.s, m.aim.z)); if (men) { const a = shooting() ? 0 : 1, kp = men[1 - a][1]; men[1 - a][0].root.visible = men[a][1].root.visible = false; shooter(men[a][0], t); keeper(kp, t); fly(t, kp); } else fly(t);
   };
   // a touch on the goal: aim, or dive
-  const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(1, 0, 0), -G.x), hit = new T.Vector3();
+  const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(1, 0, 0), -G.x), hit = new T.Vector3(), inv = new T.Matrix4();
   const touch = e => {
-    if (!m) return; const s = shooting(); if (s ? m.phase !== 'aim' : m.phase !== 'run' || m.dive) return; ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); if (!ray.ray.intersectPlane(plane, hit)) return;
+    if (!m) return; const s = shooting(); if (s ? m.phase !== 'aim' : m.phase !== 'run' || m.dive) return; ray.setFromCamera(new T.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), cam); ray.ray.applyMatrix4(inv.copy(g.matrixWorld).invert()); if (!ray.ray.intersectPlane(plane, hit)) return;
     const a = -hit.z - G.y, z = hit.y - H0; if (s) { m.aim = { s: clamp(a, 0.25 - G.hw, G.hw - 0.25), z: clamp(z, 0.2, G.h - 0.25) }; return; }
     const d = { s: clamp(a, -G.hw, G.hw), z: clamp(z, 0.15, G.h) }; jump(d.s, d.z, now()); send({ d: m.k, u: +d.s.toFixed(2), v: +d.z.toFixed(2), w: +(now() - m.shot.tc).toFixed(2) });
   };
   const cv = $('v'); cv.addEventListener('pointerdown', touch); cv.addEventListener('pointermove', e => { if (m && e.buttons && shooting()) touch(e); });
   $('pf').onclick = shoot; $('pq').onclick = () => { if (!m) return; send({ q: 1 }); const q = m; $('pq').disabled = true; setTimeout(() => { $('pq').disabled = false; if (m === q) { A.setMode('walk'); A.hint(tr('শুটআউট থেকে বের হয়ে গেছো।'), 4000); } }, m.foe ? 350 : 0); };
   return {
-    get on() { return m; }, words() { if (m) draw(); }, frame, shoot, touch, leave, bring, near: () => Math.hypot(P.x - G.x + D, P.y - G.y) < 16,
-    begin(rid, foe, foeName, side) { if (m) stop(); m = { rid, foe, foeName: foeName || tr('কম্পিউটার'), side: foe ? side : 1, k: 0, res: [], out: {}, seen: now(), sent: 0, phase: 'aim', slow: men ? 0 : 1 }; bring(); g.visible = true; $('pk').hidden = false; if (A.mode() !== 'walk') A.setMode('walk'); A.setMode('kick'); if (foe) m.off = X.onFast(rid, hear); kick(); },
+    get on() { return m; }, words() { if (m) draw(); }, frame, shoot, touch, leave, bring, near: () => Math.hypot(P.x - G.x + D, P.y - G.y) < 16 || Math.hypot(P.x - G2.x - D, P.y - G2.y) < 16,
+    get goal() { return F; }, far: f => Math.hypot(P.x - (f ? G2 : G).x, P.y - G.y), inside: (x, y) => { const q = F ? G2.x - x : x - G.x; return q > -D - 9 && q < 6 && Math.abs(y - G.y) < 10; }, // is somebody standing where this shootout is
+    begin(rid, foe, foeName, who, goal) { if (m) stop(); side(goal || 0); m = { rid, foe, foeName: foeName || tr('কম্পিউটার'), side: foe ? who : 1, k: 0, res: [], out: {}, seen: now(), sent: 0, phase: 'aim', slow: men ? 0 : 1 }; bring(); g.visible = true; $('pk').hidden = false; if (A.mode() !== 'walk') A.setMode('walk'); A.setMode('kick'); if (foe) m.off = X.onFast(rid, hear); kick(); },
     get zoom() { return m && shooting() && cam.aspect >= 0.8 ? 17 : 0; }, // a wide screen looks closer at the goal
     eye(cp, ct) { // behind the shooter, or behind the goal; far enough back for the whole goal to fit
-      const wide = cam.aspect >= 0.8, w = Math.tan(cam.fov * Math.PI / 360) * cam.aspect; if (!m || shooting()) { const d = Math.max(4.9, 3.3 / w - D); cp.copy(at(-D - d, -0.3, 2.75)); ct.copy(at(-2.5, 0, wide ? innerHeight < 480 ? 0.75 : -0.35 : 0.1)); } else { const d = Math.max(3.6, 3 / w); cp.copy(at(d, 0, 2.15 * (D + d) / D)); ct.copy(at(-D * 0.55, 0, 0.6)); }
+      const wide = cam.aspect >= 0.8, w = Math.tan(cam.fov * Math.PI / 360) * cam.aspect; if (!m || shooting()) { const d = Math.max(4.9, 3.3 / w - D); cp.copy(at(-D - d, -0.3, 2.75)); ct.copy(at(-2.5, 0, wide ? innerHeight < 480 ? 0.75 : -0.35 : 0.1)); } else { const d = Math.max(3.6, 3 / w); cp.copy(at(d, 0, 2.15 * (D + d) / D)); ct.copy(at(-D * 0.55, 0, 0.6)); } g.localToWorld(cp); g.localToWorld(ct);
     }
   };
 }

@@ -45,6 +45,10 @@ async function firebaseBackend() {
     onPeers(cb) { root.child('live').on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(k => ({ key: k, me: k === key, d: v[k] || {} }))); }); },
     fast(rid, o) { let r = fastRefs.get(rid); if (!r) { r = root.child('race/' + rid + '/' + key); r.onDisconnect().remove(); fastRefs.set(rid, r); } r.set(o).catch(() => {}); },
     onFast(rid, cb) { const r = root.child('race/' + rid), h = r.on('value', s => { const v = s.val() || {}; for (const k in v) if (k !== key) cb(k, v[k]); }); return () => { r.off('value', h); const m = fastRefs.get(rid); if (m) { m.remove().catch(() => {}); fastRefs.delete(rid); } }; },
+    // who is playing penalties and who waits: t came at, h last sign of life, s goal 0 or 1 (-1 waits, -2 is somebody's opponent), r match
+    pitch: (() => { const all = root.child('race/pitch'), own = all.child(key); let last = null; const put = o => { last = o; return own.set({ ...o, h: SV.TIMESTAMP }); };
+      db.ref('.info/connected').on('value', s => { if (s.val() && last) own.onDisconnect().remove(); });
+      return { join(o) { own.onDisconnect().remove(); return put({ ...o, t: SV.TIMESTAMP }); }, put, leave() { last = null; own.remove().catch(() => {}); }, watch(cb) { all.on('value', s => { const v = s.val() || {}; cb(Object.keys(v).map(k => ({ ...v[k], key: k }))); }, () => {}); } }; })(),
     // Two racers agree to talk. Only the two of them can read saumap/talk/<one>~<other>; nothing opens unless both said yes.
     talk(foe, rid, first, cb, stay) { // stay: a chat that stays on the map; an admin can read it only after a report
       const fu = foe.slice(0, foe.lastIndexOf('_')); if (!fu || fu === uid) return null;
@@ -108,6 +112,7 @@ async function claudeBackend() {
     get key() { return keyOf(); }, now: () => Date.now(), owner, get canWrite() { return canWrite; }, uid,
     setMe(p) { room && room.presence(p).catch(() => {}); },
     onPeers(cb) { room && room.onPeers(c => cb(c.peers.filter(p => p.kind === 'viewer').map(p => ({ key: p.peer, me: p.sameTab, d: p.presence }))), () => cb([])); },
+    pitch: room && { join(o) { return this.put({ ...o, t: Date.now() }); }, put: o => room.presence({ pq: { ...o, h: Date.now() } }), leave() { room.presence({ pq: null }).catch(() => {}); }, watch(cb) { room.onPeers(c => cb(c.peers.filter(p => p.presence.pq).map(p => ({ ...p.presence.pq, key: p.peer }))), () => {}); } },
     fast(rid, o) { room && room.presence({ q: { rid, ...o } }).catch(() => {}); },
     onFast(rid, cb) { if (!room) return () => {}; const off = room.onPeers(c => c.updated.concat(c.joined).forEach(p => { const q = p.presence.q; if (!p.sameTab && q && q.rid === rid) cb(p.peer, q); })); return () => { off(); room.presence({ q: null }).catch(() => {}); }; },
     async addNote(n) { const list = (mineDoc && mineDoc.list) || []; if (mineDoc === null) throw Error('not loaded'); const id = uid.slice(0, 12) + '-' + Date.now().toString(36); await db.doc('notes/' + uid).set({ list: [...list, { ...n, id, at: Date.now() }].slice(-60) }); },
