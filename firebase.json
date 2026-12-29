@@ -9,6 +9,17 @@
       "tools/**",
       "tests/**"
     ],
+    "headers": [
+      {
+        "source": "/{,index.html,saumap,saumap/,saumap/index.html}",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
+          }
+        ]
+      }
+    ],
     "rewrites": [
       {
         "source": "**",
