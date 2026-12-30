@@ -145,7 +145,7 @@ async function startLive(A) {
     const live = () => list.filter(e => B.now() - num(e.h) < DEAD), games = l => l.filter(e => e.s === 0 || e.s === 1), line = l => l.filter(e => e.s === -1).sort((a, b) => a.t - b.t || (a.key < b.key ? -1 : 1));
     const leave = () => { if (w) { w = null; $('wait').hidden = true; if (B && B.pitch) B.pitch.leave(); } if (B) B.setMe({ o: null, j: null, g: null, busy: alone ? 2 : null }); };
     const quit = text => { if (!w || w.on) return; leave(); if (text) A.hint(text, 5000); };
-    const start = goal => { const q = w; q.on = 1; q.s = q.foe && q.side === -1 ? -2 : goal; if (duo.on) duo.leave(); open(null); endTalk(); for (const i of ['ask', 'wait', 'rend', 'pop', 'new', 'pg']) $(i).hidden = true; pen.begin(q.rid, q.foe, q.foeName, q.side, goal); if (q.foe) B.setMe({ o: null, busy: 1 }); };
+    const start = goal => { const q = w; q.on = 1; q.s = q.foe && q.side === -1 ? -2 : goal; if (duo.on) duo.leave(); open(null); endTalk(); for (const i of ['ask', 'wait', 'rend', 'pop', 'pg']) $(i).hidden = true; pen.begin(q.rid, q.foe, q.foeName, q.side, goal); if (q.foe) B.setMe({ o: null, busy: 1 }); };
     const look = () => {
       if (!B || !B.pitch) return; const l = live(), g = games(l), q = line(l);
       if (!$('kick').hidden) $('km').textContent = g.length < 2 && !q.length ? '' : tr('দুই গোলপোস্টেই খেলা চলছে, ওয়েটিংয়ে {n}টা খেলা। তোমার সিরিয়াল এলেই শুরু হবে।', { n: bn(q.length) });
@@ -247,22 +247,14 @@ async function startLive(A) {
     if (!table.length) l.append(el('p', '', tr('নাম দিয়ে ম্যাপে ঢুকলে এখানে দেখাবে।')));
     $('tp').textContent = last && last.length ? tr('আগের র‍্যাংকিং: ') + last.slice(0, 5).map((r, i) => bn(i + 1) + '. ' + r.n + ' (' + bn(r.pts) + ')').join(', ') : '';
   };
-  // What is new: shown once to each visitor after they enter the map. When features are added, change the list and raise the number.
-  const NEWS = [3, ['টিএসসির চত্বর, মাদানী মোড় আর মিনারের রাস্তা এখন আসলটার মতো', 'সিকৃবির বাস: ১৫ মিনিট পরপর গ্যারেজ থেকে এসে টিএসসিতে দাঁড়ায়, উঠে মাদানী যাও, আবার উঠে ৪ নং গেটে ফেরো। নামতে চাইলে বাস থামবে', 'মাদানী থেকে ইকো পার্ক রোডে প্রাইভেট কার আর মোটরসাইকেল চলে', 'আওয়াজ: বাসের হর্ন, ঘুষি, গোলের হইহই, লেকের ধারে পাখি। বন্ধ করা যায় তিন ডট থেকে', 'মারামারি: হাঁটার সময় কাছে গিয়ে "ঘুষি" চাপো, ৫ ঘুষিতে পড়ে যাবে', 'পছন্দের একজনকে অনুরোধ পাঠিয়ে একসাথে হাঁটো বা রিকশায় ঘোরো, শুধু দুজনে লেখো', 'ছেলে বা মেয়ে আইকন বেছে নাও', 'খেলার মাঠে পেনাল্টি শুটআউট: একজন শট, একজন গোলী। একা বা লাইভে কারও সাথে', 'টিএসসির নিচতলায় ক্যাফেটেরিয়া: হেঁটে ঢোকো, চা খাও, সবার সাথে আড্ডা দাও', 'নতুন রেস: জুলাই ৩৬ গেট থেকে মাদানী', 'ধাক্কায় পয়েন্ট: রিকশায় ২, হেঁটে চলা মানুষে ১', 'লিডারবোর্ডে সর্বকালের সেরা, আর প্রতি ৫ মিনিটে সেরা ৫']];
-  const news = () => {
-    if (news.done || ext.race || (A.mode() !== 'walk' && A.mode() !== 'ride') || ['ask', 'wait', 'rend', 'pop', 'places', 'notes', 'race', 'top', 'kick', 'duos', 'dask', 'duo', 'bcard'].some(i => !$(i).hidden)) return; news.done = 1; if (+store.get('sau-news') >= NEWS[0]) return;
-    $('nw').textContent = ''; NEWS[1].forEach(t => $('nw').append(el('li', '', tr(t)))); $('new').hidden = false;
-  };
-  $('nk').onclick = () => { store.set('sau-news', NEWS[0]); $('new').hidden = true; A.focus(); };
   const tick = () => {
     const t = clock(), now = Date.now(), w = Math.floor(t / RND); if (!since || now - beat > 90000) since = t; beat = now; // a page that slept starts its time again
     if (w !== round) { if (round && w === round + 1) { last = rank(w * RND); if (last.length) toast = now; } round = w; mine = 0; }
     if (since !== tick.c || round !== tick.w) { tick.c = since; tick.w = round; B.setMe({ c: Math.round(since), k: mine, w: round }); }
     table = rank(t); drawTop(); keepBest();
     if (toast && now - toast > 30000) toast = 0;
-    news();
-    if (toast && !pen.on && $('new').hidden && $('ask').hidden && $('wait').hidden && $('rend').hidden && $('top').hidden) { toast = 0; const l = $('pl'); l.textContent = ''; last.slice(0, 5).forEach((r, i) => l.append(el('span', r.me ? 'me' : '', bn(i + 1) + '. ' + r.n + ' · ' + bn(r.pts)))); const i = last.findIndex(r => r.me); if (i > 4) l.append(el('span', 'me', tr('তুমি {i} নম্বরে · {p}', { i: bn(i + 1), p: bn(last[i].pts) }))); $('pop').hidden = false; clearTimeout(tick.h); tick.h = setTimeout(() => { $('pop').hidden = true; }, 12000); }
-    if (!$('ask').hidden || !$('wait').hidden) $('pop').hidden = $('new').hidden = true;
+    if (toast && !pen.on && $('ask').hidden && $('wait').hidden && $('rend').hidden && $('top').hidden) { toast = 0; const l = $('pl'); l.textContent = ''; last.slice(0, 5).forEach((r, i) => l.append(el('span', r.me ? 'me' : '', bn(i + 1) + '. ' + r.n + ' · ' + bn(r.pts)))); const i = last.findIndex(r => r.me); if (i > 4) l.append(el('span', 'me', tr('তুমি {i} নম্বরে · {p}', { i: bn(i + 1), p: bn(last[i].pts) }))); $('pop').hidden = false; clearTimeout(tick.h); tick.h = setTimeout(() => { $('pop').hidden = true; }, 12000); }
+    if (!$('ask').hidden || !$('wait').hidden) $('pop').hidden = true;
   };
   $('bl').onclick = () => { if (ext.race) return; $('pop').hidden = true; open('top'); showBoard('live'); };
 
@@ -335,7 +327,7 @@ async function startLive(A) {
   };
   // The way in: the door on the TSC's ground floor, on foot, or the button. Going out leaves you in front of that door.
   const door = W.cafe; let armed = true, told = 0;
-  const goIn = () => { if (ext.race || A.inBus()) return; open(null); cancel(); $('new').hidden = true; if (A.mode() !== 'walk') A.setMode('walk'); P.x = door.x + door.ox * 3; P.y = door.y + door.oy * 3; P.a = P.cam = Math.atan2(door.oy, door.ox); armed = false; A.setMode('cafe'); A.hint(tr('টেনে চারপাশ দেখো। বাইরে যেতে "বের হও" চাপো।'), 6000); };
+  const goIn = () => { if (ext.race || A.inBus()) return; open(null); cancel(); if (A.mode() !== 'walk') A.setMode('walk'); P.x = door.x + door.ox * 3; P.y = door.y + door.oy * 3; P.a = P.cam = Math.atan2(door.oy, door.ox); armed = false; A.setMode('cafe'); A.hint(tr('টেনে চারপাশ দেখো। বাইরে যেতে "বের হও" চাপো।'), 6000); };
   const atDoor = now => {
     const m = A.mode(); if (ext.race || (m !== 'walk' && m !== 'ride')) return; const d = Math.hypot(P.x - door.x, P.y - door.y);
     if (d > 2.2) armed = true; else if (armed && m === 'walk') return goIn();
