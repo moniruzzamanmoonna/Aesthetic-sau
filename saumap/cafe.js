@@ -17,7 +17,7 @@ function makeCafe(scene, calm) {
   for (const z of [1.4, 1.75]) { const j = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.3, 14), mat(z > 1.5 ? '#d9a24a' : '#b87a3c')); j.position.set(RX - 0.9, 1.21, z); g.add(j); const l = new T.Mesh(new T.CylinderGeometry(0.125, 0.125, 0.04, 14), mat('#a8141b')); l.position.set(RX - 0.9, 1.38, z); g.add(l); }
   // the man at the tea counter: he answers when somebody calls
   { const m = makePerson('#e8e2d0', '#46566b', null, false); m.position.set(RX - 0.32, 0, 0.6); m.rotation.y = -Math.PI / 2; m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.emissive.copy(o.material.color); o.material.emissiveIntensity = 0.35; } }); g.add(m); }
-  const fans = [-4, 4].map(x => { const f = new T.Group(); f.position.set(x, HT - 0.5, 0); for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.BoxGeometry(1.3, 0.02, 0.16), dark); b.position.x = 0.7; const a = new T.Group(); a.rotation.y = i * 2.094; a.add(b); f.add(a); } const m = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.14, 12), dark); f.add(m); g.add(f); box(0.03, 0.5, 0.03, dark, x, HT - 0.25, 0); return f; });
+  const fans = [-1.9, 1.9].map(x => { const f = new T.Group(); f.position.set(x, HT - 0.5, 0); for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.BoxGeometry(1.3, 0.02, 0.16), dark); b.position.x = 0.7; const a = new T.Group(); a.rotation.y = i * 2.094; a.add(b); f.add(a); } const m = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.14, 12), dark); f.add(m); g.add(f); box(0.03, 0.5, 0.03, dark, x, HT - 0.25, 0); return f; });
   // eight tables of four; seats fill table by table
   const seats = [], tables = []; for (const z of [2.3, -2.3]) for (const x of [-2, 1.8, -5.8, 5.4]) tables.push([x, z]);
   tables.forEach(([x, z]) => { box(1, 0.05, 1.7, wood, x, 0.76, z); for (const s of [-1, 1]) box(0.07, 0.74, 0.07, dark, x, 0.37, z + s * 0.65); for (const [s, d] of [[-1, -0.42], [1, -0.42], [-1, 0.42], [1, 0.42]]) { const cx = x + s * 0.86; seats.push({ x: cx, z: z + d, r: -s * Math.PI / 2 }); box(0.42, 0.05, 0.42, wood, cx, 0.44, z + d); box(0.05, 0.5, 0.42, wood, cx + s * 0.21, 0.72, z + d); for (const a of [-0.17, 0.17]) for (const b of [-0.17, 0.17]) box(0.04, 0.42, 0.04, dark, cx + a, 0.21, z + d + b); } });
@@ -33,6 +33,10 @@ function makeCafe(scene, calm) {
   const pose = (f, dt) => { // a sip takes 2.6 s
     f.t += dt; const s = f.t < 2.6 ? Math.min(1, f.t / 0.7, (2.6 - f.t) / 0.7) : 0, k = s * s * (3 - 2 * s); f.up.rotation.x = -0.45 - 0.7 * k; f.fore.rotation.x = -0.95 - 1.4 * k; f.fore.rotation.z = -0.55 * k; f.cp.rotation.x = 1.4 + 0.55 * k + 0.3 * Math.max(0, k - 0.8);
   };
+  // the television hangs over the aisle in front of my own table
+  const tv = makeTV(2.3, 0.18), a0 = new T.Vector3(), a1 = new T.Vector3(); let hung = null, wasUp = null; g.add(tv);
+  const aim = (s, a, up, cp, ct) => { const d = up ? 2.5 : 1.9, x = s.x - Math.sin(a + 0.35) * d, z = s.z - Math.cos(a + 0.35) * d; cp.set(Math.max(-RX + 0.4, Math.min(RX - 0.4, x)), Y + 1.75, Math.max(-RZ + 0.4, Math.min(RZ - 0.4, z))); ct.set(s.x + Math.sin(a) * 1.3, Y + (up ? 1.88 : 1.6), s.z + Math.cos(a) * 1.3); };
+  const hang = (s, up) => { aim(s, s.r, up, a0, a1); const dx = a1.x - a0.x, dz = a1.z - a0.z, x = s.x + Math.sin(s.r) * 2.95, z = a0.z + dz / dx * (x - a0.x); tv.position.set(x, 2.64, z); a0.y = Y + 2.64; tv.lookAt(a0); };
   return {
     seats, mama: () => new T.Vector3(RX - 0.32, Y + 1.95, 0.6), on: v => { g.visible = v; },
     // list: {key, me, seat, tea}. Returns where each head is, for the name labels
@@ -41,7 +45,7 @@ function makeCafe(scene, calm) {
       const heads = list.map(p => { const s = seats[p.seat] || seats[0]; live.add(p.key); const f = people.get(p.key) || add(p.key, p.me, p.girl); f.m.position.set(s.x, -0.32, s.z); f.m.rotation.y = s.r; if (f.tea !== p.tea) { if (f.tea !== null) f.t = 0; f.tea = p.tea; } pose(f, dt); return new T.Vector3(s.x, Y + 1.62, s.z); });
       people.forEach((f, k) => { if (!live.has(k)) { g.remove(f.m); people.delete(k); } }); return heads;
     },
-    // the view from just behind a seat; stays inside the room
-    eye(seat, yaw, pitch, cp, ct) { const s = seats[seat] || seats[0], a = s.r + yaw, d = 1.9, x = s.x - Math.sin(a + 0.35) * d, z = s.z - Math.cos(a + 0.35) * d; cp.set(Math.max(-RX + 0.4, Math.min(RX - 0.4, x)), Y + 1.75 + Math.sin(pitch) * 1.4, Math.max(-RZ + 0.4, Math.min(RZ - 0.4, z))); ct.set(s.x + Math.sin(a) * 1.3, Y + 1.02, s.z + Math.cos(a) * 1.3); }
+    // the view from behind a seat; stays inside the room. On an upright phone it is from further back, so that the television and the people opposite fit over the chat
+    eye(seat, yaw, pitch, cp, ct) { const s = seats[seat] || seats[0], up = innerWidth < innerHeight; aim(s, s.r + yaw, up, cp, ct); cp.y += Math.sin(pitch) * 1.4; if (hung !== s || up !== wasUp) { hung = s; wasUp = up; hang(s, up); } }, tv
   };
 }

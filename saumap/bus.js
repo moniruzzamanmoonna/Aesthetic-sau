@@ -146,7 +146,9 @@ function makeBus(X) {
     const b = at(clock()); if (!free() || !go(b)) return; const s = freeSeat(); if (s < 0) return A.hint(tr('বাস ভরে গেছে, ১০ জন উঠে পড়েছে। পরের বাস ১৫ মিনিট পরে।'), 5000);
     seat = s; trip = b.k; lap = b.t >= way.t3 ? 1 : 0; asked = false; now = b; tellStops(); show(b); inside = true; A.setMode('bus'); view(); P.x = b.x; P.y = b.y; P.a = P.cam = b.a; A.snap(); A.hint(tr(lap ? 'বাসে উঠে বসেছো। ৪ নং গেট পর্যন্ত ফিরবে, যেখানে খুশি নামতে পারো।' : 'বাসে উঠে বসেছো। মাদানী পর্যন্ত যাবে, যেখানে খুশি নামতে পারো।'), 6000);
   };
-  const view = () => { body.userData.glass(inside); $('bv').textContent = tr(inside ? 'বাইরে থেকে দেখো' : 'ভেতর থেকে দেখো'); A.look(inside ? spotX() * 0.72 : 0); A.snap(); }, spotX = () => Math.sign(body.userData.spots[seat].position.x); // sits looking half ahead, half out of the own window
+  const view = () => { body.userData.glass(inside); $('bv').textContent = tr(inside ? 'বাইরে থেকে দেখো' : 'ভেতর থেকে দেখো'); A.look(inside ? innerWidth < innerHeight ? -0.11 - spotX() * 0.275 : -spotX() * 0.17 : 0); hang(); A.snap(); }, spotX = () => Math.sign(body.userData.spots[seat].position.x); // sits looking ahead, at the television over the aisle
+  // a television under the ceiling over the aisle, a little ahead of my own seat
+  let tv = null; const hang = () => { const q = body.userData.spots[seat].position, up = innerWidth < innerHeight; if (!tv) { tv = makeTV(0.95, 0.17); tv.rotation.y = Math.PI; } body.add(tv); tv.visible = inside; tv.position.set(0, 2.73, q.z - 0.74 + (up ? 2.4 : 1.95)); };
   // a page that slept past the last stop wakes up there
   // called by the map when the mode changes away from the bus: stand beside its door, on the left
   const stands = b => b.on && !b.v && (b.part === 'tsc' || b.part === 'end' || b.hold > 0.4);
@@ -154,7 +156,7 @@ function makeBus(X) {
     if (seat < 0) return; const b = now; if (stands(b)) return A.setMode('walk', 1); if (asked) return; asked = true; Snd.say('nambo', {}, 'knock');
     if (b.t < 0 && b.t > -5) return A.hint(tr('টিএসসি এসে গেছে। বাস থামলেই নামবে।'), 4000); if (b.t > end() - 6) return A.hint(tr(lap ? '৪ নং গেট এসে গেছে। বাস থামলেই নামবে।' : 'মাদানী এসে গেছে। বাস থামলেই নামবে।'), 4000); A.hint(tr('ড্রাইভারকে বলা হয়েছে। বাস থামলেই নামবে।'), 4000); if (b.hold != null) return; mine = true; const w = +(b.wall + 0.6).toFixed(2); known([w]);
   };
-  const off = () => { if (seat < 0) return; seat = -1; asked = false; body.userData.glass(false); const b = now.on && now.k === trip && now.t < (lap ? way.tl : way.t4) ? now : pose(way.legs[lap ? 5 : 2], 1e6); A.beside(b.x, b.y, b.a, [2.1, 2.7, 3.6]); P.cam = P.a; };
+  const off = () => { if (seat < 0) return; seat = -1; if (tv) tv.visible = false; asked = false; body.userData.glass(false); const b = now.on && now.k === trip && now.t < (lap ? way.tl : way.t4) ? now : pose(way.legs[lap ? 5 : 2], 1e6); A.beside(b.x, b.y, b.a, [2.1, 2.7, 3.6]); P.cam = P.a; };
   // how long until it drives on: over the buttons for whoever sits in it, over its roof for people around
   let sign = null; const leaves = b => {
     const t = b.part === 'tsc' ? way.t1 - b.t : b.part === 'end' ? way.t4 - b.t : b.hold != null && b.hold > 0 ? HOLD - b.hold : -1, s = t > 0 ? tr('বাস ছাড়বে {t} সেকেন্ড পরে', { t: bn(Math.ceil(t)) }) : '', q = $('bq'), mine = s && seat >= 0; if (q.hidden === !!mine) q.hidden = !mine; if (mine && q.textContent !== s) q.textContent = s;
@@ -196,11 +198,11 @@ function makeBus(X) {
 
   return {
     get seat() { return seat; }, get now() { return now; }, at, off, ways, sched, plan: () => way = way || plan(), names,
-    mine(me) { if (seat >= 0 && body) { place(me, seat); me.visible = !inside; } }, ask, test: known, get stops() { return stops; }, get inside() { return seat >= 0 && inside; }, words() { if (seat >= 0) $('bv').textContent = tr(inside ? 'বাইরে থেকে দেখো' : 'ভেতর থেকে দেখো'); card(); },
+    mine(me) { if (seat >= 0 && body) { place(me, seat); me.visible = !inside; } }, ask, test: known, get stops() { return stops; }, get inside() { return seat >= 0 && inside; }, get tv() { return seat >= 0 && inside ? tv : null; }, words() { if (seat >= 0) $('bv').textContent = tr(inside ? 'বাইরে থেকে দেখো' : 'ভেতর থেকে দেখো'); card(); },
     // the view from my seat; the bus is put in its place first, so that the two never drift apart
     eye(yaw, pitch, cp, ct) { now = at(clock()); fresh = true; show(now); if (!now.on) return; body.updateMatrixWorld(true); const q = body.userData.spots[seat].position, a = yaw, z = Math.max(-0.9, Math.min(0.45, 0.2 - pitch)); cp.set(q.x * 0.9, 2.44, q.z - 0.74); ct.set(cp.x + Math.sin(a) * Math.cos(z), cp.y + Math.sin(z), cp.z + Math.cos(a) * Math.cos(z)); body.localToWorld(cp); body.localToWorld(ct); },
     tick() { // once a second: two people on one seat, a call to the stop
-      card(); const b = at(clock()); if (seat >= 0 && X.key() && riders().some(p => Math.floor(num(p.d.s)) === seat && p.key < X.key())) { const s = freeSeat(); if (s < 0) { A.setMode('walk', 1); A.hint(tr('বাস ভরে গেছে, ১০ জন উঠে পড়েছে। পরের বাস ১৫ মিনিট পরে।'), 5000); } else seat = s; }
+      card(); const b = at(clock()); if (seat >= 0 && X.key() && riders().some(p => Math.floor(num(p.d.s)) === seat && p.key < X.key())) { const s = freeSeat(); if (s < 0) { A.setMode('walk', 1); A.hint(tr('বাস ভরে গেছে, ১০ জন উঠে পড়েছে। পরের বাস ১৫ মিনিট পরে।'), 5000); } else { seat = s; view(); } }
       if (told !== b.k && b.on && b.t > way.gate && b.t < way.t1 - 15) { if (free() && !X.busy()) { told = b.k; A.hint(tr(b.t < 0 ? 'সিকৃবির বাস ১ নং গেট দিয়ে ঢুকছে। টিএসসি থেকে উঠতে পারবে।' : 'সিকৃবির বাস টিএসসিতে দাঁড়িয়ে আছে। উঠতে চাইলে চলে এসো।'), 6000); } }
     },
     frame(dt) {

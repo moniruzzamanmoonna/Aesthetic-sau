@@ -417,6 +417,7 @@ const EN = {
   "সিকৃবি 3D ক্যাম্পাস": "SAU 3D Campus",
   "ক্যাফেটেরিয়ায় জনপ্রিয় গানের টুকরা, সবাই একসাথে শোনে": "Pieces of popular songs in the cafeteria, heard together",
   "বাসে চড়লে পুরোনো দিনের গান": "Songs of the old days in the bus",
+  "ক্যাফেটেরিয়া আর বাসে টিভি, গানের ভিডিও টিভির পর্দায়": "Televisions in the cafeteria and the bus show the song videos",
   "গান": "Songs",
   "গানের আওয়াজ": "Volume of the songs",
   "গান চালাও": "Play songs",
