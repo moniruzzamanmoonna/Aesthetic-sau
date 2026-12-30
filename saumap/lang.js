@@ -399,6 +399,8 @@ const EN = {
   "আগের র‍্যাংকিং: ": "Last ranking: ",
   "তুমি {i} নম্বরে · {p}": "You are no. {i} · {p}",
   "সিকৃবি 3D ক্যাম্পাস": "SAU 3D Campus",
+  "সিলেট কৃষি বিশ্ববিদ্যালয় 3D ম্যাপ (সিকৃবি) | Aesthetic SAU": "Sylhet Agricultural University 3D Map (SAU) | Aesthetic SAU",
+  "এটা সিলেট কৃষি বিশ্ববিদ্যালয়ের (সিকৃবি) ক্যাম্পাসের 3D ম্যাপ। এটা শিক্ষার্থীদের বানানো, বিশ্ববিদ্যালয়ের অফিসিয়াল কিছু না। বানিয়েছে": "This is a 3D map of the Sylhet Agricultural University (SAU) campus. Students made it, it is not an official page of the university. Made by",
   "সিকৃবি ক্যাম্পাসের 3D দৃশ্য": "3D view of the SAU campus",
   "উপর থেকে দেখো": "See from above",
   "কোথায় যাবে?": "Where to?",
@@ -448,9 +450,10 @@ const fixed = [];
   for (let n; (n = w.nextNode());) if (has(n.data) && !n.parentElement.closest('script')) { const s = n.data, t = s.trim(), i = s.indexOf(t); fixed.push(() => { n.data = s.slice(0, i) + tr(t) + s.slice(i + t.length); }); }
   document.querySelectorAll('[aria-label],[placeholder]').forEach(e => { for (const k of ['aria-label', 'placeholder']) { const s = e.getAttribute(k); if (s && has(s)) fixed.push(() => e.setAttribute(k, tr(s))); } });
 }
+const pageTitle = document.title; // the full name, as search engines read it
 const langJobs = [], onLang = f => langJobs.push(f);
 const showLang = () => {
-  document.documentElement.lang = lang; document.title = tr('সিকৃবি 3D ক্যাম্পাস'); fixed.forEach(f => f());
+  document.documentElement.lang = lang; document.title = tr(pageTitle); fixed.forEach(f => f());
   document.querySelectorAll('.lang').forEach(b => { b.textContent = lang === 'en' ? 'বাংলা' : 'English'; b.lang = lang === 'en' ? 'bn' : 'en'; });
 };
 document.querySelectorAll('.lang').forEach(b => b.addEventListener('click', () => { lang = lang === 'en' ? 'bn' : 'en'; try { localStorage.setItem('sau-lang', lang); } catch {} showLang(); langJobs.forEach(f => f()); }));

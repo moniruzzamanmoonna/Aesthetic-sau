@@ -1,0 +1,13 @@
+# Aesthetic SAU
+
+> Student community of Sylhet Agricultural University (SAU, সিলেট কৃষি বিশ্ববিদ্যালয়, সিকৃবি) in Sylhet, Bangladesh. It is run by students and is not the official website of the university, which is https://sau.ac.bd.
+
+## Pages
+
+- [সিকৃবি 3D ক্যাম্পাস, SAU 3D campus map](https://aesthetic-sau.web.app/saumap/): free 3D map of the campus in the browser. Walk, ride a rickshaw or take the university bus past the gates, faculties, halls, TSC, Shaheed Minar and lake, alone or with others who are online. Bangla and English.
+- [Home](https://aesthetic-sau.web.app/): photo contest winners, birthday mates, merch, events and news
+- [SAU Ratings](https://aesthetic-sau.web.app/sau-ratings.html): anonymous student opinions about the campus
+- [Birthday Mate](https://aesthetic-sau.web.app/birthday.html): find students who share your birthday
+- [SAU Vacation Map](https://aesthetic-sau.web.app/sau-location.html): which districts students are in during the vacation
+- [SAU Strangers](https://aesthetic-sau.web.app/stranger.html): anonymous text chat between students
+- [SNapp](https://aesthetic-sau.web.app/snapp.html): Windows app that saves lecture slides from the screen

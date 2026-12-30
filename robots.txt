@@ -1,0 +1,5 @@
+# Everyone may read the site, search engines and AI assistants too
+User-agent: *
+Allow: /
+
+Sitemap: https://aesthetic-sau.web.app/sitemap.xml
