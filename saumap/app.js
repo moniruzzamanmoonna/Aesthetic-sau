@@ -116,10 +116,11 @@ function start(D) {
     if (mode === 'intro' || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Escape') { more(false); document.querySelectorAll('.sheet').forEach(s => s.hidden = true); return; }
     if (e.target.closest && e.target.closest('.sheet,.card,input,textarea')) return;
-    if (mode === 'kick') return;
+    if (mode === 'kick' || mode === 'bus') return;
     const k = map[e.code]; if (k) { keys[k] = 1; e.preventDefault(); }
     else if (!e.repeat && e.code === 'KeyR') setMode(mode === 'ride' ? 'walk' : 'ride');
     else if (e.code === 'Space' && mode === 'ride') { e.preventDefault(); boost(); }
+    else if ((e.code === 'Space' || e.code === 'KeyF') && mode === 'walk') { e.preventDefault(); if (!e.repeat) ext.fight.punch(); }
     else if (!e.repeat && e.code === 'KeyM') setMode(mode === 'top' ? prev : 'top');
   });
   addEventListener('keyup', e => { const k = map[e.code]; if (k) keys[k] = 0; });
@@ -133,7 +134,7 @@ function start(D) {
     else { yaw -= dx * 0.006; pitch = Math.max(-0.12, Math.min(1.1, pitch + dy * 0.004)); lastDrag = performance.now(); }
   });
   for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { ptr.delete(e.pointerId); pinch = 0; });
-  const zoom = k => { if (mode === 'top') top.d = Math.max(90, Math.min(1500, top.d * k)); else dist = Math.max(2.6, Math.min(16, dist * k)); };
+  const zoom = k => { if (mode === 'top') top.d = Math.max(90, Math.min(1500, top.d * k)); else dist = Math.max(mode === 'bus' ? 9 : 2.6, Math.min(mode === 'bus' ? 24 : 16, dist * k)); };
   cv.addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(e.deltaY * 0.001)); }, { passive: false });
   { const j = $('joy'), b = j.firstElementChild; let id = null;
     const mv = e => { const r = j.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width * 2 - 1, y = (e.clientY - r.top) / r.height * 2 - 1; const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } joy.x = x; joy.y = -y; b.style.transform = `translate(${x * 36}px,${y * 36}px)`; };
@@ -171,20 +172,22 @@ function start(D) {
   $('bm').onclick = () => more($('more').hidden); $('more').addEventListener('click', () => more(false));
   addEventListener('pointerdown', e => { if (!$('more').hidden && !$('mb').contains(e.target)) more(false); }, true);
   for (const e of ['pointerdown', 'pointerleave', 'focusin']) $('side').addEventListener(e, wake);
-  const setMode = m => {
+  const setMode = (m, force) => { // force: the way out of the bus once it stands, or a game that has begun
     if (ext.race && (m === 'walk' || m === 'drone' || m === 'cafe')) return hint(tr('রেস চলছে। আগে রেস শেষ করো বা ছেড়ে দাও।'), 4000);
-    const air = m === 'top' || m === 'drone' || m === 'cafe' || m === 'kick', inn = m === 'cafe'; if (mode === 'kick' && m !== 'kick') { ext.kick.leave(); snap = true; } if (inn || mode === 'cafe') { snap = true; yaw = 0; pitch = 0.2; } if (ext.cafe && inn !== (mode === 'cafe')) ext.cafe.turn(inn); if (!air) prev = m; mode = m; P.v = 0;
-    $('hud').classList.toggle('incafe', inn); $('hud').classList.toggle('inkick', m === 'kick'); if (inn || m === 'kick') auto = null;
-    kn.t = kn.r = kn.z = P.bump = 0; if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = tr('থামাও'); } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; }
+    if (mode === 'bus' && m !== 'bus' && !force && ext.bus.seat >= 0) return m === 'walk' || m === 'ride' ? ext.bus.ask() : hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000);
+    const inBus = m === 'bus'; if (mode === 'bus' && !inBus) { mode = 'walk'; ext.bus.off(); snap = true; }
+    const air = m === 'top' || m === 'drone' || m === 'cafe' || m === 'kick', inn = m === 'cafe'; if (mode === 'kick' && m !== 'kick') { ext.kick.leave(); snap = true; } if (inn || mode === 'cafe') { snap = true; yaw = 0; pitch = 0.2; } if (ext.cafe && inn !== (mode === 'cafe')) ext.cafe.turn(inn); if (!air && !inBus) prev = m; if (inBus) prev = 'walk'; mode = m; P.v = 0;
+    $('hud').classList.toggle('incafe', inn); $('hud').classList.toggle('inkick', m === 'kick'); if (inn || inBus || m === 'kick') auto = null;
+    kn.t = kn.r = kn.z = P.bump = 0; if (m === 'drone') { drone.t = 0; drone.stop = false; drone.fresh = snap = true; yaw = 0; auto = null; $('dp').textContent = tr('থামাও'); } $('dp').hidden = m !== 'drone'; $('nb').hidden = m !== 'ride'; if (m === 'ride') { nitro.on = 0; nitro.full = 1; Snd.play('bell', { vol: 0.5, same: 1 }); }
     $('intro').hidden = true; $('hud').hidden = false; wake(); for (const [i, k] of [['mw', 'walk'], ['mr', 'ride'], ['mt', 'top'], ['md', 'drone']]) $(i).setAttribute('aria-pressed', k === m);
-    $('joy').classList.toggle('on', !air); $('mini').hidden = m === 'top'; if (m === 'top') where();
+    $('joy').classList.toggle('on', !air && !inBus); $('mini').hidden = m === 'top'; if (m === 'top') where();
     if (m === 'ride') { // put the rickshaw on the road
       const n = W.nearNode(P.x, P.y), o = adj[n][0][0]; if (Math.hypot(N[n][0] - P.x, N[n][1] - P.y) > 4) { P.x = N[n][0]; P.y = N[n][1]; P.a = Math.atan2(N[o][1] - P.y, N[o][0] - P.x); } }
-    if (!air) { yaw = 0; pitch = 0.2; dist = m === 'ride' ? 6.5 : 5; }
+    if (!air) { yaw = 0; pitch = inBus ? 0.34 : 0.2; dist = inBus ? 17 : m === 'ride' ? 6.5 : 5; }
     if (!auto || air) hint(ctl[m] || '', 7000); if (ext.duo) ext.duo.turned(m); cv.focus();
   };
   const go = pl => {
-    if (ext.race) return; if (ext.lock) { $('places').hidden = true; return hint(tr('এখন রিকশা চালাচ্ছে অন্যজন। নিজে চালাতে আগে "হাঁটা", তারপর "রিকশা" চাপো।'), 5000); }
+    if (ext.race) return; if (mode === 'bus') { $('places').hidden = true; return hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000); } if (ext.lock) { $('places').hidden = true; return hint(tr('এখন রিকশা চালাচ্ছে অন্যজন। নিজে চালাতে আগে "হাঁটা", তারপর "রিকশা" চাপো।'), 5000); }
     $('places').hidden = true; if (mode === 'top' || mode === 'intro' || mode === 'drone' || mode === 'cafe' || mode === 'kick') setMode(prev);
     const w = toRoad(prev === 'ride' ? 0.8 : 0.35), s = w ? w.node : W.nearNode(P.x, P.y), r = route(s, pl.node); if (!w) { P.x = N[s][0]; P.y = N[s][1]; snap = true; } auto = { p: (w ? w.p : []).concat(r.p), i: 0, pl, st: 0 }; yaw = 0; hint(pn(pl.name) + tr(' যাচ্ছি। নিজে চালাতে যেকোনো দিকে চাপ দাও।'), 5000);
   };
@@ -202,7 +205,7 @@ function start(D) {
   // floating names
   const tags = W.places.map(p => { const e = document.createElement('span'); e.textContent = p.num ? bn(p.num) : pn(p.name); e.className = p.num ? 'n' : p.k === 'gate' ? 'g' : ''; e.onclick = () => mode === 'top' && go(p); $('tags').append(e); return { p, e, v: new T.Vector3(p.x, p.top, -p.y), w: 0 }; });
   const drawTags = () => {
-    const w = innerWidth, h = innerHeight, far = mode === 'walk' || mode === 'ride' ? 130 : mode === 'drone' ? 260 : mode === 'cafe' || mode === 'kick' ? 0 : 1e4, used = [];
+    const w = innerWidth, h = innerHeight, far = mode === 'walk' || mode === 'ride' || mode === 'bus' ? 130 : mode === 'drone' ? 260 : mode === 'cafe' || mode === 'kick' ? 0 : 1e4, used = [];
     tags.forEach(t => { if (!t.w) t.w = t.e.offsetWidth; t.d = cam.position.distanceTo(t.v); });
     [...tags].sort((a, b) => (a.p.num ? 1 : 0) - (b.p.num ? 1 : 0) || a.d - b.d).forEach(t => {
       const q = t.v.clone().project(cam), x = (q.x + 1) / 2 * w - t.w / 2, y = (1 - q.y) / 2 * h - 14;
@@ -236,7 +239,7 @@ function start(D) {
 
   // ---------- movement
   const nitro = { on: 0, full: 1 }; // seconds left, and how full the tank is (0 to 1)
-  const boost = () => { if (mode !== 'ride' || ext.lock || nitro.on > 0) return; if (nitro.full < 1) return; nitro.on = 3; };
+  const boost = () => { if (mode !== 'ride' || ext.lock || nitro.on > 0) return; if (nitro.full < 1) return; nitro.on = 3; Snd.play('swish', { rate: 0.55, vol: 0.9 }); };
   const nitroTick = dt => {
     if (nitro.on > 0) { nitro.on = Math.max(0, nitro.on - dt); nitro.full = nitro.on / 3; } else nitro.full = Math.min(1, nitro.full + dt / 6);
     const b = $('nb'), hot = nitro.on > 0; b.style.setProperty('--f', Math.round(nitro.full * 100) + '%'); if (b.classList.contains('hot') !== hot) b.classList.toggle('hot', hot); const off = !hot && nitro.full < 1; if (b.disabled !== off) b.disabled = off;
@@ -246,7 +249,7 @@ function start(D) {
   const kn = { t: 0, len: 1, x: 0, y: 0, r: 0, z: 0, turn: 0, safe: 0 };
   const knock = (dx, dy, v) => {
     if (kn.safe > 0) return false; const l = Math.hypot(dx, dy) || 1, foot = mode === 'walk', q = foot ? 5 + Math.min(17, v) * 0.15 : 7 + Math.min(17, v) * 0.4;
-    kn.x = dx / l * q; kn.y = dy / l * q; kn.t = kn.len = 0.9; kn.safe = 1.4; kn.turn = calm || foot ? 0 : (dx * Math.sin(P.a) - dy * Math.cos(P.a) > 0 ? -1 : 1) * Math.PI * 2; P.v = 0; nitro.on = 0; return true;
+    kn.x = dx / l * q; kn.y = dy / l * q; kn.t = kn.len = 0.9; kn.safe = 1.4; kn.turn = calm || foot ? 0 : (dx * Math.sin(P.a) - dy * Math.cos(P.a) > 0 ? -1 : 1) * Math.PI * 2; P.v = 0; nitro.on = 0; Snd.play(foot ? 'fall' : 'crash', { vol: foot ? 0.8 : 0.6 }); Snd.say('dekhe', { gap: 8 }); return true;
   };
   const fly = dt => {
     kn.t = Math.max(0, kn.t - dt); const u = kn.t / kn.len; shift(kn.x * u * dt, kn.y * u * dt, mode === 'ride' ? 0.8 : 0.35);
@@ -261,13 +264,13 @@ function start(D) {
   const rams = (x, y, h, w) => { const l = Math.hypot(x - P.x, y - P.y) || 1, ux = (x - P.x) / l, uy = (y - P.y) / l; return P.v * (Math.cos(P.a) * ux + Math.sin(P.a) * uy) >= -w * (Math.cos(h) * ux + Math.sin(h) * uy) - 0.3; };
   const crashNpc = () => npc.forEach(n => {
     if (!n.g.visible || n.hit > 0) return; const x = n.g.position.x, y = -n.g.position.z, v = Math.abs(P.v); if (v < 0.5 || !hits(x, y, n.rk ? n.h : null)) return;
-    if (!n.rk || rams(x, y, n.h, n.v)) { n.hit = 1.8; const dx = x - P.x + Math.cos(P.a), dy = y - P.y + Math.sin(P.a), l = Math.hypot(dx, dy) || 1; n.kx = dx / l * 3.2; n.ky = dy / l * 3.2; P.v *= 0.88; } else knock(P.x - x + Math.cos(n.h), P.y - y + Math.sin(n.h), n.v);
+    if (!n.rk || rams(x, y, n.h, n.v)) { n.hit = 1.8; Snd.play(n.rk ? 'crash' : 'fall', { vol: 0.55 }); const dx = x - P.x + Math.cos(P.a), dy = y - P.y + Math.sin(P.a), l = Math.hypot(dx, dy) || 1; n.kx = dx / l * 3.2; n.ky = dy / l * 3.2; P.v *= 0.88; } else knock(P.x - x + Math.cos(n.h), P.y - y + Math.sin(n.h), n.v);
   });
   const step = dt => {
     kn.safe = Math.max(0, kn.safe - dt); if (kn.t > 0) { fly(dt); if (kn.turn || mode === 'walk') { P.v = 0; return; } }
     P.bump = Math.max(0, (P.bump || 0) - dt);
     if (mode === 'ride' && !ext.lock) crashNpc();
-    let f = (keys.f || 0) - (keys.b || 0) + joy.y, s = (keys.r || 0) - (keys.l || 0) + joy.x; if (ext.lock) f = s = 0; const man = Math.abs(f) + Math.abs(s) > 0.15, ride = mode === 'ride';
+    let f = (keys.f || 0) - (keys.b || 0) + joy.y, s = (keys.r || 0) - (keys.l || 0) + joy.x; if (ext.lock || (ext.fight && ext.fight.down)) { f = s = 0; auto = null; } const man = Math.abs(f) + Math.abs(s) > 0.15, ride = mode === 'ride';
     if (man && auto) { auto = null; hint(ctl[mode], 4000); }
     let want = 0, dir = P.a;
     if (auto) {
@@ -287,12 +290,12 @@ function start(D) {
     if (hit) {
       const g = Math.sign(m), sq = facing(Math.cos(P.a) * g, Math.sin(P.a) * g, r);
       if (auto) { auto.st += dt * (Math.hypot(P.x - ox, P.y - oy) < Math.abs(m) * 0.4 ? 1 : 0.2); if (auto.st > 1.2) { auto.st = 0; const q = auto.p[auto.i]; if (q) { P.x = q[0]; P.y = q[1]; } } }
-      else if (ride && Math.abs(was) > 2.5 && (hit === 2 || sq > 0.6)) { P.v = -g * Math.max(3.2, Math.min(7, Math.abs(was) * 0.45)); P.bump = 0.55; nitro.on = 0; } // bounces back
+      else if (ride && Math.abs(was) > 2.5 && (hit === 2 || sq > 0.6)) { Snd.play('crash', { vol: 0.4 }); P.v = -g * Math.max(3.2, Math.min(7, Math.abs(was) * 0.45)); P.bump = 0.55; nitro.on = 0; } // bounces back
       else if (hit === 2) P.v = 0; else if (ride) P.v *= Math.exp(-dt * 2.5 * Math.max(0, sq));
       if (!auto && shut()) hint(tr('এটা সংরক্ষিত এলাকা। ভেতরে ঢোকা যাবে না।'), 3000);
     } else if (auto) auto.st = Math.max(0, auto.st - dt * 0.3);
     P.x = Math.max(X0 + 6, Math.min(X1 - 6, P.x)); P.y = Math.max(Y0 + 6, Math.min(Y1 - 6, P.y));
-    P.ph += Math.abs(m) * (ride ? 1.6 : 2.3);
+    { const w = Math.floor(P.ph / Math.PI); P.ph += Math.abs(m) * (ride ? 1.6 : 2.3); if (!ride && Math.floor(P.ph / Math.PI) !== w) Snd.play('step', { vol: 0.22 }); }
   };
   const tilt = (o, x, y, a, l) => { const p = Math.atan2(H(x + Math.cos(a) * l, y + Math.sin(a) * l) - H(x - Math.cos(a) * l, y - Math.sin(a) * l), 2 * l); o.rotation.order = 'YXZ'; o.rotation.x = -p; };
   const roll = (u, ph) => { u.wheels.forEach(w => w.rotation.x = ph * 1.8); const q = u.puller.userData, s = Math.sin(ph) * 0.36; q.L.rotation.x = -0.95 + s; q.R.rotation.x = -0.95 - s; q.L.knee.rotation.x = 0.8 - Math.cos(ph) * 0.3 - s * 0.6; q.R.knee.rotation.x = 0.8 + Math.cos(ph) * 0.3 + s * 0.6; };
@@ -300,7 +303,7 @@ function start(D) {
     const ride = mode === 'ride' || ((mode === 'top' || mode === 'drone') && prev === 'ride'), z = H(P.x, P.y) + 0.08 + kn.z, fa = P.a + kn.r;
     rk.visible = ride; if (ride) { rk.position.set(P.x, z, -P.y); rk.rotation.y = fa + Math.PI / 2; tilt(rk, P.x, P.y, P.a, 1); roll(rk.userData, P.ph); if (auto) rk.userData.front.rotation.y = 0; }
     const u = me.userData;
-    me.visible = mode !== 'kick'; if (ride) { sit(me, rk); me.position.x = ext.seat || 0; }
+    me.visible = mode !== 'kick'; if (ride) { sit(me, rk); me.position.x = ext.seat || 0; } else if (mode === 'bus') ext.bus.mine(me);
     else { if (me.parent !== scene) scene.add(me); me.position.set(P.x, z, -P.y); me.rotation.y = P.a + Math.PI / 2; me.rotation.order = 'YXZ'; me.rotation.x = kn.t > 0 ? -0.22 * Math.sin(Math.PI * kn.t / kn.len) : 0; swing(u, P.ph, Math.min(1, Math.abs(P.v) / 3.4) * 0.75); }
     npc.forEach(n => {
       const A = N[n.a], B = N[n.b], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; n.t += n.v * dt / L; n.ph += n.v * dt * (n.rk ? 1.6 : 2.6);
@@ -318,13 +321,14 @@ function start(D) {
     else if (mode === 'top') { cp.set(top.x, top.d, -top.y + top.d * 0.35); ct.set(top.x, 0, -top.y); k = 1 - Math.exp(-dt * 7); }
     else if (mode === 'cafe') { if (performance.now() - lastDrag > 4000 && !ptr.size) yaw *= Math.exp(-dt); ext.cafe.eye(yaw, pitch, cp, ct); k = 1 - Math.exp(-dt * 8); }
     else if (mode === 'kick') { ext.kick.eye(cp, ct); k = 1 - Math.exp(-dt * 6); }
+    else if (mode === 'bus' && ext.bus.inside) { ext.bus.eye(yaw, pitch, cp, ct); snap = true; }
     else if (mode === 'drone') { flyTo(dt); k = 1 - Math.exp(-dt * 1.8); }
     else {
       const moving = Math.abs(P.v) > 0.4;
       if (P.cam == null) P.cam = P.a;
-      if (mode === 'ride' || auto) P.cam = lerpA(P.cam, P.a, 1 - Math.exp(-dt * 2.6));
+      if (mode === 'ride' || mode === 'bus' || auto) P.cam = lerpA(P.cam, P.a, 1 - Math.exp(-dt * 2.6));
       if (mode === 'walk' && !auto) { P.cam += yaw; yaw = 0; } else if (moving && !ptr.size && performance.now() - lastDrag > 1500) yaw *= Math.exp(-dt * 1.5);
-      const a = P.cam + yaw, hy = H(P.x, P.y) + (mode === 'ride' ? 1.7 : 1.55); let d = dist;
+      const a = P.cam + yaw, hy = H(P.x, P.y) + (mode === 'bus' ? 2.5 : mode === 'ride' ? 1.7 : 1.55); let d = dist;
       const at = q => [P.x - Math.cos(a) * Math.cos(pitch) * q, P.y - Math.sin(a) * Math.cos(pitch) * q];
       for (let q = 0.8; q <= dist; q += 0.4) { const [x, y] = at(q); if (blocked(x, y, hy + Math.sin(pitch) * q) || leafy(x, y, hy + Math.sin(pitch) * q)) { d = Math.max(0.9, q - 0.5); break; } }
       const [x, y] = at(d); cp.set(x, Math.max(hy + Math.sin(pitch) * d + 0.25, H(x, y) + 0.5), -y); ct.set(P.x + Math.cos(a) * 2, hy, -(P.y + Math.sin(a) * 2)); k = 1 - Math.exp(-dt * 12);
@@ -344,7 +348,15 @@ function start(D) {
   const size = () => { R.setPixelRatio(ratio); R.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 0.8 ? 70 : 58; cam.updateProjectionMatrix(); tags.forEach(t => t.w = 0); };
   addEventListener('resize', size); size(); document.fonts.ready.then(() => tags.forEach(t => t.w = 0));
   let last = 0, fr = 0, slow = 0;
-  const frame = (dt) => { if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); nitroTick(dt); if (ext.frame) ext.frame(dt); W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top' && mode !== 'cafe' && mode !== 'kick') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
+  // what a rickshaw sounds like: the wheels, and the bell when somebody is close ahead
+  let rang = 0, met = 0, sing = 0; const sounds = () => {
+    const ride = mode === 'ride', a = mode === 'walk' || ride || mode === 'bus' ? P.cam ?? P.a : P.a; Snd.hear(P.x, P.y, a + yaw); const v = Math.abs(P.v); Snd.loop('roll', ride && v > 0.5 ? { vol: Math.min(0.3, 0.06 + v * 0.02), rate: 0.45 + v * 0.07 } : null);
+    // birds by the lake, the ponds, the hillocks and other quiet places; they sleep at night
+    if ((mode === 'walk' || ride || mode === 'drone') && tod !== 'night' && last > sing) { const e = mode === 'drone' ? drone : P; let q = 0; for (const [x, y, r] of W.quiet) q = Math.max(q, 1 - Math.max(0, Math.hypot(e.x - x, e.y - y) - r) / 35); sing = last + (q > 0 ? 500 + Math.random() * 2600 : 1500); if (q > 0) { const b = Math.random() * 6.3, d = 7 + Math.random() * 22; Snd.bird({ x: e.x + Math.cos(b) * d, y: e.y + Math.sin(b) * d, vol: 0.35 + 0.65 * q }); } }
+    if (mode === 'walk' && last - met > 25000 && npc.some(n => !n.rk && n.g.visible && Math.hypot(n.g.position.x - P.x, n.g.position.z + P.y) < 2.4)) { met = last; Snd.say('obostha'); } // somebody passing says hello
+    if (ride && v > 2.5 && !ext.lock && last - rang > 4500) { const c = Math.cos(P.a), s = Math.sin(P.a), near = (x, y) => { const u = (x - P.x) * c + (y - P.y) * s; return u > 1.5 && u < 13 && Math.abs((y - P.y) * c - (x - P.x) * s) < 1.8; }; if (npc.some(n => n.g.visible && near(n.g.position.x, -n.g.position.z)) || (ext.near && ext.near(near))) { rang = last; Snd.play('bell', { vol: 0.55, same: 1 }); setTimeout(() => Snd.say('shoren', { gap: 12 }), 500); } }
+  };
+  const frame = (dt) => { if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); nitroTick(dt); if (ext.frame) ext.frame(dt); sounds(); W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top' && mode !== 'cafe' && mode !== 'kick') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
   const loop = t => {
     const raw = (t - last) / 1000; last = t; frame(Math.min(0.05, raw || 0.016));
     // drop resolution when the device cannot keep up
@@ -357,12 +369,17 @@ function start(D) {
   if (hot && hot.ready) hot.ready(back); else back(hot && hot.data);
   window.__c = { kn, knock, npc, nitro, boost, drone, tour, cam, P, W, R, frame, setMode, go, route, setTod, top, D, keys, get auto() { return auto; }, get mode() { return mode; } };
   if (mode === 'intro') $('intro').hidden = false;
-  startLive({ rk, knock, hits, dress(g) { const n = makePerson(...LOOK(g, 1)); me.clear(); me.add(...n.children); Object.assign(me.userData, n.userData); if (me.parent === rk) me.removeFromParent(); },
-    beside(x, y, a) { let best = null; for (const r of [1.1, 1.6, 2.4]) for (const k of [1, -1, 2, 0]) { const b = a + k * Math.PI / 2, u = x + Math.cos(b) * r, v = y + Math.sin(b) * r; if (!best && !depth(u, v, 0.35)) best = [u, v]; } [P.x, P.y] = best || [x, y]; P.a = a; P.v = 0; snap = true; auto = null; },
-     P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, tilt, rams, eye: () => mode === 'drone' ? drone : P, mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
-    teleport: (x, y) => { x = Math.max(X0 + 6, Math.min(X1 - 6, x)); y = Math.max(Y0 + 6, Math.min(Y1 - 6, y)); auto = null; if (mode !== 'walk') setMode('walk'); P.x = x; P.y = y; P.v = 0; snap = true; } }).catch(e => console.error(e));
+  startLive({ rk, knock, hits, dress(g) { const n = makePerson(...LOOK(g, 1)); me.clear(); me.add(...n.children); Object.assign(me.userData, n.userData); if (me.parent !== scene) me.removeFromParent(); },
+    shove: (dx, dy) => shift(dx, dy, mode === 'ride' ? 0.8 : 0.35), npc, go, me, look: y => { yaw = y; pitch = y ? 0.2 : 0.34; }, z: () => H(P.x, P.y) + 0.08, stop: () => { auto = null; P.v = 0; },
+    beside(x, y, a, far) { let best = null; for (const r of far || [1.1, 1.6, 2.4]) for (const k of [1, -1, 2, 0]) { const b = a + k * Math.PI / 2, u = x + Math.cos(b) * r, v = y + Math.sin(b) * r; if (!best && !depth(u, v, 0.35)) best = [u, v]; } [P.x, P.y] = best || [x, y]; P.a = a; P.v = 0; snap = true; auto = null; },
+     P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, tilt, rams, eye: () => mode === 'drone' ? drone : P, dark: () => tod === 'night', mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
+    inBus: () => { if (mode !== 'bus') return false; hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000); return true; },
+    teleport: (x, y) => { if (mode === 'bus') return hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000); x = Math.max(X0 + 6, Math.min(X1 - 6, x)); y = Math.max(Y0 + 6, Math.min(Y1 - 6, y)); auto = null; if (mode !== 'walk') setMode('walk'); P.x = x; P.y = y; P.v = 0; snap = true; } }).catch(e => console.error(e));
   onLang(() => { tags.forEach(t => { t.e.textContent = t.p.num ? bn(t.p.num) : pn(t.p.name); t.w = 0; }); setTod(tod); $('dp').textContent = tr(drone.stop ? 'আবার চালাও' : 'থামাও'); drone.fresh = true; $('places').hidden = true; if (mode !== 'intro') { if (mode !== 'cafe' && mode !== 'kick') where(); hint(ctl[mode] || '', 6000); } });
-  $('load').remove(); requestAnimationFrame(loop);
+  // whoever opens a new version for the first time gets a few seconds to read what it added; a touch goes on at once
+  const l = $('load'), v = $('ver').dataset.v, on = () => { l.remove(); try { localStorage.setItem('sau-ver', v); } catch {} }; let old; try { old = localStorage.getItem('sau-ver') === v; } catch {}
+  if (old || window.__hold) on(); else { $('lt').textContent = tr('তৈরি। ঢুকতে চাপ দাও।'); l.onclick = on; setTimeout(on, Math.max(0, 5000 - performance.now())); }
+  requestAnimationFrame(loop);
 }
 load().catch(e => { $('lt').textContent = tr('ম্যাপ খুলল না। পেজটা আবার লোড করো।'); console.error(e); });
 }

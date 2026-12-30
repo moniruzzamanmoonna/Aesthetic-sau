@@ -51,13 +51,13 @@ function makeKick(X) {
     $('pr').textContent = m.phase === 'aim' ? shooting() ? tr('তোমার শট') : tr('তুমি গোলী') : $('pr').textContent;
   };
   const kick = () => { // set up kick number m.k
-    m.phase = 'aim'; m.t = now(); m.shot = m.dive = m.hitAt = null; m.held = 0; m.ret = 0; m.power = 0; m.aim = { s: 0, z: 1 }; const s = shooting(); big(''); $('pb').hidden = !s; $('pf').disabled = false; draw();
+    m.phase = 'aim'; m.t = now(); m.shot = m.dive = m.hitAt = null; m.held = 0; m.ret = 0; m.power = 0; m.aim = { s: 0, z: 1 }; const s = shooting(); big(''); $('pb').hidden = !s; $('pf').disabled = false; draw(); setTimeout(() => m && m.phase === 'aim' && Snd.whistle(), 450);
     s ? put(-D - 1.6, 0, 0) : put(-0.25, 0, Math.PI); A.snap();
     A.hint(s ? tr('গোলের যেখানে মারতে চাও সেখানে চাপো, তারপর "শট!" চাপো। দাগটা সবুজ ঘরে থাকলে শট ভালো হয়।') : tr('শট এলে গোলের যেদিকে ঝাঁপ দিতে চাও সেখানে চাপো।'), 9000);
     if (m.foe) { if (!s) send({ d: m.k, r: 0, w: 9, u: 0, v: 0 }); } else m.wait = 1.4 + Math.random() * 1.6;
   };
   // shot: where it goes, how long it flies, when the foot meets the ball
-  const strike = (s, z, fly, run) => { if (m.phase !== 'aim') return; m.shot = { s, z, fly, t0: now(), tc: now() + run }; m.ta = m.shot.tc + fly; m.phase = 'run'; $('pb').hidden = true; A.hint(''); };
+  const strike = (s, z, fly, run) => { if (m.phase !== 'aim') return; m.shot = { s, z, fly, t0: now(), tc: now() + run }; m.ta = m.shot.tc + fly; m.phase = 'run'; $('pb').hidden = true; A.hint(''); const q = m, h = m.shot; setTimeout(() => { if (m === q && m.shot === h) Snd.play('ball', { same: 1 }); }, run * 1000); };
   const shoot = () => {
     if (!m || m.phase !== 'aim' || !shooting()) return; const p = m.power, e = () => (Math.random() - 0.5) * (0.24 + Math.max(0, 0.5 - p) * 0.5), s = m.aim.s + e(), z = Math.max(R, m.aim.z + e() * 0.8 + Math.max(0, p - 0.82) * 9), fly = 1.12 - 0.45 * p;
     send({ k: m.k, x: +s.toFixed(2), y: +z.toFixed(2), p: +fly.toFixed(2) }); strike(s, z, fly, m.foe ? 1.3 : 0.8);
@@ -70,7 +70,7 @@ function makeKick(X) {
     const a = [u * 0.25, 0.8], d = [u - a[0], v - a[1]], k = clamp(((s - a[0]) * d[0] + (z - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1), 0, 1); return Math.hypot(s - u, z - v) < 0.5 || Math.hypot(s - a[0] - d[0] * k, z - a[1] - d[1] * k) < 0.42 ? 2 : 1;
   };
   const settle = r => {
-    if (r === 2) { const [u, v] = reach(m.ta); m.held = m.dive && m.dive.t < m.ta && Math.hypot(m.shot.s - u, m.shot.z - v) < 0.3 ? 1 : 0; } m.ret = r; m.phase = 'done'; m.t = now(); m.res[m.k] = r; const s = shooting(); big(r === 1 ? tr('গোল!') : r === 2 ? tr('সেভ!') : tr('বাইরে!')); $('pr').textContent = r === 1 ? s ? tr('দারুণ শট!') : tr('গোল হয়ে গেল') : r === 2 ? s ? tr('গোলী ঠেকিয়ে দিয়েছে') : tr('তুমি ঠেকিয়ে দিলে!') : tr('গোলের বাইরে গেছে'); draw();
+    if (r === 2) { const [u, v] = reach(m.ta); m.held = m.dive && m.dive.t < m.ta && Math.hypot(m.shot.s - u, m.shot.z - v) < 0.3 ? 1 : 0; } m.ret = r; m.phase = 'done'; m.t = now(); m.res[m.k] = r; const s = shooting(); if (r === 1) { Snd.play('goal', { same: 1, gap: 1 }); Snd.say('goal'); } else { if (r === 2) Snd.play('ball', { rate: 0.8, vol: 0.8 }); Snd.play('ooh', { same: 1, vol: 0.8, gap: 1 }); if (r === 2) setTimeout(() => m && Snd.play('clap', { same: 1, vol: 0.6, gap: 1 }), 700); } big(r === 1 ? tr('গোল!') : r === 2 ? tr('সেভ!') : tr('বাইরে!')); $('pr').textContent = r === 1 ? s ? tr('দারুণ শট!') : tr('গোল হয়ে গেল') : r === 2 ? s ? tr('গোলী ঠেকিয়ে দিয়েছে') : tr('তুমি ঠেকিয়ে দিলে!') : tr('গোলের বাইরে গেছে'); draw();
   };
   const hear = (k, d) => { if (!m || k !== m.foe || !d) return; m.seen = now(); m.in = d; if (d.q) m.gone = 1; };
   const read = () => { // what the other page has said about this kick
@@ -178,7 +178,7 @@ function makeKick(X) {
   return {
     get on() { return m; }, words() { if (m) draw(); }, frame, shoot, touch, leave, bring, near: () => Math.hypot(P.x - G.x + D, P.y - G.y) < 16 || Math.hypot(P.x - G2.x - D, P.y - G2.y) < 16,
     get goal() { return F; }, far: f => Math.hypot(P.x - (f ? G2 : G).x, P.y - G.y), inside: (x, y) => { const q = F ? G2.x - x : x - G.x; return q > -D - 9 && q < 6 && Math.abs(y - G.y) < 10; }, // is somebody standing where this shootout is
-    begin(rid, foe, foeName, who, goal) { if (m) stop(); side(goal || 0); m = { rid, foe, foeName: foeName || tr('কম্পিউটার'), side: foe ? who : 1, k: 0, res: [], out: {}, seen: now(), sent: 0, phase: 'aim', slow: men ? 0 : 1 }; bring(); g.visible = true; $('pk').hidden = false; if (A.mode() !== 'walk') A.setMode('walk'); A.setMode('kick'); if (foe) m.off = X.onFast(rid, hear); kick(); },
+    begin(rid, foe, foeName, who, goal) { if (m) stop(); side(goal || 0); m = { rid, foe, foeName: foeName || tr('কম্পিউটার'), side: foe ? who : 1, k: 0, res: [], out: {}, seen: now(), sent: 0, phase: 'aim', slow: men ? 0 : 1 }; bring(); g.visible = true; $('pk').hidden = false; if (A.mode() !== 'walk') A.setMode('walk', 1); A.setMode('kick'); if (foe) m.off = X.onFast(rid, hear); kick(); },
     get zoom() { return m && shooting() && cam.aspect >= 0.8 ? 17 : 0; }, // a wide screen looks closer at the goal
     eye(cp, ct) { // behind the shooter, or behind the goal; far enough back for the whole goal to fit
       const wide = cam.aspect >= 0.8, w = Math.tan(cam.fov * Math.PI / 360) * cam.aspect; if (!m || shooting()) { const d = Math.max(4.9, 3.3 / w - D); cp.copy(at(-D - d, -0.3, 2.75)); ct.copy(at(-2.5, 0, wide ? innerHeight < 480 ? 0.75 : -0.35 : 0.1)); } else { const d = Math.max(3.6, 3 / w); cp.copy(at(d, 0, 2.15 * (D + d) / D)); ct.copy(at(-D * 0.55, 0, 0.6)); } g.localToWorld(cp); g.localToWorld(ct);

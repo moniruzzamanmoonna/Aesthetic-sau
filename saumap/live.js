@@ -83,7 +83,7 @@ async function startLive(A) {
   const big = s => { $('rb').textContent = s; $('rb').hidden = !s; };
   const begin = (i, rid, foe, foeName, side) => {
     if (duo.on) duo.leave(); pit.quit(); const c = C[i]; open(null); $('ask').hidden = true; endTalk(); $('rend').hidden = true; if (race) stop();
-    A.setMode('ride'); const [x, y, a] = pointAt(c, 1), o = foe ? side * 1.25 : 0; P.x = x - Math.sin(a) * o; P.y = y + Math.cos(a) * o; P.a = P.cam = a; P.v = 0; A.snap();
+    A.setMode('ride', 1); const [x, y, a] = pointAt(c, 1), o = foe ? side * 1.25 : 0; P.x = x - Math.sin(a) * o; P.y = y + Math.cos(a) * o; P.a = P.cam = a; P.v = 0; A.snap();
     race = ext.race = { c, i, rid, foe, foeName, side, prog: 0, fp: 0, seen: performance.now(), n: 0, hits: 0, fh: 0, go: performance.now() + 4000 }; ext.lock = true; ext.path = c.p; ext.done = () => race ? race.prog : 0;
     const q = new T.Object3D(), up = new T.Vector3(0, 0, 1); let k = 0; for (let d = 14; d < c.len - 4 && k < 260; d += 12) { const [u, v, b] = pointAt(c, d); q.position.set(u, W.H(u, v) + 0.16, -v); q.rotation.set(-Math.PI / 2, 0, b - Math.PI / 2, 'YXZ'); q.updateMatrix(); arrow.setMatrixAt(k++, q.matrix); } arrow.count = k; arrow.instanceMatrix.needsUpdate = true; arrow.visible = true;
     const [u, v, b] = pointAt(c, c.len - 0.5); arch.position.set(u, W.H(u, v), -v); arch.rotation.y = b + Math.PI / 2; arch.visible = true;
@@ -91,7 +91,7 @@ async function startLive(A) {
     if (foe) { race.off = B.onFast(rid, (k, d) => { if (!race || k !== race.foe) return; race.seen = performance.now(); race.fd = d; if (num(d.h) > race.fh) { race.fh = num(d.h); const f = figs.get(k); if (f) thrown(f, k, 1); } race.fp = Math.max(race.fp, num(d.p)); if (d.f && !race.foeF) race.foeF = num(d.f); if (d.q) race.gone = 1; }); B.setMe({ o: null, busy: 1 }); }
   };
   const stop = () => { if (!race) return; race.off && race.off(); race = ext.race = ext.path = null; ext.lock = false; arrow.visible = arch.visible = false; $('rh').hidden = true; big(''); $('hud').classList.remove('racing'); if (B) B.setMe({ o: null, j: null, g: null, busy: null }); };
-  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? tr('তোমার সময় ') + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? tr('আবার রেসে ডাকো') : tr('আবার চালাও'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); };
+  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? tr('তোমার সময় ') + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); if (m) Snd.play('clap', { same: 1, vol: 0.7 }); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? tr('আবার রেসে ডাকো') : tr('আবার চালাও'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); };
   $('rx').onclick = () => { endTalk(); $('rend').hidden = true; A.focus(); };
   // after a race both finished: talk on the Stranger page, only if both want to
   let talk = null, talkT;
@@ -122,7 +122,7 @@ async function startLive(A) {
     const r = race, left = r.go - now;
     if (left > 0) { big(left > 3000 ? tr('রেডি?') : bn(Math.ceil(left / 1000))); }
     else {
-      if (ext.lock && !r.mine) { ext.lock = false; big(tr('চলো!')); setTimeout(() => race === r && !r.mine && big(''), 900); }
+      if (ext.lock && !r.mine) { ext.lock = false; big(tr('চলো!')); Snd.whistle(0.6); setTimeout(() => race === r && !r.mine && big(''), 900); }
       if (!r.mine) { r.prog = progress(r.c, P.x, P.y, r.prog); if (r.prog > r.c.len - 3) { r.mine = Math.round(now - r.go); ext.lock = true; P.v = 0; const k = bestKey(r.i), b = +store.get(k); if (!b || r.mine < b) store.set(k, r.mine); r.fin = now; if (r.foe) big(r.foeF && r.foeF < r.mine ? tr('পৌঁছে গেছো') : tr('সবার আগে!')); } }
     }
     const t = r.mine || Math.max(0, now - r.go); $('r1').textContent = secs(t); const lm = Math.max(0, Math.round((r.c.len - r.prog) / 5) * 5);
@@ -175,10 +175,12 @@ async function startLive(A) {
     };
   })();
   // ---------- going round together with one chosen person
+  const bus = ext.bus = makeBus({ W, P, A, N, scene, cam, ext, $, el, num, nameOf, others: () => others(), alone: () => alone, look: g => LOOK(g), tap: k => duo.tap(k), key: () => B && B.key, now: () => B ? B.now() : Date.now(), B: () => B, sheet: id => open(id), busy: () => pit.on || pen.on || duo.busy && ext.lock });
+  const cars = ext.cars = makeTraffic({ W, P, A, scene, cam, ext, num, others: () => others(), alone: () => alone, now: () => B ? B.now() : Date.now() });
   const duo = ext.duo = makeDuo({ B: () => B, W, P, A, scene, cam, ext, $, el, cut, num, store, nameOf, named: () => named(), sheet: id => open(id), others: () => others(), uidOf: k => uidOf(k), alone: () => alone, look: g => LOOK(g), quiet: () => { pit.quit(); if (mineO || joined) cancel(); for (const i of ['ask', 'wait', 'rend', 'pop', 'new']) $(i).hidden = true; } });
 
   const enter = (c, ...a) => c === PEN ? kickOff(...a) : begin(c, ...a);
-  $('pg').onclick = $('bk').onclick = () => { if (ext.race) return; $('kl').disabled = !B; $('km').textContent = B ? '' : tr('দুইজনের খেলা এখানে চালু নেই, কম্পিউটারের সাথে খেলা যাবে।'); open('kick'); pen.bring(); if (B) pit.look(); };
+  $('pg').onclick = $('bk').onclick = () => { if (ext.race || A.inBus()) return; $('kl').disabled = !B; $('km').textContent = B ? '' : tr('দুইজনের খেলা এখানে চালু নেই, কম্পিউটারের সাথে খেলা যাবে।'); open('kick'); pen.bring(); if (B) pit.look(); };
   $('ks').onclick = () => kickOff(); $('kl').onclick = () => offer(PEN);
 
   // ---------- asking for a race: an open call to everyone who is on the map now
@@ -194,7 +196,7 @@ async function startLive(A) {
   $('wx').onclick = () => pit.on ? pit.quit(tr('ওয়েটিং থেকে বের হয়ে গেছো।')) : cancel(tr('আহ্বান তুলে নেওয়া হয়েছে।'));
   $('ro').onclick = () => { setName($('rn').value); if (!cut($('rn').value, 24)) { rmsg(tr('তোমার নামটা লেখো, যাতে অন্যরা চিনতে পারে।')); return $('rn').focus(); } offer(course); };
   $('rs').onclick = () => { setName($('rn').value); cancel(); begin(course); };
-  $('br').onclick = () => { if (ext.race) return; rmsg(B ? '' : tr('দুইজনের রেস এখানে চালু নেই, একা চালানো যাবে।')); $('ro').disabled = !B; drawCourses(); count(); open('race'); };
+  $('br').onclick = () => { if (ext.race || A.inBus()) return; rmsg(B ? '' : tr('দুইজনের রেস এখানে চালু নেই, একা চালানো যাবে।')); $('ro').disabled = !B; drawCourses(); count(); open('race'); };
   $('ai').onclick = () => { const p = $('ask').p; ignored.add(p.d.o.id); $('ask').hidden = true; };
   $('ay').onclick = () => { if (!named()) return; const p = $('ask').p, o = p.d.o; ignored.add(o.id); $('ask').hidden = true; cancel(); joined = { id: o.id, c: o.c, key: p.key, n: nameOf(p.d) }; B.setMe({ j: { id: o.id } }); $('wt').textContent = joined.n + tr('-এর সাথে জোড়া লাগানো হচ্ছে…'); $('wait').hidden = false; offT = setTimeout(() => cancel(tr('সাড়া পাওয়া গেল না।')), 10000); };
   const negotiate = () => {
@@ -246,9 +248,9 @@ async function startLive(A) {
     $('tp').textContent = last && last.length ? tr('আগের র‍্যাংকিং: ') + last.slice(0, 5).map((r, i) => bn(i + 1) + '. ' + r.n + ' (' + bn(r.pts) + ')').join(', ') : '';
   };
   // What is new: shown once to each visitor after they enter the map. When features are added, change the list and raise the number.
-  const NEWS = [2, ['পছন্দের একজনকে অনুরোধ পাঠিয়ে একসাথে হাঁটো বা রিকশায় ঘোরো, শুধু দুজনে লেখো', 'ছেলে বা মেয়ে আইকন বেছে নাও', 'খেলার মাঠে পেনাল্টি শুটআউট: একজন শট, একজন গোলী। একা বা লাইভে কারও সাথে', 'টিএসসির নিচতলায় ক্যাফেটেরিয়া: হেঁটে ঢোকো, চা খাও, সবার সাথে আড্ডা দাও', 'নতুন রেস: জুলাই ৩৬ গেট থেকে মাদানী', 'ধাক্কায় পয়েন্ট: রিকশায় ২, হেঁটে চলা মানুষে ১', 'লিডারবোর্ডে সর্বকালের সেরা, আর প্রতি ৫ মিনিটে সেরা ৫']];
+  const NEWS = [3, ['টিএসসির চত্বর, মাদানী মোড় আর মিনারের রাস্তা এখন আসলটার মতো', 'সিকৃবির বাস: ১৫ মিনিট পরপর গ্যারেজ থেকে এসে টিএসসিতে দাঁড়ায়, উঠে মাদানী যাও, আবার উঠে ৪ নং গেটে ফেরো। নামতে চাইলে বাস থামবে', 'মাদানী থেকে ইকো পার্ক রোডে প্রাইভেট কার আর মোটরসাইকেল চলে', 'আওয়াজ: বাসের হর্ন, ঘুষি, গোলের হইহই, লেকের ধারে পাখি। বন্ধ করা যায় তিন ডট থেকে', 'মারামারি: হাঁটার সময় কাছে গিয়ে "ঘুষি" চাপো, ৫ ঘুষিতে পড়ে যাবে', 'পছন্দের একজনকে অনুরোধ পাঠিয়ে একসাথে হাঁটো বা রিকশায় ঘোরো, শুধু দুজনে লেখো', 'ছেলে বা মেয়ে আইকন বেছে নাও', 'খেলার মাঠে পেনাল্টি শুটআউট: একজন শট, একজন গোলী। একা বা লাইভে কারও সাথে', 'টিএসসির নিচতলায় ক্যাফেটেরিয়া: হেঁটে ঢোকো, চা খাও, সবার সাথে আড্ডা দাও', 'নতুন রেস: জুলাই ৩৬ গেট থেকে মাদানী', 'ধাক্কায় পয়েন্ট: রিকশায় ২, হেঁটে চলা মানুষে ১', 'লিডারবোর্ডে সর্বকালের সেরা, আর প্রতি ৫ মিনিটে সেরা ৫']];
   const news = () => {
-    if (news.done || ext.race || (A.mode() !== 'walk' && A.mode() !== 'ride') || ['ask', 'wait', 'rend', 'pop', 'places', 'notes', 'race', 'top', 'kick', 'duos', 'dask', 'duo'].some(i => !$(i).hidden)) return; news.done = 1; if (+store.get('sau-news') >= NEWS[0]) return;
+    if (news.done || ext.race || (A.mode() !== 'walk' && A.mode() !== 'ride') || ['ask', 'wait', 'rend', 'pop', 'places', 'notes', 'race', 'top', 'kick', 'duos', 'dask', 'duo', 'bcard'].some(i => !$(i).hidden)) return; news.done = 1; if (+store.get('sau-news') >= NEWS[0]) return;
     $('nw').textContent = ''; NEWS[1].forEach(t => $('nw').append(el('li', '', tr(t)))); $('new').hidden = false;
   };
   $('nk').onclick = () => { store.set('sau-news', NEWS[0]); $('new').hidden = true; A.focus(); };
@@ -266,13 +268,16 @@ async function startLive(A) {
 
   // ---------- other visitors on the map
   let alone = store.get('sau-alone') === '1'; const drawHide = () => { $('bh').hidden = !alone && !others().length; $('bm').toggleAttribute('data-on', alone); $('bh').textContent = alone ? tr('অন্যদের দেখাও') : tr('অন্যদের লুকাও'); $('bh').setAttribute('aria-pressed', alone); };
+  const drawMute = () => { $('bs2').textContent = Snd.off ? tr('আওয়াজ চালু করো') : tr('আওয়াজ বন্ধ করো'); $('bs2').setAttribute('aria-pressed', Snd.off); };
+  $('bs2').onclick = () => { Snd.mute(!Snd.off); drawMute(); A.focus(); };
   $('bh').onclick = () => { alone = !alone; store.set('sau-alone', alone ? '1' : ''); if (B && !race) B.setMe({ busy: alone ? 2 : null }); drawHide(); A.hint(alone ? tr('লাইভে থাকা অন্যদের আর দেখাবে না। রেস দিলে শুধু প্রতিপক্ষকে দেখবে।') : tr('লাইভে থাকা সবাইকে আবার দেখাবে।'), 4000); A.focus(); };
   const figs = new Map();
   const fig = k => { let f = figs.get(k); if (!f) { const g = new T.Group(), man = makePerson(...LOOK(0)), rk = makeRickshaw(); g.add(man, rk); scene.add(g); const e = el('span', 'p'); $('tags').append(e); e.onclick = () => duo.tap(k); figs.set(k, f = { g, man, rk, e, x: null, ph: 0, v: 0, hit: -1e4, spin: -1e4 }); } return f; };
   // Whoever drives into the other throws them, on the other's own screen: it is told so, in case it saw no touch itself. Until its new place arrives, the figure here is pushed aside too.
   const heard = new Set();
   const tell = (k, mark) => { sentAt = performance.now(); B.setMe({ h: { to: k, id: mark + Math.random().toString(36).slice(2, 10) }, x: +P.x.toFixed(1), y: +P.y.toFixed(1), v: +P.v.toFixed(1) }); clearTimeout(tell.t); tell.t = setTimeout(() => B.setMe({ h: null }), 1500); }; // the mark ! says: you hit me
-  const struck = (f, k) => { const n = f.ride ? 2 : 1; f.hit = performance.now(); A.hint(tr(point(k, n) ? 'তুমি {n}-কে ধাক্কা দিলে! +{p} পয়েন্ট' : 'তুমি {n}-কে ধাক্কা দিলে! একই মানুষে আবার পয়েন্ট ১০ সেকেন্ড পরে।', { n: f.t, p: bn(n) }), 2500); };
+  ext.near = t => { for (const f of figs.values()) if (f.x != null && f.g.visible && t(f.x, f.y)) return true; return false; };
+  const struck = (f, k) => { const n = f.ride ? 2 : 1; Snd.play(f.ride ? 'crash' : 'fall', { vol: 0.6 }); f.hit = performance.now(); A.hint(tr(point(k, n) ? 'তুমি {n}-কে ধাক্কা দিলে! +{p} পয়েন্ট' : 'তুমি {n}-কে ধাক্কা দিলে! একই মানুষে আবার পয়েন্ট ১০ সেকেন্ড পরে।', { n: f.t, p: bn(n) }), 2500); };
   const thrown = (f, k, told) => { const now = performance.now(); if ((!told && now - f.hit < 1200) || ext.lock || (A.mode() !== 'ride' && A.mode() !== 'walk') || Math.hypot(f.x - P.x, f.y - P.y) > 30) return; f.hit = now; sentAt = 0; if (!A.knock(P.x - f.x + Math.cos(f.a), P.y - f.y + Math.sin(f.a), f.v)) return; A.hint(f.t + tr('-এর ধাক্কায় ছিটকে গেলে!'), 2500); if (!told && !race && B) tell(k, '!'); };
   const crash = now => {
     if (A.mode() !== 'ride' || ext.lock) return;
@@ -283,16 +288,19 @@ async function startLive(A) {
       struck(f, k); if (race) race.hits++; else if (B) tell(k, '');
     });
   };
-  const hearHits = () => { if (race || alone) return; others().forEach(p => { const h = p.d.h; if (!h || h.to !== B.key || heard.has(h.id)) return; heard.add(h.id); const f = figs.get(p.key); if (!f || f.x == null) return; if (String(h.id)[0] !== '!') thrown(f, p.key, 1); else if (A.mode() === 'ride' && performance.now() - f.hit > 1200) struck(f, p.key); }); };
+  const hearHits = () => { if (race || alone) return; fight.hear(); others().forEach(p => { const h = p.d.h; if (!h || h.to !== B.key || String(h.id)[0] === '*' || heard.has(h.id)) return; heard.add(h.id); const f = figs.get(p.key); if (!f || f.x == null) return; if (String(h.id)[0] !== '!') thrown(f, p.key, 1); else if (A.mode() === 'ride' && performance.now() - f.hit > 1200) struck(f, p.key); }); };
+  // fists on foot, see fight.js
+  const fight = ext.fight = makeFight({ P, A, cam, ext, $, el, num, nameOf, figs, peers: () => others(), key: () => B && B.key, off: () => alone || pit.on || pen.on, tell: (k, m) => B && tell(k, m), soon: () => { sentAt = 0; } });
   const drawPeers = dt => {
     const live = new Set();
     others().slice(0, 20).forEach(p => {
-      const r = race && race.foe === p.key && race.fd, d = r ? race.fd : p.d; if (typeof d.x !== 'number' || (!r && d.m === 'cafe') || (pen.on && (pen.on.foe === p.key || pen.inside(d.x, d.y))) || (duo.on && duo.on.key === p.key) || ((race || alone) && !r)) return; live.add(p.key);
+      const r = race && race.foe === p.key && race.fd, d = r ? race.fd : p.d; if (typeof d.x !== 'number' || (!r && (d.m === 'cafe' || (d.m === 'bus' && bus.now.on))) || (pen.on && (pen.on.foe === p.key || pen.inside(d.x, d.y))) || (duo.on && duo.on.key === p.key) || ((race || alone) && !r)) return; live.add(p.key);
       const f = fig(p.key), pal = !r && p.d.u && p.d.u.k === 5 && peers.find(q => q.key === p.d.u.to && q.d.u && q.d.u.k === 5 && q.d.u.to === p.key), ride = r || p.d.m === 'ride', two = pal && ride && pal.d.m === 'ride', guest = two && !p.d.u.r, lead = guest ? pal.d : d, x = num(lead.x), y = num(lead.y), a = num(lead.a), girl = num(p.d.f) === 1;
       if (f.girl !== girl) { const n = makePerson(...LOOK(girl)); f.man.clear(); f.man.add(...n.children); Object.assign(f.man.userData, n.userData); f.man.removeFromParent(); f.girl = girl; f.e.className = 'p f' + (girl ? 1 : 0); } if (f.x == null || Math.hypot(f.x - x, f.y - y) > 40) { f.x = x; f.y = y; f.a = a; }
       f.ride = !!ride; f.busy = !r && (!!p.d.busy || !!guest); f.v = num(d.v); f.near = Math.hypot(x - P.x, y - P.y) < 35; const k = 1 - Math.exp(-dt * (r ? 7 : f.near ? 4 : 1.6)), ox = f.x, oy = f.y; f.x += (x - f.x) * k; f.y += (y - f.y) * k; f.a += Math.atan2(Math.sin(a - f.a), Math.cos(a - f.a)) * k; const v = Math.hypot(f.x - ox, f.y - oy); f.ph += v * (ride ? 1.6 : 2.3);
       const up = (performance.now() - f.spin) / 1200, po = up < 1 ? Math.sin(Math.PI * Math.sqrt(up)) : 0, px = f.x + (f.kx || 0) * po, py = f.y + (f.ky || 0) * po; f.g.position.set(px, W.H(px, py) + 0.08, -py); { const u = (performance.now() - f.spin) / 900; f.g.rotation.y = f.a + Math.PI / 2 + (u < 1 && ride && !calm ? u * 2 * Math.PI : 0); } f.rk.visible = !!ride && !guest;
       if (ride) { A.roll(f.rk.userData, f.ph); A.tilt(f.rk, f.x, f.y, f.a, 1); const w = guest && figs.get(p.d.u.to), h = w && w.rk.visible && w.g.visible ? w.rk : f.rk; f.rk.visible = f.rk.visible || h === f.rk; sit(f.man, h); f.man.position.x = two ? guest ? -0.21 : 0.21 : 0; } else { if (f.man.parent !== f.g) { f.g.add(f.man); f.man.position.set(0, 0, 0); } f.man.rotation.x = -0.22 * po; A.swing(f.man.userData, f.ph, Math.min(1, v / Math.max(dt, 0.001) / 3.4) * 0.75); }
+      if (!r) fight.peer(f, d);
       const q = new T.Vector3(f.x, f.g.position.y + (ride ? 2.7 : 2.1), -f.y), dist = q.distanceTo(cam.position); q.project(cam); const on = q.z < 1 && dist < (A.mode() === 'top' ? 1e4 : 160) && Math.abs(q.x) < 1.1; f.e.style.display = on ? '' : 'none'; f.g.visible = dist < 400; const t = nameOf(p.d); if (f.t !== t) f.e.textContent = f.t = t; if (on) f.e.style.transform = `translate(${((q.x + 1) / 2 * innerWidth) | 0}px,${((1 - q.y) / 2 * innerHeight - (guest ? 44 : 14)) | 0}px) translateX(-50%)`;
     });
     figs.forEach((f, k) => { if (!live.has(k)) { f.g.visible = false; if (f.man.parent !== f.rk && f.man.parent !== f.g) f.g.add(f.man), f.man.position.set(0, 0, 0); f.e.style.display = 'none'; f.x = null; if (!peers.some(p => p.key === k)) { scene.remove(f.g); f.e.remove(); figs.delete(k); } } });
@@ -327,14 +335,14 @@ async function startLive(A) {
   };
   // The way in: the door on the TSC's ground floor, on foot, or the button. Going out leaves you in front of that door.
   const door = W.cafe; let armed = true, told = 0;
-  const goIn = () => { if (ext.race) return; open(null); cancel(); $('new').hidden = true; if (A.mode() !== 'walk') A.setMode('walk'); P.x = door.x + door.ox * 3; P.y = door.y + door.oy * 3; P.a = P.cam = Math.atan2(door.oy, door.ox); armed = false; A.setMode('cafe'); A.hint(tr('টেনে চারপাশ দেখো। বাইরে যেতে "বের হও" চাপো।'), 6000); };
+  const goIn = () => { if (ext.race || A.inBus()) return; open(null); cancel(); $('new').hidden = true; if (A.mode() !== 'walk') A.setMode('walk'); P.x = door.x + door.ox * 3; P.y = door.y + door.oy * 3; P.a = P.cam = Math.atan2(door.oy, door.ox); armed = false; A.setMode('cafe'); A.hint(tr('টেনে চারপাশ দেখো। বাইরে যেতে "বের হও" চাপো।'), 6000); };
   const atDoor = now => {
     const m = A.mode(); if (ext.race || (m !== 'walk' && m !== 'ride')) return; const d = Math.hypot(P.x - door.x, P.y - door.y);
     if (d > 2.2) armed = true; else if (armed && m === 'walk') return goIn();
     if (d > 25) told = 0; else if (d < (m === 'ride' ? 5 : 14) && told !== m) { told = m; const n = inCafe().length; A.hint(m === 'ride' ? tr('রিকশা নিয়ে ক্যাফেটেরিয়ায় ঢোকা যায় না। নিচের "হাঁটা" চেপে নেমে হেঁটে ঢোকো।') : n ? tr('ক্যাফেটেরিয়ায় {n} জন বসে আছে। দরজা দিয়ে হেঁটে ঢুকে পড়ো।', { n: bn(n) }) : tr('এটা ক্যাফেটেরিয়া। দরজা দিয়ে হেঁটে ঢুকে পড়ো।'), 5000); }
   };
   $('bc').onclick = goIn; $('cx').onclick = () => A.setMode('walk');
-  $('ct').onclick = () => { const n = Date.now(); if (n - (ext.cafe.sip || 0) < 2700) return; ext.cafe.sip = n; teas = Math.min(999, teas + 1); cafeHead(); };
+  $('ct').onclick = () => { const n = Date.now(); if (n - (ext.cafe.sip || 0) < 2700) return; ext.cafe.sip = n; Snd.play('tea', { vol: 0.7, same: 1 }); Snd.say('cha', { gap: 20 }); teas = Math.min(999, teas + 1); cafeHead(); };
   $('cf').onsubmit = async e => {
     e.preventDefault(); const t = cut($('ci').value, 200); if (!t) return; if (!B) return cmsg(tr('চ্যাট এখানে চালু নেই।')); if (!myName) return cmsg(tr('আগে একটা নাম লেখো, যেকোনো নাম চলবে।')); if (Date.now() - saidAt < 2500) return cmsg(tr('একটু আস্তে, দুই সেকেন্ড পরে আবার পাঠাও।'));
     saidAt = Date.now(); $('ci').value = ''; cmsg(''); try { await B.say(myName, t); $('cl').scrollTop = 1e6; } catch { if (!$('ci').value) $('ci').value = t; cmsg(tr('লেখাটা পাঠানো গেল না।')); }
@@ -345,14 +353,14 @@ async function startLive(A) {
     $('lv').hidden = !B; $('lv').textContent = tr('এখন লাইভে ') + bn(n) + tr(' জন') + (n > 1 ? tr(' (তোমাকে নিয়ে)') : tr(', শুধু তুমি')); if (mineO) waiting(); };
   let sentAt = 0, was = ''; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   ext.frame = dt => {
-    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); else atDoor(now); pit.frame(now); pen.frame(); $('pg').hidden = !!ext.race || !!pen.on || pit.on || (A.mode() !== 'walk' && A.mode() !== 'ride') || !pen.near() || !$('kick').hidden; if (race) raceFrame(now); duo.frame(dt); drawPeers(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
-    if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode(), seat, teas].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode(), s: A.mode() === 'cafe' ? seat : null, e: A.mode() === 'cafe' ? teas : null }); }
+    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); else atDoor(now); pit.frame(now); pen.frame(); $('pg').hidden = !!ext.race || !!pen.on || pit.on || (A.mode() !== 'walk' && A.mode() !== 'ride') || !pen.near() || !$('kick').hidden; if (race) raceFrame(now); bus.frame(dt); cars.frame(dt); duo.frame(dt); drawPeers(dt); fight.frame(dt); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); else if (A.mode() === 'walk') figs.forEach(f => { if (f.x != null && Math.hypot(f.x - P.x, f.y - P.y) < 8) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
+    if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode(), seat, teas, bus.seat, fight.hurt].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode(), s: A.mode() === 'cafe' ? seat : bus.seat >= 0 ? bus.seat : null, e: A.mode() === 'cafe' ? teas : fight.hurt || null }); }
   };
-  onLang(() => { drawCourses(); drawHide(); drawNotes(); count(); drawTop(); if (view === 'best') drawBest(); cafeHead(); drawChat(); pen.words(); duo.words(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
-  drawCourses(); drawHide(); drawTop();
-  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, pen, pit, duo, get notes() { return notes; }, C, begin };
+  onLang(() => { drawCourses(); drawHide(); drawMute(); drawNotes(); count(); drawTop(); if (view === 'best') drawBest(); cafeHead(); drawChat(); pen.words(); duo.words(); bus.words(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
+  drawCourses(); drawHide(); drawMute(); drawTop();
+  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, pen, pit, duo, bus, cars, fight, get notes() { return notes; }, C, begin };
   B = await openBackend(); tried = true; if (!B) { count(); return; }
   B.setMe({ n: myName }); duo.live(); B.warned = duo.warn;
   pit.watch(); B.onPeers(l => { peers = l; count(); drawHide(); hearHits(); negotiate(); duo.look(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });
-  tick(); setInterval(() => { negotiate(); duo.look(); duo.tick(); tick(); cafeTick(); }, 1000);
+  tick(); setInterval(() => { negotiate(); duo.look(); duo.tick(); bus.tick(); tick(); cafeTick(); }, 1000);
 }

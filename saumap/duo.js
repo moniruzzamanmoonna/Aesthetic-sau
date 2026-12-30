@@ -18,8 +18,8 @@ function makeDuo(X) {
   for (const b of document.querySelectorAll('[data-fig]')) { b.append(face(b.dataset.fig === '1')); b.onclick = e => { e.preventDefault(); pick(b.dataset.fig === '1'); }; }
 
   // ---------- who can be asked
-  const paired = d => d.u && d.u.k === 5, can = p => p && !p.d.busy && !p.d.b && !paired(p.d) && typeof p.d.x === 'number' && p.d.m !== 'cafe' && !blocked.has(uidOf(p.key));
-  const free = () => !X.ext.race && !X.ext.kick.on && !m && !ask && !yes, wait = u => (rest.get(u) || 0) - Date.now();
+  const paired = d => d.u && d.u.k === 5, can = p => p && !p.d.busy && !p.d.b && !paired(p.d) && typeof p.d.x === 'number' && p.d.m !== 'cafe' && p.d.m !== 'bus' && !blocked.has(uidOf(p.key));
+  const free = () => A.mode() !== 'bus' && !X.ext.race && !X.ext.kick.on && !m && !ask && !yes, wait = u => (rest.get(u) || 0) - Date.now();
   const msg = s => { $('dm').textContent = s; };
   const drawList = () => {
     if ($('duos').hidden) return; const l = $('dl'), o = others(), r = o.filter(can).map(p => [Math.hypot(num(p.d.x) - P.x, num(p.d.y) - P.y), p]).sort((a, b) => a[0] - b[0]).slice(0, 40); $('dn').textContent = off ? tr('অনুরোধ নেওয়া চালু করো') : tr('অনুরোধ নেওয়া বন্ধ করো');
@@ -63,7 +63,7 @@ function makeDuo(X) {
     over = null; const f = !!d.f; m = { id, key, n, f, side, drv, s: 1, x: num(d.x), y: num(d.y), a: num(d.a), v: 0, tx: num(d.x), ty: num(d.y), ta: num(d.a), ph: 0, t0: S(), seen: S(), sent: 0, k: 0, room: null, msgs: [], unread: 0, open: false };
     if (man) man.removeFromParent(); man = makePerson(...X.look(f)); mate.add(man); if (!tag) { tag = el('span', 'p'); bub = el('span', 'say'); $('tags').append(tag, bub); } tag.textContent = n; tag.className = 'p f' + (f ? 1 : 0);
     X.quiet(); sheet(null); shut();
-    if (side === 1) { A.beside(m.x, m.y, m.a); P.cam = P.a; } turn(1); m.off = B().onFast(id, (k, q) => { if (m && k === m.key) hear(q); });
+    if (side === 1 && A.mode() !== 'bus') { A.beside(m.x, m.y, m.a); P.cam = P.a; } turn(1); m.off = B().onFast(id, (k, q) => { if (m && k === m.key) hear(q); });
     $('duo').hidden = false; $('du').textContent = ''; $('du').append(face(f), el('b', '', n)); talkTo(false); $('dr').hidden = true; line(''); draw();
     if (B().talk && B().room) { const t = m.t = B().talk(key, id, side === 1, (k, r) => { if (!m || m.t !== t) return; if (k === 'go') { m.room = B().room(r, l => { got(l); }, () => { if (m) end(tr('অ্যাডমিন তোমার জন্য একসাথে ঘোরা আর লেখা বন্ধ রেখেছে।')); }); draw(); } else if (k !== 'asked') { m.nochat = 1; draw(); } }, true); if (t) t.yes().catch(() => { if (m) { m.nochat = 1; draw(); } }); else m.nochat = 1; } else m.nochat = 1;
     A.hint(tr(drv ? drv === side ? 'তুমি রিকশা চালাচ্ছো, {n} পাশে বসেছে।' : '{n} রিকশা চালাচ্ছে, তুমি পাশে বসেছো।' : 'এখন {n}-এর সাথে হাঁটছো।', { n }), 6000);
@@ -71,19 +71,19 @@ function makeDuo(X) {
   const driving = () => m && m.drv === m.side, riding = () => m && m.drv === -m.side;
   const tellAll = () => B().setMe({ u: { k: 5, to: m.key, id: m.id, ...(driving() ? { r: 1 } : {}) } }); // r marks the driver, so others see one rickshaw with two people
   const turn = first => { // take my place for who drives now
-    m.own = 1; const w = m.drv ? 'ride' : 'walk'; if (A.mode() !== w || first) { const x = P.x, y = P.y, a = P.a; A.setMode(w); if (riding()) { P.x = x; P.y = y; P.a = a; } } m.own = 0; tellAll(); X.ext.lock = !!riding(); X.ext.seat = m.drv ? driving() ? 0.21 : -0.21 : 0; if (riding()) A.snap(); m.sent = 0;
+    m.own = 1; const w = m.drv ? 'ride' : 'walk'; if ((A.mode() !== w || first) && !(A.mode() === 'bus' && w === 'walk')) { const x = P.x, y = P.y, a = P.a; A.setMode(w, 1); if (riding()) { P.x = x; P.y = y; P.a = a; } } m.own = 0; tellAll(); X.ext.lock = !!riding(); X.ext.seat = m.drv ? driving() ? 0.21 : -0.21 : 0; if (riding()) A.snap(); m.sent = 0;
   };
   const change = drv => { m.drv = drv; m.s++; turn(); };
   const turned = v => { // a button or key changed how I move
-    if (!m || m.own) return; if (v === 'kick') return end(tr('{n}-এর সাথে ঘোরা শেষ।', { n: m.n }), 1); if (v === 'ride') { if (!m.drv) { change(m.side); A.hint(tr('তুমি রিকশা চালাচ্ছো, {n} পাশে বসেছে।', { n: m.n }), 5000); } else turn(); } else if (v === 'walk' || v === 'cafe') { if (m.drv) { m.drv = 0; m.s++; tellAll(); X.ext.lock = false; X.ext.seat = 0; m.sent = 0; } }
+    if (!m || m.own) return; if (v === 'kick') return end(tr('{n}-এর সাথে ঘোরা শেষ।', { n: m.n }), 1); if (v === 'ride') { if (!m.drv) { change(m.side); A.hint(tr('তুমি রিকশা চালাচ্ছো, {n} পাশে বসেছে।', { n: m.n }), 5000); } else turn(); } else if (v === 'walk' || v === 'cafe' || v === 'bus') { if (m.drv) { m.drv = 0; m.s++; tellAll(); X.ext.lock = false; X.ext.seat = 0; m.sent = 0; } }
   };
   const hear = q => {
     m.seen = S(); if (num(q.q)) { m.gone = 1; return; } m.tx = num(q.x); m.ty = num(q.y); m.ta = num(q.a); m.v = num(q.v); m.inn = num(q.c); const s = num(q.s), d = Math.sign(num(q.d));
-    if (s > m.s || (s === m.s && d !== m.drv && m.side < 0)) { const was = m.drv; m.s = s; m.drv = d; if (was !== d) { if (A.mode() === 'cafe') { if (d) { m.drv = 0; m.s++; } } else { turn(); A.hint(tr(d ? '{n} রিকশা চালাচ্ছে, তুমি পাশে বসেছো।' : 'রিকশা থেকে নেমে গেছো। এখন {n}-এর সাথে হাঁটছো।', { n: m.n }), 5000); } } }
+    if (s > m.s || (s === m.s && d !== m.drv && m.side < 0)) { const was = m.drv; m.s = s; m.drv = d; if (was !== d) { if (A.mode() === 'cafe' || A.mode() === 'bus') { if (d) { m.drv = 0; m.s++; } } else { turn(); A.hint(tr(d ? '{n} রিকশা চালাচ্ছে, তুমি পাশে বসেছো।' : 'রিকশা থেকে নেমে গেছো। এখন {n}-এর সাথে হাঁটছো।', { n: m.n }), 5000); } } }
   };
   const frame = dt => {
     if (!m) { mate.visible = false; return; } const now = S(); if (m.gone || now - m.seen > 15000) return end(tr('{n} চলে গেছে।', { n: m.n }));
-    if (now - m.sent > (m.drv && driving() ? 100 : 160)) { const o = [P.x.toFixed(2), P.y.toFixed(2), P.a.toFixed(2), m.s, A.mode()].join(); if (o !== m.was || now - m.sent > 1500 || !m.sent) { m.was = o; m.sent = now; B().fast(m.id, { x: +P.x.toFixed(2), y: +P.y.toFixed(2), a: +P.a.toFixed(3), v: +P.v.toFixed(1), s: m.s, d: m.drv, c: A.mode() === 'cafe' ? 1 : 0, n: m.k++ }); } }
+    if (now - m.sent > (m.drv && driving() ? 100 : 160)) { const o = [P.x.toFixed(2), P.y.toFixed(2), P.a.toFixed(2), m.s, A.mode()].join(); if (o !== m.was || now - m.sent > 1500 || !m.sent) { m.was = o; m.sent = now; B().fast(m.id, { x: +P.x.toFixed(2), y: +P.y.toFixed(2), a: +P.a.toFixed(3), v: +P.v.toFixed(1), s: m.s, d: m.drv, c: A.mode() === 'cafe' ? 1 : A.mode() === 'bus' ? 2 : 0, n: m.k++ }); } }
     const k = 1 - Math.exp(-dt * 8), rk = A.rk; mate.visible = true;
     if (riding()) { const j = Math.hypot(m.tx - P.x, m.ty - P.y) > 30; if (j) { P.x = m.tx; P.y = m.ty; P.a = m.ta; A.snap(); } else { P.x += (m.tx + Math.cos(m.ta) * m.v * 0.12 - P.x) * k; P.y += (m.ty + Math.sin(m.ta) * m.v * 0.12 - P.y) * k; P.a += Math.atan2(Math.sin(m.ta - P.a), Math.cos(m.ta - P.a)) * k; } P.v = m.v; m.x = P.x; m.y = P.y; }
     const v = new T.Vector3(); let on = A.mode() !== 'cafe' && !m.inn;
@@ -102,7 +102,7 @@ function makeDuo(X) {
   const talkTo = v => { const q = m || over; if (!q) return; q.open = v; $('dc').hidden = !v; $('duo').classList.toggle('big', v); $('db').setAttribute('aria-expanded', v); if (v) { q.unread = 0; drawMsgs(); if (!$('di').disabled && matchMedia('(pointer:fine)').matches) $('di').focus(); } draw(); };
   const draw = () => {
     const q = m || over; if (!q) return; const left = m ? Math.ceil((m.t0 + 10000 - S()) / 1000) : 0, ready = !!m && left <= 0 && !!m.room, d = m && !m.drv ? Math.hypot(m.tx - P.x, m.ty - P.y) : 0, last = q.msgs[q.msgs.length - 1];
-    line(!m ? over.why : m.inn ? tr('ক্যাফেটেরিয়ায় আছে') : m.drv ? driving() ? tr('তোমার পাশে রিকশায়') : tr('রিকশা চালাচ্ছে') : d > 25 ? tr('{d} মি দূরে', { d: bn(Math.round(d / 10) * 10) }) : tr('তোমার সাথে হাঁটছে'));
+    line(!m ? over.why : m.inn ? tr(m.inn === 2 ? 'বাসে আছে' : 'ক্যাফেটেরিয়ায় আছে') : m.drv ? driving() ? tr('তোমার পাশে রিকশায়') : tr('রিকশা চালাচ্ছে') : d > 25 ? tr('{d} মি দূরে', { d: bn(Math.round(d / 10) * 10) }) : tr('তোমার সাথে হাঁটছে'));
     const b = $('db'); b.hidden = (!m && !q.msgs.length) || !!q.nochat; b.disabled = !!m && !ready && !q.msgs.length; b.textContent = q.open ? tr('চ্যাট গুটাও') : m && left > 0 ? tr('{s} সে পরে লেখা যাবে', { s: bn(left) }) : q.unread ? tr('নতুন লেখা ({n})', { n: bn(q.unread) }) : tr('লেখো'); b.classList.toggle('hot', !!q.unread);
     $('dnr').hidden = !m || !!m.drv || !!m.inn || d < 25; $('dx').textContent = m ? tr('ছাড়ো') : tr('বন্ধ'); $('dg').hidden = !q.room || !!q.told; $('di').disabled = $('dq').disabled = !ready; $('dl2').hidden = !(last && !last.own && !q.open && q.unread); if (last) $('dl2').textContent = cut(last.t, 80);
   };
@@ -114,7 +114,7 @@ function makeDuo(X) {
   };
   const close = () => { const q = over; over = null; if (q && q.room) q.room.leave(); $('duo').hidden = true; $('duo').classList.remove('big'); };
   const leave = () => { if (!m) return close(); const id = m.id, n = m.n; B().fast(id, { q: 1 }); const q = m; $('dx').disabled = true; setTimeout(() => { $('dx').disabled = false; if (m === q) end(tr('{n}-এর সাথে ঘোরা শেষ।', { n }), 1); }, 350); };
-  $('dx').onclick = leave; $('db').onclick = () => talkTo(!(m || over).open); $('dl2').onclick = () => talkTo(true); $('dnr').onclick = () => { if (m && !m.drv) { A.beside(m.tx, m.ty, m.ta); P.cam = P.a; A.focus(); } };
+  $('dx').onclick = leave; $('db').onclick = () => talkTo(!(m || over).open); $('dl2').onclick = () => talkTo(true); $('dnr').onclick = () => { if (m && !m.drv) { if (A.inBus()) return; A.beside(m.tx, m.ty, m.ta); P.cam = P.a; A.focus(); } };
   $('dg').onclick = () => { $('dr').hidden = !$('dr').hidden; };
   for (const b of $('dr').querySelectorAll('[data-r]')) b.onclick = async () => {
     const q = m || over; if (!q || !q.room || q.told) return; q.told = 1; $('dr').hidden = true;

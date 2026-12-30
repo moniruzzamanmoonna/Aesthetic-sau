@@ -111,6 +111,7 @@ button:disabled{opacity:.5;cursor:default}
 @media(max-width:760px){.racing #mini{top:92px}}
 @media(max-height:560px),(min-width:761px) and (max-height:700px){#side{grid-template-columns:auto auto;top:12px;right:164px}#where{max-width:calc(100% - 420px)}.sheet{bottom:12px}}
 #lv{background:var(--teal);color:#fff;border-radius:8px;padding:8px 12px;margin:2px 0 12px;font:700 19px/1.3 Roboto,'Noto Sans Bengali',sans-serif}
+#vn{margin:16px auto 0;width:max-content;max-width:100%;background:#ffffff1f;border-radius:10px;padding:10px 18px;text-align:left;font-size:16px}#vn ul{margin:4px 0 0;padding-left:20px}#vn li{margin:3px 0}@media(max-height:480px){#load h1{font-size:30px}#vn{margin-top:8px;padding:6px 16px;font-size:15px}#ver{margin-top:6px}}
 #ver{text-wrap:balance;margin:14px 0 0;font-size:16px;font-weight:600}
 #intro #by{margin:4px 0 0;font-size:14px}
 #cr{position:fixed;right:12px;bottom:84px;text-align:right;font-size:13px;line-height:1.45;color:#fff;background:#12261cb3;border-radius:8px;padding:6px 11px;pointer-events:none;animation:crf 1.5s 10s forwards}
@@ -121,6 +122,12 @@ button:disabled{opacity:.5;cursor:default}
 @media(min-width:900px){#cr{bottom:14px}}
 #nb:not([hidden])~#cr{bottom:186px}
 @media(max-width:560px){#nb:not([hidden])~#cr{right:auto;left:12px;max-width:236px;bottom:300px;text-align:left}}
+#fb{-webkit-tap-highlight-color:transparent;position:fixed;right:16px;bottom:84px;width:72px;height:72px;border-radius:50%;padding:0;font:700 17px/1 Roboto,'Noto Sans Bengali',sans-serif;border:3px solid var(--ink);background:#fffdf4cc;z-index:2;touch-action:none;-webkit-user-select:none;user-select:none}#fb:active{background:var(--yel);transform:scale(.94)}#fb:not([hidden])~#cr{bottom:186px}@media(max-width:560px){#fb:not([hidden])~#cr{right:auto;left:12px;max-width:236px;bottom:300px;text-align:left}}
+#hp{position:fixed;right:16px;bottom:164px;width:72px;height:13px;border-radius:7px;border:2px solid #fff;background:linear-gradient(90deg,#d3222a var(--h),#12261c99 var(--h));box-shadow:0 1px 4px #12261c88;pointer-events:none}
+#ouch{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 90px 20px #d3222a}#ouch.on{animation:ouch .45s}@keyframes ouch{0%{opacity:.75}100%{opacity:0}}
+#tags .pow{background:none;box-shadow:none;border:0;padding:0;color:#d3222a;font:700 30px/1 Roboto,'Noto Sans Bengali',sans-serif;-webkit-text-stroke:6px #fff;paint-order:stroke fill;text-shadow:none;transition:none}
+#tags .p.hurt::after{content:"";display:block;height:5px;margin-top:2px;border-radius:3px;background:linear-gradient(90deg,#d3222a var(--h),#12261c55 var(--h))}
+#bq{flex:0 0 100%;text-align:center;color:#fff;font-size:21px;text-shadow:0 1px 5px #000c,0 0 2px #000}#bx{position:fixed;left:50%;bottom:138px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;width:max-content;gap:8px;pointer-events:none}#bx button{pointer-events:auto;background:var(--yel);border-radius:10px;padding:10px 18px;font-weight:700;box-shadow:0 3px 0 #12261c55;white-space:nowrap}#bx #bv{background:var(--paper)}@media(max-width:760px){#bx{bottom:156px}#joy.on~#bx{bottom:296px}}.racing #bx,.incafe #bx,.inkick #bx{display:none}
 #pg{position:fixed;left:50%;bottom:138px;transform:translateX(-50%);background:var(--yel);border-radius:10px;padding:10px 20px;font-weight:700;box-shadow:0 3px 0 #12261c55;white-space:nowrap}#joy.on~#pg{bottom:138px}@media(max-width:760px){#joy.on~#pg{bottom:296px}}
 .inkick #where,.inkick #side,.inkick #bar,.inkick #mini,.inkick #joy,.inkick #cr{display:none}.inkick #hint,.inkick #joy.on~#hint{bottom:auto;top:118px}#hud.inkick~#rb{top:auto;bottom:16%;font-size:clamp(54px,9vw,76px)}
 #pk{position:fixed;left:50%;top:12px;transform:translateX(-50%);width:min(390px,calc(100% - 20px));background:var(--ink);color:#fff;border-radius:12px;padding:8px 10px 8px 16px;z-index:2}#pk:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}#ps{min-width:0}#ps>div{display:flex;align-items:center;gap:10px}#ps b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}#ps em{font:700 19px/1.4 Roboto,'Noto Sans Bengali',sans-serif;min-width:18px;text-align:right}.dots{display:flex;gap:5px}.dots i{width:13px;height:13px;border-radius:50%;border:2px solid #ffffff80}.dots .in{background:#38c172;border-color:#38c172}.dots .no{background:#e5484d;border-color:#e5484d}#pq{background:#ffffff26;border-radius:8px;padding:8px 12px;font-size:15px}#pr{grid-column:1/3;font-weight:600;color:var(--yel)}
@@ -142,9 +149,9 @@ button:disabled{opacity:.5;cursor:default}
 <div id="hud" hidden>
   <div id="where"><h2 id="wn">হাজার ফিট রোড</h2><div id="ws"></div></div>
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
-  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><div id="mb"><button id="bm" aria-label="আরও" aria-expanded="false" aria-controls="more"><i></i><i></i><i></i></button><div id="more" hidden><button id="bd">কারও সাথে ঘোরো</button><button id="bk">পেনাল্টি শুটআউট</button><button id="bt">বিকাল করো</button><button id="bn">মতামত</button><button id="bh" hidden></button><button class="lang">English</button></div></div></div>
+  <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><div id="mb"><button id="bm" aria-label="আরও" aria-expanded="false" aria-controls="more"><i></i><i></i><i></i></button><div id="more" hidden><button id="bu">সিকৃবির বাস</button><button id="bd">কারও সাথে ঘোরো</button><button id="bk">পেনাল্টি শুটআউট</button><button id="bt">বিকাল করো</button><button id="bn">মতামত</button><button id="bs2">আওয়াজ বন্ধ করো</button><button id="bh" hidden></button><button class="lang">English</button></div></div></div>
   <div id="joy"><b></b></div>
-  <button id="nb" hidden>নাইট্রো</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div><button id="pg" hidden>পেনাল্টি শুটআউট খেলো</button>
+  <button id="nb" hidden>নাইট্রো</button><button id="fb" hidden>ঘুষি</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div><div id="hp" hidden role="img" aria-label="তোমার শক্তি"></div><div id="ouch"></div><div id="bx"><b id="bq" hidden></b><button id="bo" hidden></button><button id="bv" hidden>বাইরে থেকে দেখো</button></div><button id="pg" hidden>পেনাল্টি শুটআউট খেলো</button>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
 </div>
 <section id="places" class="sheet" hidden aria-label="জায়গার তালিকা"><header><h2>কোথায় যাবে?</h2><button id="px">বন্ধ</button></header><div id="plist"></div></section>
@@ -173,6 +180,7 @@ button:disabled{opacity:.5;cursor:default}
   <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
 <div id="new" class="card sm" role="dialog" aria-labelledby="nh" hidden><b id="nh">নতুন ফিচার এসেছে</b><ul id="nw"></ul><div><button id="nk" class="main">ঠিক আছে</button></div></div>
 <div id="pop" class="card sm" role="status" hidden><b>এই ৫ মিনিটের সেরা ৫</b><span id="pl"></span></div>
+<div id="bcard" class="card sm" role="dialog" aria-label="সিকৃবির বাস" hidden><b>সিকৃবির বাস</b><span id="bs"></span><span>গ্যারেজ থেকে বের হয়ে জুলাই ৩৬ গেইট দিয়ে ঢোকে, টিএসসিতে দাঁড়ায়, তারপর মাদানী যায়। সেখান থেকে আবার উঠলে ৪ নং গেট পর্যন্ত ফেরা যায়। ১৫ মিনিট পরপর, ১০ জন উঠতে পারে।</span><div><button id="bw" class="main">টিএসসিতে নিয়ে চলো</button><button id="bz" class="alt">বন্ধ</button></div></div>
 <div id="dask" class="card sm" role="alertdialog" aria-labelledby="dt" hidden><b id="dt"></b><span id="dd"></span><div><button id="dy" class="main"></button><button id="dw" class="alt"></button></div><button id="dz"></button></div>
 <section id="duo" hidden aria-label="একসাথে ঘোরা"><div id="dv"><div id="du"></div><span id="ds" role="status"></span></div><button id="dl2" hidden></button><div id="dc" hidden><div id="dh" aria-live="polite"></div><form id="de"><input id="di" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="কিছু লেখো" aria-label="কিছু লেখো"><button id="dq" class="main">পাঠাও</button></form></div><div id="da"><button id="db"></button><button id="dnr" hidden>কাছে যাও</button><button id="dg">রিপোর্ট</button><button id="dx"></button></div>
 <div id="dr" hidden><span>কেন রিপোর্ট করছো?</span><button data-r="abuse">গালাগালি বা হয়রানি</button><button data-r="sexual">অশ্লীল কথা</button><button data-r="spam">স্প্যাম</button><button data-r="other">অন্য কিছু</button></div></section>
@@ -188,16 +196,20 @@ button:disabled{opacity:.5;cursor:default}
   <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <a href="https://www.facebook.com/moonna2" target="_blank" rel="noopener"><b>Muhammad Moniruzzaman</b></a><br>Session 22-23, Agricultural Economics Faculty</p>
   <details id="info"><summary>আরো তথ্য</summary><small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small></details>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="14" data-at="2026-12-29T08:30:51Z"></p></div></div>
-<script src="lang.js?v=14"></script>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="15" data-at="2026-12-30T07:26:31Z"></p><!-- what this version added: two or three short lines, change them with every new version --><div id="vn"><b>এই সংস্করণে নতুন</b><ul><li>সিকৃবির বাস: ১৫ মিনিট পরপর টিএসসি থেকে মাদানী</li><li>টিএসসির চত্বর, মাদানী মোড় আর মিনারের রাস্তা এখন আসলটার মতো</li><li>মাদানী থেকে ইকো পার্ক রোডে গাড়ি আর মোটরসাইকেল</li><li>ঘুষি, আর নতুন আওয়াজ: হর্ন, পাখি, গোলের হইহই</li></ul></div></div></div>
+<script src="lang.js?v=15"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="world.js?v=14"></script>
-<script src="backend.js?v=14"></script>
-<script src="cafe.js?v=14"></script>
-<script src="player.js?v=14"></script>
-<script src="kick.js?v=14"></script>
-<script src="duo.js?v=14"></script>
-<script src="live.js?v=14"></script>
-<script src="app.js?v=14"></script>
+<script src="sound.js?v=15"></script>
+<script src="world.js?v=15"></script>
+<script src="backend.js?v=15"></script>
+<script src="cafe.js?v=15"></script>
+<script src="player.js?v=15"></script>
+<script src="kick.js?v=15"></script>
+<script src="duo.js?v=15"></script>
+<script src="bus.js?v=15"></script>
+<script src="traffic.js?v=15"></script>
+<script src="fight.js?v=15"></script>
+<script src="live.js?v=15"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
