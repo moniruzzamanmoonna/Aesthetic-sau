@@ -177,7 +177,7 @@ async function startLive(A) {
   // ---------- going round together with one chosen person
   const bus = ext.bus = makeBus({ W, P, A, N, scene, cam, ext, $, el, num, nameOf, others: () => others(), alone: () => alone, look: g => LOOK(g), tap: k => duo.tap(k), key: () => B && B.key, now: () => B ? B.now() : Date.now(), B: () => B, sheet: id => open(id), busy: () => pit.on || pen.on || duo.busy && ext.lock });
   const cars = ext.cars = makeTraffic({ W, P, A, scene, cam, ext, num, others: () => others(), alone: () => alone, now: () => B ? B.now() : Date.now() });
-  const duo = ext.duo = makeDuo({ B: () => B, W, P, A, scene, cam, ext, $, el, cut, num, store, nameOf, named: () => named(), sheet: id => open(id), others: () => others(), uidOf: k => uidOf(k), alone: () => alone, look: g => LOOK(g), quiet: () => { pit.quit(); if (mineO || joined) cancel(); for (const i of ['ask', 'wait', 'rend', 'pop', 'new']) $(i).hidden = true; } });
+  const duo = ext.duo = makeDuo({ B: () => B, W, P, A, scene, cam, ext, $, el, cut, num, store, nameOf, named: () => named(), sheet: id => open(id), others: () => others(), uidOf: k => uidOf(k), alone: () => alone, look: g => LOOK(g), quiet: () => { pit.quit(); if (mineO || joined) cancel(); for (const i of ['ask', 'wait', 'rend', 'pop']) $(i).hidden = true; } });
 
   const enter = (c, ...a) => c === PEN ? kickOff(...a) : begin(c, ...a);
   $('pg').onclick = $('bk').onclick = () => { if (ext.race || A.inBus()) return; $('kl').disabled = !B; $('km').textContent = B ? '' : tr('দুইজনের খেলা এখানে চালু নেই, কম্পিউটারের সাথে খেলা যাবে।'); open('kick'); pen.bring(); if (B) pit.look(); };
@@ -212,7 +212,7 @@ async function startLive(A) {
   // ---------- points: one for each live person hit, one for each full minute on the site; a new round every five minutes by the clock
   const RND = 3e5, clock = () => B ? B.now() : Date.now(), uidOf = k => k.includes('_') ? k.slice(0, k.lastIndexOf('_')) : k;
   let round = 0, mine = 0, since = 0, beat = 0, table = [], last = null, toast = 0; const lastHit = new Map();
-  const point = (k, n) => { const t = Date.now(), u = uidOf(k); if (!B || u === uidOf(B.key) || t - (lastHit.get(u) || 0) < 10000) return false; lastHit.set(u, t); mine = Math.min(999, mine + n); B.setMe({ k: mine, w: round }); return true; }; // the same person counts again after 10 s
+  const point = (k, n, sure) => { const t = Date.now(), u = uidOf(k); if (!B || u === uidOf(B.key) || (!sure && t - (lastHit.get(u) || 0) < 10000)) return false; lastHit.set(u, t); mine = Math.min(999, mine + n); B.setMe({ k: mine, w: round }); return true; }; // the same person counts again after 10 s
   const rank = t => {
     const best = new Map(); peers.forEach(p => {
       const d = p.me ? { n: myName, c: since, k: mine, w: round } : p.d, n = cut(d.n, 24); if (!n || !num(d.c)) return;
@@ -232,7 +232,7 @@ async function startLive(A) {
   const drawBest = () => {
     const l = $('to'), list = (best || []).map(r => ({ n: nameOf(r), p: num(r.p), h: num(r.h), m: num(r.m), id: r.id, me: r.me })).filter(r => r.p > 0).sort((a, b) => b.p - a.p || b.h - a.h || b.m - a.m), a = list[0]; l.textContent = '';
     $('tl').textContent = a ? tr('রেকর্ড: ৫ মিনিটে {p} পয়েন্ট, {n}', { p: bn(a.p), n: a.n }) : best ? tr('এখনও কোনো রেকর্ড নেই।') : tr('আনা হচ্ছে…');
-    list.forEach((r, i) => { const e = el('li', r.me ? 'me' : ''), d = el('div'); d.append(el('b', '', r.n + (r.me ? tr(' (তুমি)') : '')), el('i', '', tr('সবচেয়ে বেশি টানা {t} · ধাক্কায় {h} পয়েন্ট', { t: stay(r.m * 6e4), h: bn(r.h) }))); if (B.owner) { const x = el('button', 'lk', tr('মুছে ফেলো')); let sure; x.onclick = () => { if (!sure) { sure = 1; x.textContent = tr('সত্যি মুছবে?'); return; } B.delBest(r.id).catch(() => {}); }; d.append(x); } e.append(el('span', '', bn(i + 1)), d, el('em', '', bn(r.p))); l.append(e); });
+    list.forEach((r, i) => { const e = el('li', r.me ? 'me' : ''), d = el('div'); d.append(el('b', '', r.n + (r.me ? tr(' (তুমি)') : '')), el('i', '', tr('সবচেয়ে বেশি টানা {t} · ধাক্কা আর ঘুষিতে {h} পয়েন্ট', { t: stay(r.m * 6e4), h: bn(r.h) }))); if (B.owner) { const x = el('button', 'lk', tr('মুছে ফেলো')); let sure; x.onclick = () => { if (!sure) { sure = 1; x.textContent = tr('সত্যি মুছবে?'); return; } B.delBest(r.id).catch(() => {}); }; d.append(x); } e.append(el('span', '', bn(i + 1)), d, el('em', '', bn(r.p))); l.append(e); });
     $('tp').textContent = '';
   };
   const showBoard = v => {
@@ -243,7 +243,7 @@ async function startLive(A) {
   const drawTop = () => {
     const me = table.find(r => r.me); $('bl').textContent = tr('লিডারবোর্ড') + (me ? ' · ' + bn(me.pts) : ''); $('bl').hidden = !B; if ($('top').hidden) { if (offBest) { offBest(); offBest = best = null; } return; } if (view !== 'live') return;
     const s = Math.max(0, Math.ceil(((round + 1) * RND - clock()) / 1000)); $('tl').textContent = tr('নতুন র‍্যাংকিং {t} পরে', { t: bn(Math.floor(s / 60)) + ':' + bn(String(s % 60).padStart(2, '0')) });
-    const l = $('to'); l.textContent = ''; table.slice(0, 50).forEach((r, i) => { const e = el('li', r.me ? 'me' : ''), d = el('div'); d.append(el('b', '', r.n + (r.me ? tr(' (তুমি)') : '')), el('i', '', tr('টানা {t} · ধাক্কায় {h} পয়েন্ট', { t: stay(r.on), h: bn(r.h) }))); e.append(el('span', '', bn(i + 1)), d, el('em', '', bn(r.pts))); l.append(e); });
+    const l = $('to'); l.textContent = ''; table.slice(0, 50).forEach((r, i) => { const e = el('li', r.me ? 'me' : ''), d = el('div'); d.append(el('b', '', r.n + (r.me ? tr(' (তুমি)') : '')), el('i', '', tr('টানা {t} · ধাক্কা আর ঘুষিতে {h} পয়েন্ট', { t: stay(r.on), h: bn(r.h) }))); e.append(el('span', '', bn(i + 1)), d, el('em', '', bn(r.pts))); l.append(e); });
     if (!table.length) l.append(el('p', '', tr('নাম দিয়ে ম্যাপে ঢুকলে এখানে দেখাবে।')));
     $('tp').textContent = last && last.length ? tr('আগের র‍্যাংকিং: ') + last.slice(0, 5).map((r, i) => bn(i + 1) + '. ' + r.n + ' (' + bn(r.pts) + ')').join(', ') : '';
   };
@@ -282,7 +282,7 @@ async function startLive(A) {
   };
   const hearHits = () => { if (race || alone) return; fight.hear(); others().forEach(p => { const h = p.d.h; if (!h || h.to !== B.key || String(h.id)[0] === '*' || heard.has(h.id)) return; heard.add(h.id); const f = figs.get(p.key); if (!f || f.x == null) return; if (String(h.id)[0] !== '!') thrown(f, p.key, 1); else if (A.mode() === 'ride' && performance.now() - f.hit > 1200) struck(f, p.key); }); };
   // fists on foot, see fight.js
-  const fight = ext.fight = makeFight({ P, A, cam, ext, $, el, num, nameOf, figs, peers: () => others(), key: () => B && B.key, off: () => alone || pit.on || pen.on, tell: (k, m) => B && tell(k, m), soon: () => { sentAt = 0; } });
+  const fight = ext.fight = makeFight({ P, A, cam, ext, $, el, num, nameOf, figs, peers: () => others(), key: () => B && B.key, off: () => alone || pit.on || pen.on, tell: (k, m) => B && tell(k, m), score: (k, n) => point(k, n, 1), soon: () => { sentAt = 0; } });
   const drawPeers = dt => {
     const live = new Set();
     others().slice(0, 20).forEach(p => {

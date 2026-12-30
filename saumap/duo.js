@@ -60,7 +60,7 @@ function makeDuo(X) {
   // ---------- together. st = who drives: 0 nobody (on foot), 1 the one who asked, -1 the one who agreed; s counts the changes, the later one holds
   const mate = new T.Group(); mate.visible = false; scene.add(mate); let man = null, tag = null, bub = null;
   const start = (id, key, n, d, side, drv) => {
-    over = null; const f = !!d.f; m = { id, key, n, f, side, drv, s: 1, x: num(d.x), y: num(d.y), a: num(d.a), v: 0, tx: num(d.x), ty: num(d.y), ta: num(d.a), ph: 0, t0: S(), seen: S(), sent: 0, k: 0, room: null, msgs: [], unread: 0, open: false };
+    over = null; const f = !!d.f; m = { id, key, n, f, side, drv, s: 1, x: num(d.x), y: num(d.y), a: num(d.a), v: 0, tx: num(d.x), ty: num(d.y), ta: num(d.a), trail: [], lag: null, wait: 200, play: null, at: null, goal: 0, left: 0, w: 0, i: 0, wi: 0, ph: 0, t0: S(), seen: S(), sent: 0, k: 0, room: null, msgs: [], unread: 0, open: false };
     if (man) man.removeFromParent(); man = makePerson(...X.look(f)); mate.add(man); if (!tag) { tag = el('span', 'p'); bub = el('span', 'say'); $('tags').append(tag, bub); } tag.textContent = n; tag.className = 'p f' + (f ? 1 : 0);
     X.quiet(); sheet(null); shut();
     if (side === 1 && A.mode() !== 'bus') { A.beside(m.x, m.y, m.a); P.cam = P.a; } turn(1); m.off = B().onFast(id, (k, q) => { if (m && k === m.key) hear(q); });
@@ -71,26 +71,47 @@ function makeDuo(X) {
   const driving = () => m && m.drv === m.side, riding = () => m && m.drv === -m.side;
   const tellAll = () => B().setMe({ u: { k: 5, to: m.key, id: m.id, ...(driving() ? { r: 1 } : {}) } }); // r marks the driver, so others see one rickshaw with two people
   const turn = first => { // take my place for who drives now
-    m.own = 1; const w = m.drv ? 'ride' : 'walk'; if ((A.mode() !== w || first) && !(A.mode() === 'bus' && w === 'walk')) { const x = P.x, y = P.y, a = P.a; A.setMode(w, 1); if (riding()) { P.x = x; P.y = y; P.a = a; } } m.own = 0; tellAll(); X.ext.lock = !!riding(); X.ext.seat = m.drv ? driving() ? 0.21 : -0.21 : 0; if (riding()) A.snap(); m.sent = 0;
+    m.own = 1; const w = m.drv ? 'ride' : 'walk'; if ((A.mode() !== w || first) && !(A.mode() === 'bus' && w === 'walk')) { const x = P.x, y = P.y, a = P.a; A.setMode(w, 1); if (riding()) { P.x = x; P.y = y; P.a = a; } } m.own = 0; tellAll(); X.ext.lock = X.ext.led = !!riding(); if (riding()) P.cam = P.a; X.ext.seat = m.drv ? driving() ? 0.21 : -0.21 : 0; if (riding()) A.snap(); m.sent = 0;
   };
   const change = drv => { m.drv = drv; m.s++; turn(); };
   const turned = v => { // a button or key changed how I move
-    if (!m || m.own) return; if (v === 'kick') return end(tr('{n}-এর সাথে ঘোরা শেষ।', { n: m.n }), 1); if (v === 'ride') { if (!m.drv) { change(m.side); A.hint(tr('তুমি রিকশা চালাচ্ছো, {n} পাশে বসেছে।', { n: m.n }), 5000); } else turn(); } else if (v === 'walk' || v === 'cafe' || v === 'bus') { if (m.drv) { m.drv = 0; m.s++; tellAll(); X.ext.lock = false; X.ext.seat = 0; m.sent = 0; } }
+    if (!m || m.own) return; if (v === 'kick') return end(tr('{n}-এর সাথে ঘোরা শেষ।', { n: m.n }), 1); if (v === 'ride') { if (!m.drv) { change(m.side); A.hint(tr('তুমি রিকশা চালাচ্ছো, {n} পাশে বসেছে।', { n: m.n }), 5000); } else turn(); } else if (v === 'walk' || v === 'cafe' || v === 'bus') { if (m.drv) { m.drv = 0; m.s++; tellAll(); X.ext.lock = X.ext.led = false; X.ext.seat = 0; m.sent = 0; } }
   };
   const hear = q => {
-    m.seen = S(); if (num(q.q)) { m.gone = 1; return; } m.tx = num(q.x); m.ty = num(q.y); m.ta = num(q.a); m.v = num(q.v); m.inn = num(q.c); const s = num(q.s), d = Math.sign(num(q.d));
+    m.seen = S(); if (num(q.q)) { m.gone = 1; return; } m.tx = num(q.x); m.ty = num(q.y); m.ta = num(q.a); m.v = num(q.v); m.inn = num(q.c); keep(q);
+    if (num(q.i) > (m.wi || 0)) { m.wi = num(q.i); const p = W.places[num(q.w) - 1]; if (driving()) { if (p) { A.go(p); A.hint(tr('{n} {p} যেতে চায়। রিকশা নিজে নিজে যাচ্ছে।', { n: m.n, p: pn(p.name) }), 5000); } else { A.halt(); A.hint(tr('{n} রিকশা থামাতে বলেছে।', { n: m.n }), 4000); } draw(); } }
+    if (riding() && m.goal !== num(q.g)) { const p = W.places[m.goal - 1]; m.goal = num(q.g); if (p && !m.goal && num(q.l) === 0 && Math.hypot(A.N[p.node][0] - m.tx, A.N[p.node][1] - m.ty) < 12) A.hint(pn(p.name) + tr(' চলে এসেছি।'), 5000); draw(); } m.left = num(q.l);
+    const s = num(q.s), d = Math.sign(num(q.d));
     if (s > m.s || (s === m.s && d !== m.drv && m.side < 0)) { const was = m.drv; m.s = s; m.drv = d; if (was !== d) { if (A.mode() === 'cafe' || A.mode() === 'bus') { if (d) { m.drv = 0; m.s++; } } else { turn(); A.hint(tr(d ? '{n} রিকশা চালাচ্ছে, তুমি পাশে বসেছো।' : 'রিকশা থেকে নেমে গেছো। এখন {n}-এর সাথে হাঁটছো।', { n: m.n }), 5000); } } }
   };
+  // The other's places come about ten times a second, never evenly. They are kept with the time they were sent, and drawn a moment later, moving evenly between two of them.
+  const place = (now, dt) => {
+    const l = m.trail, last = l[l.length - 1]; if (!last) return { x: m.tx, y: m.ty, a: m.ta, v: 0 }; const goal = now - m.lag - m.wait; m.play = m.play == null || Math.abs(goal - m.play) > 900 ? goal : m.play + dt * 1000 * (1 + Math.max(-0.2, Math.min(0.2, (goal - m.play) / 500)));
+    while (l.length > 2 && l[1].t <= m.play) l.shift(); const p = l[0], q = l[1]; let x, y, a, v;
+    if (!q || m.play >= last.t) { const s = Math.min(0.4, Math.max(0, m.play - last.t) / 1000); x = last.x + Math.cos(last.a) * last.v * s; y = last.y + Math.sin(last.a) * last.v * s; a = last.a; v = last.v; }
+    else { const u = Math.max(0, Math.min(1, (m.play - p.t) / (q.t - p.t || 1))), far = Math.hypot(q.x - p.x, q.y - p.y) > 30 ? 1 : u; x = p.x + (q.x - p.x) * far; y = p.y + (q.y - p.y) * far; a = p.a + Math.atan2(Math.sin(q.a - p.a), Math.cos(q.a - p.a)) * far; v = p.v + (q.v - p.v) * far; }
+    const z = m.at; if (!z || Math.hypot(x - z.x, y - z.y) > 30) return m.at = { x, y, a, v }; const k = 1 - Math.exp(-dt * 18); z.x += (x - z.x) * k; z.y += (y - z.y) * k; z.a += Math.atan2(Math.sin(a - z.a), Math.cos(a - z.a)) * k; z.v = v; return z;
+  };
+  const keep = q => {
+    const now = S(), t = num(q.t) || now, l = m.trail, last = l[l.length - 1], o = { t, x: m.tx, y: m.ty, a: m.ta, v: m.v }, late = now - t; if (last && t <= last.t) return;
+    if (m.lag == null || late < m.lag || Math.abs(late - m.lag) > 3000) m.lag = late; else m.lag += Math.min(1, (late - m.lag) * 0.01); // the quickest message shows the difference between the two clocks
+    m.wait = Math.max(Math.min(500, late - m.lag + 130), m.wait - 2); // slow lines are drawn a little later
+    if (last && t - last.t > 400) l.push({ ...last, v: 0, t: t - 120 }); l.push(o); if (l.length > 40) l.shift(); // nothing was sent while standing still
+  };
+  // where to: either of the two chooses, the driver's rickshaw goes there by itself
+  const goal = () => m && m.drv ? driving() ? A.going() : W.places[m.goal - 1] : null;
+  const want = p => { if (!riding()) return; m.w = p ? W.places.indexOf(p) + 1 : 0; m.i = (m.i || 0) + 1; m.sent = 0; A.hint(p ? tr('{n}-এর রিকশা এখন নিজে নিজে {p} যাবে।', { n: m.n, p: pn(p.name) }) : tr('রিকশা থামছে।'), 4000); };
   const frame = dt => {
     if (!m) { mate.visible = false; return; } const now = S(); if (m.gone || now - m.seen > 15000) return end(tr('{n} চলে গেছে।', { n: m.n }));
-    if (now - m.sent > (m.drv && driving() ? 100 : 160)) { const o = [P.x.toFixed(2), P.y.toFixed(2), P.a.toFixed(2), m.s, A.mode()].join(); if (o !== m.was || now - m.sent > 1500 || !m.sent) { m.was = o; m.sent = now; B().fast(m.id, { x: +P.x.toFixed(2), y: +P.y.toFixed(2), a: +P.a.toFixed(3), v: +P.v.toFixed(1), s: m.s, d: m.drv, c: A.mode() === 'cafe' ? 1 : A.mode() === 'bus' ? 2 : 0, n: m.k++ }); } }
+    if (now - m.sent > (m.drv && driving() ? 100 : 160)) { const to = driving() && A.going() ? W.places.indexOf(A.going()) + 1 : 0, o = [P.x.toFixed(2), P.y.toFixed(2), P.a.toFixed(2), m.s, A.mode(), to, m.i].join(); if (o !== m.was || now - m.sent > 1500 || !m.sent) { m.was = o; m.sent = now; B().fast(m.id, { x: +P.x.toFixed(2), y: +P.y.toFixed(2), a: +P.a.toFixed(3), v: +P.v.toFixed(1), s: m.s, d: m.drv, c: A.mode() === 'cafe' ? 1 : A.mode() === 'bus' ? 2 : 0, n: m.k++, t: Math.round(now), g: to, l: to ? Math.round(A.left()) : 0, w: m.w, i: m.i }); } }
     const k = 1 - Math.exp(-dt * 8), rk = A.rk; mate.visible = true;
-    if (riding()) { const j = Math.hypot(m.tx - P.x, m.ty - P.y) > 30; if (j) { P.x = m.tx; P.y = m.ty; P.a = m.ta; A.snap(); } else { P.x += (m.tx + Math.cos(m.ta) * m.v * 0.12 - P.x) * k; P.y += (m.ty + Math.sin(m.ta) * m.v * 0.12 - P.y) * k; P.a += Math.atan2(Math.sin(m.ta - P.a), Math.cos(m.ta - P.a)) * k; } P.v = m.v; m.x = P.x; m.y = P.y; }
+    const g = place(now, dt);
+    if (riding()) { const a = P.a; if (Math.hypot(g.x - P.x, g.y - P.y) > 30) A.snap(); P.x = g.x; P.y = g.y; P.a = g.a; P.v = g.v; P.steer = (P.steer || 0) + (Math.max(-0.45, Math.min(0.45, Math.atan2(Math.sin(g.a - a), Math.cos(g.a - a)) / Math.max(dt, 0.004) * 0.3)) - (P.steer || 0)) * k; m.x = P.x; m.y = P.y; }
     const v = new T.Vector3(); let on = A.mode() !== 'cafe' && !m.inn;
     if (m.drv) { sit(man, rk); man.position.x = driving() ? -0.21 : 0.21; m.x = P.x; m.y = P.y; on = on && rk.visible; man.visible = true; man.getWorldPosition(v); v.y += 1.75; }
     else {
-      if (man.parent !== mate) { mate.add(man); man.position.set(0, 0, 0); man.rotation.set(0, 0, 0); if (man.userData.pack) man.userData.pack.visible = true; man.userData.a.rotation.set(0, 0, 0); man.userData.b.rotation.set(0, 0, 0); } if (Math.hypot(m.tx - m.x, m.ty - m.y) > 30) { m.x = m.tx; m.y = m.ty; }
-      const ox = m.x, oy = m.y; m.x += (m.tx - m.x) * k; m.y += (m.ty - m.y) * k; m.a += Math.atan2(Math.sin(m.ta - m.a), Math.cos(m.ta - m.a)) * k; const d = Math.hypot(m.x - ox, m.y - oy); m.ph += d * 2.3; mate.position.set(m.x, W.H(m.x, m.y) + 0.08, -m.y); mate.rotation.y = m.a + Math.PI / 2; man.visible = on; A.swing(man.userData, m.ph, Math.min(1, d / Math.max(dt, 0.001) / 3.4) * 0.75); v.set(m.x, mate.position.y + 2.1, -m.y);
+      if (man.parent !== mate) { mate.add(man); man.position.set(0, 0, 0); man.rotation.set(0, 0, 0); if (man.userData.pack) man.userData.pack.visible = true; man.userData.a.rotation.set(0, 0, 0); man.userData.b.rotation.set(0, 0, 0); }
+      const ox = m.x, oy = m.y; m.x = g.x; m.y = g.y; m.a = g.a; const d = Math.hypot(m.x - ox, m.y - oy); m.ph += d * 2.3; mate.position.set(m.x, W.H(m.x, m.y) + 0.08, -m.y); mate.rotation.y = m.a + Math.PI / 2; man.visible = on; A.swing(man.userData, m.ph, Math.min(1, d / Math.max(dt, 0.001) / 3.4) * 0.75); v.set(m.x, mate.position.y + 2.1, -m.y);
     }
     const far = v.distanceTo(cam.position), l = m.msgs[m.msgs.length - 1]; v.project(cam); const vis = on && v.z < 1 && Math.abs(v.x) < 1.1 && far < (A.mode() === 'top' ? 1e4 : 160), x = (v.x + 1) / 2 * innerWidth | 0, y = (1 - v.y) / 2 * innerHeight | 0; tag.style.display = vis ? '' : 'none'; if (vis) tag.style.transform = `translate(${x}px,${y - 14}px) translateX(-50%)`;
     const s = l && !m.open && !l.own && now - l.got < 7000 ? cut(l.t, 60) : ''; if (bub.textContent !== s) bub.textContent = s; bub.style.display = vis && s ? '' : 'none'; if (vis && s) bub.style.transform = `translate(${x}px,${y - 20}px) translate(-50%,-100%)`;
@@ -102,19 +123,21 @@ function makeDuo(X) {
   const talkTo = v => { const q = m || over; if (!q) return; q.open = v; $('dc').hidden = !v; $('duo').classList.toggle('big', v); $('db').setAttribute('aria-expanded', v); if (v) { q.unread = 0; drawMsgs(); if (!$('di').disabled && matchMedia('(pointer:fine)').matches) $('di').focus(); } draw(); };
   const draw = () => {
     const q = m || over; if (!q) return; const left = m ? Math.ceil((m.t0 + 10000 - S()) / 1000) : 0, ready = !!m && left <= 0 && !!m.room, d = m && !m.drv ? Math.hypot(m.tx - P.x, m.ty - P.y) : 0, last = q.msgs[q.msgs.length - 1];
-    line(!m ? over.why : m.inn ? tr(m.inn === 2 ? 'বাসে আছে' : 'ক্যাফেটেরিয়ায় আছে') : m.drv ? driving() ? tr('তোমার পাশে রিকশায়') : tr('রিকশা চালাচ্ছে') : d > 25 ? tr('{d} মি দূরে', { d: bn(Math.round(d / 10) * 10) }) : tr('তোমার সাথে হাঁটছে'));
+    line(!m ? over.why : m.inn ? tr(m.inn === 2 ? 'বাসে আছে' : 'ক্যাফেটেরিয়ায় আছে') : m.drv && goal() ? tr('{p} যাচ্ছি, নিজে নিজে চলছে · {d} মি', { p: pn(goal().name), d: bn(Math.round((driving() ? A.left() : m.left) / 10) * 10) }) : m.drv ? driving() ? tr('তোমার পাশে রিকশায়') : tr('রিকশা চালাচ্ছে') : d > 25 ? tr('{d} মি দূরে', { d: bn(Math.round(d / 10) * 10) }) : tr('তোমার সাথে হাঁটছে'));
     const b = $('db'); b.hidden = (!m && !q.msgs.length) || !!q.nochat; b.disabled = !!m && !ready && !q.msgs.length; b.textContent = q.open ? tr('চ্যাট গুটাও') : m && left > 0 ? tr('{s} সে পরে লেখা যাবে', { s: bn(left) }) : q.unread ? tr('নতুন লেখা ({n})', { n: bn(q.unread) }) : tr('লেখো'); b.classList.toggle('hot', !!q.unread);
+    $('dgo').hidden = !m || !m.drv; $('dgo').textContent = goal() ? tr('রিকশা থামাও') : tr('নিজে নিজে চলুক'); $('dgo').classList.toggle('hot', !goal());
     $('dnr').hidden = !m || !!m.drv || !!m.inn || d < 25; $('dx').textContent = m ? tr('ছাড়ো') : tr('বন্ধ'); $('dg').hidden = !q.room || !!q.told; $('di').disabled = $('dq').disabled = !ready; $('dl2').hidden = !(last && !last.own && !q.open && q.unread); if (last) $('dl2').textContent = cut(last.t, 80);
   };
   const drawMsgs = () => { const q = m || over, l = $('dh'); l.textContent = ''; l.append(el('p', 'none', tr('এই লেখা শুধু তোমরা দুজন দেখবে। কেউ রিপোর্ট করলে তবেই অ্যাডমিন পড়তে পারবে। ফোন নম্বর বা ঠিকানা দিও না।'))); q.msgs.forEach(x => { const d = el('div', x.own ? 'own' : ''); d.append(el('p', '', cut(x.t, 300))); l.append(d); }); l.scrollTop = 1e6; };
   const got = l => { const q = m || over; if (!q) return; const old = new Map(q.msgs.map(x => [x.id, x.got])); l.forEach(x => { x.got = old.get(x.id) || S(); if (!old.has(x.id) && !x.own && !q.open) q.unread++; }); q.msgs = l; if (q.open) drawMsgs(); draw(); };
   const end = (why, quiet) => { // the walk is over; the box stays while there is something to read or report
-    if (!m) return; const q = m; m = null; clearTimeout(q.h); if (q.t) q.t.no(); if (q.off) q.off(); X.ext.lock = false; X.ext.seat = 0; mate.visible = false; if (man) man.removeFromParent(); tag.style.display = bub.style.display = 'none'; B().setMe({ u: null }); q.why = why; over = q; $('dr').hidden = true;
+    if (!m) return; const q = m; m = null; clearTimeout(q.h); if (q.t) q.t.no(); if (q.off) q.off(); X.ext.lock = X.ext.led = false; X.ext.seat = 0; mate.visible = false; if (man) man.removeFromParent(); tag.style.display = bub.style.display = 'none'; B().setMe({ u: null }); q.why = why; over = q; $('dr').hidden = true;
     if (q.drv && A.mode() === 'ride' && q.drv !== q.side) A.setMode('walk'); if (quiet || !q.room) { close(); if (why) A.hint(why, 4000); } else draw();
   };
   const close = () => { const q = over; over = null; if (q && q.room) q.room.leave(); $('duo').hidden = true; $('duo').classList.remove('big'); };
   const leave = () => { if (!m) return close(); const id = m.id, n = m.n; B().fast(id, { q: 1 }); const q = m; $('dx').disabled = true; setTimeout(() => { $('dx').disabled = false; if (m === q) end(tr('{n}-এর সাথে ঘোরা শেষ।', { n }), 1); }, 350); };
   $('dx').onclick = leave; $('db').onclick = () => talkTo(!(m || over).open); $('dl2').onclick = () => talkTo(true); $('dnr').onclick = () => { if (m && !m.drv) { if (A.inBus()) return; A.beside(m.tx, m.ty, m.ta); P.cam = P.a; A.focus(); } };
+  $('dgo').onclick = () => { if (!m || !m.drv) return; if (!goal()) return $('bp').onclick(); if (driving()) A.halt(); else want(null); draw(); };
   $('dg').onclick = () => { $('dr').hidden = !$('dr').hidden; };
   for (const b of $('dr').querySelectorAll('[data-r]')) b.onclick = async () => {
     const q = m || over; if (!q || !q.room || q.told) return; q.told = 1; $('dr').hidden = true;
@@ -127,7 +150,7 @@ function makeDuo(X) {
   const warn = (t, ok) => { $('wx2').textContent = t; $('warn').hidden = false; $('wk').onclick = () => { $('warn').hidden = true; ok(); }; $('wk').focus(); };
   pick(girl);
   return {
-    get on() { return m; }, get busy() { return !!(m || ask || yes); }, get girl() { return girl; }, tap, look, frame, turned, warn, words() { $('dl').k = ''; drawList(); draw(); if ((m || over || {}).open) drawMsgs(); if (card === 'in') $('dask').id2 = ''; else if (card === 'tap') shut(); },
+    get on() { return m; }, get busy() { return !!(m || ask || yes); }, get girl() { return girl; }, tap, look, frame, want, turned, warn, words() { $('dl').k = ''; drawList(); draw(); if ((m || over || {}).open) drawMsgs(); if (card === 'in') $('dask').id2 = ''; else if (card === 'tap') shut(); },
     live() { B().setMe({ f: girl ? 1 : 0, b: off ? 1 : null }); drawList(); }, tick() { drawList(); }, leave: () => { if (ask) stopAsk(''); if (m) { B().fast(m.id, { q: 1 }); end('', 1); } }, request
   };
 }

@@ -187,7 +187,7 @@ function start(D) {
     if (!auto || air) hint(ctl[m] || '', 7000); if (ext.duo) ext.duo.turned(m); cv.focus();
   };
   const go = pl => {
-    if (ext.race) return; if (mode === 'bus') { $('places').hidden = true; return hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000); } if (ext.lock) { $('places').hidden = true; return hint(tr('এখন রিকশা চালাচ্ছে অন্যজন। নিজে চালাতে আগে "হাঁটা", তারপর "রিকশা" চাপো।'), 5000); }
+    if (ext.race) return; if (mode === 'bus') { $('places').hidden = true; return hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000); } if (ext.led) { $('places').hidden = true; return ext.duo.want(pl); } if (ext.lock) { $('places').hidden = true; return hint(tr('এখন রিকশা চালাচ্ছে অন্যজন। নিজে চালাতে আগে "হাঁটা", তারপর "রিকশা" চাপো।'), 5000); }
     $('places').hidden = true; if (mode === 'top' || mode === 'intro' || mode === 'drone' || mode === 'cafe' || mode === 'kick') setMode(prev);
     const w = toRoad(prev === 'ride' ? 0.8 : 0.35), s = w ? w.node : W.nearNode(P.x, P.y), r = route(s, pl.node); if (!w) { P.x = N[s][0]; P.y = N[s][1]; snap = true; } auto = { p: (w ? w.p : []).concat(r.p), i: 0, pl, st: 0 }; yaw = 0; hint(pn(pl.name) + tr(' যাচ্ছি। নিজে চালাতে যেকোনো দিকে চাপ দাও।'), 5000);
   };
@@ -267,6 +267,7 @@ function start(D) {
     if (!n.rk || rams(x, y, n.h, n.v)) { n.hit = 1.8; Snd.play(n.rk ? 'crash' : 'fall', { vol: 0.55 }); const dx = x - P.x + Math.cos(P.a), dy = y - P.y + Math.sin(P.a), l = Math.hypot(dx, dy) || 1; n.kx = dx / l * 3.2; n.ky = dy / l * 3.2; P.v *= 0.88; } else knock(P.x - x + Math.cos(n.h), P.y - y + Math.sin(n.h), n.v);
   });
   const step = dt => {
+    if (ext.led) { P.ph += Math.abs(P.v) * dt * 1.6; auto = null; return; } // beside the driver: duo.js moves me
     kn.safe = Math.max(0, kn.safe - dt); if (kn.t > 0) { fly(dt); if (kn.turn || mode === 'walk') { P.v = 0; return; } }
     P.bump = Math.max(0, (P.bump || 0) - dt);
     if (mode === 'ride' && !ext.lock) crashNpc();
@@ -276,7 +277,11 @@ function start(D) {
     if (auto) {
       const p = auto.p; while (auto.i < p.length && Math.hypot(p[auto.i][0] - P.x, p[auto.i][1] - P.y) < (ride ? 3 : 1.8)) auto.i++;
       if (auto.i >= p.length) { hint(pn(auto.pl.name) + tr(' চলে এসেছি।'), 5000); auto = null; }
-      else { dir = Math.atan2(p[auto.i][1] - P.y, p[auto.i][0] - P.x); const off = Math.abs(Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a))); want = (ride ? (nitro.on > 0 ? 13 : 8) : 3.4) * (off > 1 ? 0.25 : off > 0.4 ? 0.6 : 1); P.a = lerpA(P.a, dir, 1 - Math.exp(-dt * (ride ? 4 : 7))); }
+      else if (ride) { // looks a few metres ahead along the way, so corners become curves
+        let q = p[auto.i], x = P.x, y = P.y, left = auto.st > 0.15 ? 0 : 4.5; for (let i = auto.i; left &&  i < p.length; i++) { const l = Math.hypot(p[i][0] - x, p[i][1] - y); if (l >= left) { q = [x + (p[i][0] - x) * left / l, y + (p[i][1] - y) * left / l]; break; } left -= l; q = p[i]; [x, y] = p[i]; }
+        if (!(auto.st > 0.15)) { const h = Math.atan2(q[1] - P.y, q[0] - P.x), u = q[0] - Math.sin(h) * 1.1, v = q[1] + Math.cos(h) * 1.1; if (M(u, v) & 2 && !depth(u, v, 0.9)) q = [u, v]; } // keeps to the left of the road
+        dir = Math.atan2(q[1] - P.y, q[0] - P.x); const d = Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a)); want = (nitro.on > 0 ? 13 : 8) * Math.max(0.25, Math.min(1, 1.15 - Math.abs(d) * 0.9)); P.a += Math.max(-dt * 2, Math.min(dt * 2, d * (1 - Math.exp(-dt * 4)))); P.steer = Math.max(-0.45, Math.min(0.45, d * 0.8));
+      } else { dir = Math.atan2(p[auto.i][1] - P.y, p[auto.i][0] - P.x); const off = Math.abs(Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a))); want = 3.4 * (off > 1 ? 0.25 : off > 0.4 ? 0.6 : 1); P.a = lerpA(P.a, dir, 1 - Math.exp(-dt * 7)); }
     } else if (ride) {
       want = f > 0 ? 9 * Math.min(1, f) : f < 0 ? 2 * f : 0; if (nitro.on > 0 && f >= 0) want = 17; if (ext.race && !(M(P.x, P.y) & 2)) want *= 0.5; /* grass slows a racer */ P.a -= s * dt * 1.5 * Math.min(1, Math.abs(P.v) / 2.5) * (P.v < 0 ? -1 : 1); rk.userData.front.rotation.y = -s * 0.45;
     } else if (man) {
@@ -301,7 +306,7 @@ function start(D) {
   const roll = (u, ph) => { u.wheels.forEach(w => w.rotation.x = ph * 1.8); const q = u.puller.userData, s = Math.sin(ph) * 0.36; q.L.rotation.x = -0.95 + s; q.R.rotation.x = -0.95 - s; q.L.knee.rotation.x = 0.8 - Math.cos(ph) * 0.3 - s * 0.6; q.R.knee.rotation.x = 0.8 + Math.cos(ph) * 0.3 + s * 0.6; };
   const actors = dt => {
     const ride = mode === 'ride' || ((mode === 'top' || mode === 'drone') && prev === 'ride'), z = H(P.x, P.y) + 0.08 + kn.z, fa = P.a + kn.r;
-    rk.visible = ride; if (ride) { rk.position.set(P.x, z, -P.y); rk.rotation.y = fa + Math.PI / 2; tilt(rk, P.x, P.y, P.a, 1); roll(rk.userData, P.ph); if (auto) rk.userData.front.rotation.y = 0; }
+    rk.visible = ride; if (ride) { rk.position.set(P.x, z, -P.y); rk.rotation.y = fa + Math.PI / 2; tilt(rk, P.x, P.y, P.a, 1); roll(rk.userData, P.ph); if (auto || ext.led) rk.userData.front.rotation.y = P.steer || 0; }
     const u = me.userData;
     me.visible = mode !== 'kick'; if (ride) { sit(me, rk); me.position.x = ext.seat || 0; } else if (mode === 'bus') ext.bus.mine(me);
     else { if (me.parent !== scene) scene.add(me); me.position.set(P.x, z, -P.y); me.rotation.y = P.a + Math.PI / 2; me.rotation.order = 'YXZ'; me.rotation.x = kn.t > 0 ? -0.22 * Math.sin(Math.PI * kn.t / kn.len) : 0; swing(u, P.ph, Math.min(1, Math.abs(P.v) / 3.4) * 0.75); }
@@ -370,7 +375,7 @@ function start(D) {
   window.__c = { kn, knock, npc, nitro, boost, drone, tour, cam, P, W, R, frame, setMode, go, route, setTod, top, D, keys, get auto() { return auto; }, get mode() { return mode; } };
   if (mode === 'intro') $('intro').hidden = false;
   startLive({ rk, knock, hits, dress(g) { const n = makePerson(...LOOK(g, 1)); me.clear(); me.add(...n.children); Object.assign(me.userData, n.userData); if (me.parent !== scene) me.removeFromParent(); },
-    shove: (dx, dy) => shift(dx, dy, mode === 'ride' ? 0.8 : 0.35), npc, go, me, look: y => { yaw = y; pitch = y ? 0.2 : 0.34; }, z: () => H(P.x, P.y) + 0.08, stop: () => { auto = null; P.v = 0; },
+    shove: (dx, dy) => shift(dx, dy, mode === 'ride' ? 0.8 : 0.35), npc, go, me, look: y => { yaw = y; pitch = y ? 0.2 : 0.34; }, z: () => H(P.x, P.y) + 0.08, stop: () => { auto = null; P.v = 0; }, halt: () => { auto = null; }, going: () => auto && auto.pl, left() { if (!auto) return 0; let x = P.x, y = P.y, s = 0; for (let i = auto.i; i < auto.p.length; i++) { const q = auto.p[i]; s += Math.hypot(q[0] - x, q[1] - y); [x, y] = q; } return s; },
     beside(x, y, a, far) { let best = null; for (const r of far || [1.1, 1.6, 2.4]) for (const k of [1, -1, 2, 0]) { const b = a + k * Math.PI / 2, u = x + Math.cos(b) * r, v = y + Math.sin(b) * r; if (!best && !depth(u, v, 0.35)) best = [u, v]; } [P.x, P.y] = best || [x, y]; P.a = a; P.v = 0; snap = true; auto = null; },
      P, W, N, scene, cam, ext, route, setMode, hint, roll, swing, tilt, rams, eye: () => mode === 'drone' ? drone : P, dark: () => tod === 'night', mode: () => mode === 'drone' ? 'top' : mode, prev: () => prev, focus: () => cv.focus(), snap: () => { snap = true; auto = null; },
     inBus: () => { if (mode !== 'bus') return false; hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000); return true; },

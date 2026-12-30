@@ -137,10 +137,11 @@ button:disabled{opacity:.5;cursor:default}
 .mef{display:flex;align-items:center;justify-content:space-between;font-weight:600;padding:4px 2px 8px}#duos .dp{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid #12261c2b}#duos .dp .fc{flex:none;width:36px;height:36px}#duos .dp div{flex:1}#duos .dp b{display:block;line-height:1.3;overflow-wrap:anywhere}#duos .dp span{font-size:13px}#duos .dp button{flex:none;padding:6px 11px;border-radius:7px;background:#12261c14;font-size:14px}#duos .dp .y{background:var(--yel)}#dn{margin-top:16px}#dm{font-size:14px;font-weight:600;color:#a8141b}
 #tags span.f0::before,#tags span.f1::before{content:"";display:inline-block;width:18px;height:18px;margin:0 5px 0 -4px;vertical-align:-4px;border-radius:50%;background:var(--f0) center/cover}#tags span.f1::before{background-image:var(--f1)}#tags span.p{cursor:pointer}
 #dask #dz{background:none;min-height:30px;padding:2px;font-size:13px;text-decoration:underline;font-weight:400}
-#duo{position:fixed;left:12px;top:84px;width:min(290px,calc(100% - 158px));background:var(--paper);border-radius:10px;box-shadow:0 3px 0 #12261c55;padding:8px 10px 10px;z-index:3}#du{display:flex;align-items:center;gap:8px}#du .fc{flex:none;width:28px;height:28px}#du b{font-size:16px;line-height:1.3;overflow-wrap:anywhere}#ds{font-size:13px}#da,#dr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#da button,#dr button{flex:1 0 auto;min-height:38px;padding:5px 9px;font-size:14px;border-radius:7px;background:#12261c14}#db.hot,#dnr{background:var(--yel)!important}#dg{color:#a8141b}#dr{border-top:2px solid #12261c1f;padding-top:8px}#dr span{flex:1 0 100%;font-size:14px;font-weight:600}#dl2{width:100%;text-align:start;min-height:34px;margin-top:6px;padding:5px 10px;border-radius:4px 10px 10px;background:#12261c12;font-size:14px;font-weight:400;overflow-wrap:anywhere}
+#duo{position:fixed;left:12px;top:84px;width:min(290px,calc(100% - 158px));background:var(--paper);border-radius:10px;box-shadow:0 3px 0 #12261c55;padding:8px 10px 10px;z-index:3}#du{display:flex;align-items:center;gap:8px}#du .fc{flex:none;width:28px;height:28px}#du b{font-size:16px;line-height:1.3;overflow-wrap:anywhere}#ds{font-size:13px}#da,#dr{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}#da button,#dr button{flex:1 0 auto;min-height:38px;padding:5px 9px;font-size:14px;border-radius:7px;background:#12261c14}#db.hot,#dnr,#dgo.hot{background:var(--yel)!important}#dg{color:#a8141b}#dr{border-top:2px solid #12261c1f;padding-top:8px}#dr span{flex:1 0 100%;font-size:14px;font-weight:600}#dl2{width:100%;text-align:start;min-height:34px;margin-top:6px;padding:5px 10px;border-radius:4px 10px 10px;background:#12261c12;font-size:14px;font-weight:400;overflow-wrap:anywhere}
 #duo.big{width:min(320px,calc(100% - 24px))}#dh{height:min(220px,34vh);overflow:auto;overscroll-behavior:contain;margin-top:6px;border-top:2px solid #12261c1f;-webkit-user-select:text;user-select:text}#dh>div{margin:5px 30px 5px 0;padding:5px 10px;border-radius:4px 12px 12px;background:#12261c12;width:fit-content}#dh>.own{margin:5px 0 5px auto;border-radius:12px 4px 12px 12px;background:#d9eee6}#dh p{margin:0;font-size:15px;line-height:1.4;overflow-wrap:anywhere}#dh .none{font-size:12.5px;opacity:.8;padding:6px 0}#de{display:flex;gap:6px;margin-top:6px}#de input{margin:0;flex:1;padding:7px 10px}#de .main{width:auto;margin:0;padding:6px 12px}
 #hud.incafe~#duo,#hud.inkick~#duo,#hud.racing~#duo{display:none}#duo{background:#fffdf380;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:none;text-shadow:0 0 3px #fffdf3,0 0 6px #fffdf3,0 0 9px #fffdf3}#dh>div{background:#fffdf3cc}#dh>.own{background:#d9eee6cc}#dh .none{opacity:1}#da button,#dr button,#dl2{background:#fffdf3bf}#de input{background:#fffdf38c}@media(max-width:560px){#duo.big{width:min(290px,calc(100% - 140px))}#dh{height:min(150px,22vh)}}
 @media(max-height:480px){#duo{top:66px}#dh{height:22vh}#duo:has(#dr:not([hidden])) #dc{display:none}}
+body:has(.sheet:not([hidden])) #duo{display:none}
 </style>
 </head>
 <body>
@@ -177,11 +178,11 @@ button:disabled{opacity:.5;cursor:default}
 <section id="chat" hidden aria-label="ক্যাফেটেরিয়ার আড্ডা"><header><h2>আড্ডা</h2><button id="ct" type="button">চা খাও</button><button id="cx" type="button">বের হও</button></header><div id="cl" aria-live="polite"></div><form id="cf"><input id="ci" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="সবাইকে কিছু বলো" aria-label="সবাইকে কিছু বলো"><button class="main">পাঠাও</button></form><div id="cm" role="status"></div></section>
 <section id="top" class="sheet" hidden aria-label="লিডারবোর্ড"><header><h2>লিডারবোর্ড</h2><button data-close>বন্ধ</button></header><div class="scr">
   <div class="row" id="tv" role="group" aria-label="কোন লিডারবোর্ড"><button id="vl" aria-pressed="true">এখন লাইভে</button><button id="vb" aria-pressed="false">সর্বকালের সেরা</button></div>
-  <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
+  <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। ঘুষি মেরে কাউকে ফেলে দিলে ৫ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
 <div id="pop" class="card sm" role="status" hidden><b>এই ৫ মিনিটের সেরা ৫</b><span id="pl"></span></div>
 <div id="bcard" class="card sm" role="dialog" aria-label="সিকৃবির বাস" hidden><b>সিকৃবির বাস</b><span id="bs"></span><span>গ্যারেজ থেকে বের হয়ে জুলাই ৩৬ গেইট দিয়ে ঢোকে, টিএসসিতে দাঁড়ায়, তারপর মাদানী যায়। সেখান থেকে আবার উঠলে ৪ নং গেট পর্যন্ত ফেরা যায়। ১৫ মিনিট পরপর, ১০ জন উঠতে পারে।</span><div><button id="bw" class="main">টিএসসিতে নিয়ে চলো</button><button id="bz" class="alt">বন্ধ</button></div></div>
 <div id="dask" class="card sm" role="alertdialog" aria-labelledby="dt" hidden><b id="dt"></b><span id="dd"></span><div><button id="dy" class="main"></button><button id="dw" class="alt"></button></div><button id="dz"></button></div>
-<section id="duo" hidden aria-label="একসাথে ঘোরা"><div id="dv"><div id="du"></div><span id="ds" role="status"></span></div><button id="dl2" hidden></button><div id="dc" hidden><div id="dh" aria-live="polite"></div><form id="de"><input id="di" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="কিছু লেখো" aria-label="কিছু লেখো"><button id="dq" class="main">পাঠাও</button></form></div><div id="da"><button id="db"></button><button id="dnr" hidden>কাছে যাও</button><button id="dg">রিপোর্ট</button><button id="dx"></button></div>
+<section id="duo" hidden aria-label="একসাথে ঘোরা"><div id="dv"><div id="du"></div><span id="ds" role="status"></span></div><button id="dl2" hidden></button><div id="dc" hidden><div id="dh" aria-live="polite"></div><form id="de"><input id="di" maxlength="300" autocomplete="off" enterkeyhint="send" placeholder="কিছু লেখো" aria-label="কিছু লেখো"><button id="dq" class="main">পাঠাও</button></form></div><div id="da"><button id="dgo" hidden></button><button id="db"></button><button id="dnr" hidden>কাছে যাও</button><button id="dg">রিপোর্ট</button><button id="dx"></button></div>
 <div id="dr" hidden><span>কেন রিপোর্ট করছো?</span><button data-r="abuse">গালাগালি বা হয়রানি</button><button data-r="sexual">অশ্লীল কথা</button><button data-r="spam">স্প্যাম</button><button data-r="other">অন্য কিছু</button></div></section>
 <div id="warn" class="card mid" role="alertdialog" aria-labelledby="wh" hidden><b id="wh">অ্যাডমিনের সতর্কবার্তা</b><span id="wx2"></span><div><button id="wk" class="main">বুঝেছি</button></div></div>
 <div id="ask" class="card sm" role="alertdialog" aria-labelledby="at" hidden><b id="at"></b><span id="ad"></span><div><button id="ay" class="main">রাজি</button><button id="ai" class="alt">এখন না</button></div></div>
@@ -195,20 +196,20 @@ button:disabled{opacity:.5;cursor:default}
   <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <a href="https://www.facebook.com/moonna2" target="_blank" rel="noopener"><b>Muhammad Moniruzzaman</b></a><br>Session 22-23, Agricultural Economics Faculty</p>
   <details id="info"><summary>আরো তথ্য</summary><small>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small></details>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="16" data-at="2026-12-30T07:38:02Z"></p><!-- what this version added: two or three short lines, change them with every new version --><div id="vn"><b>এই সংস্করণে নতুন</b><ul><li>সিকৃবির বাস: ১৫ মিনিট পরপর টিএসসি থেকে মাদানী</li><li>টিএসসির চত্বর, মাদানী মোড় আর মিনারের রাস্তা এখন আসলটার মতো</li><li>মাদানী থেকে ইকো পার্ক রোডে গাড়ি আর মোটরসাইকেল</li><li>ঘুষি, আর নতুন আওয়াজ: হর্ন, পাখি, গোলের হইহই</li></ul></div></div></div>
-<script src="lang.js?v=16"></script>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="17" data-at="2026-12-30T08:40:35Z"></p><!-- what this version added: two or three short lines, change them with every new version --><div id="vn"><b>এই সংস্করণে নতুন</b><ul><li>দুজনের রিকশা এখন মসৃণ চলে</li><li>জায়গা বেছে দিলে রিকশা নিজে নিজে যায়, তোমরা গল্প করো</li><li>ঘুষি মেরে কাউকে ফেলে দিলে ৫ পয়েন্ট</li><li>সিকৃবির বাস: ১৫ মিনিট পরপর টিএসসি থেকে মাদানী</li></ul></div></div></div>
+<script src="lang.js?v=17"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="sound.js?v=16"></script>
-<script src="world.js?v=16"></script>
-<script src="backend.js?v=16"></script>
-<script src="cafe.js?v=16"></script>
-<script src="player.js?v=16"></script>
-<script src="kick.js?v=16"></script>
-<script src="duo.js?v=16"></script>
-<script src="bus.js?v=16"></script>
-<script src="traffic.js?v=16"></script>
-<script src="fight.js?v=16"></script>
-<script src="live.js?v=16"></script>
-<script src="app.js?v=16"></script>
+<script src="sound.js?v=17"></script>
+<script src="world.js?v=17"></script>
+<script src="backend.js?v=17"></script>
+<script src="cafe.js?v=17"></script>
+<script src="player.js?v=17"></script>
+<script src="kick.js?v=17"></script>
+<script src="duo.js?v=17"></script>
+<script src="bus.js?v=17"></script>
+<script src="traffic.js?v=17"></script>
+<script src="fight.js?v=17"></script>
+<script src="live.js?v=17"></script>
+<script src="app.js?v=17"></script>
 </body>
 </html>

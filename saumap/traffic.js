@@ -95,7 +95,7 @@ function makeTraffic(X) {
         o.s += o.v * dt; o.lat += Math.max(-1, Math.min(1, turn * 3)) * Math.min(1.8, o.v * 0.8) * dt; const q = spot(l, o.s); o.x = q.x - Math.sin(q.a) * o.lat; o.y = q.y + Math.cos(q.a) * o.lat; o.a = q.a;
         const d = 1.2, h1 = W.H(o.x + Math.cos(o.a) * d, o.y + Math.sin(o.a) * d), h0 = W.H(o.x - Math.cos(o.a) * d, o.y - Math.sin(o.a) * d); o.m.position.set(o.x, (h1 + h0) / 2 + 0.07, -o.y); o.m.rotation.set(-Math.atan2(h1 - h0, 2 * d), o.a + Math.PI / 2, 0); o.m.children[2].visible = dark;
         const e = Math.hypot(o.x - P.x, o.y - P.y); if (e < bd && o.v > 1) { bd = e; best = o; }
-        if ((mode === 'walk' || mode === 'ride') && !ext.lock) { const r = mode === 'ride' ? 0.9 : 0.35, [u, w] = at(P.x, P.y), f = o.w.len + r, h = o.w.half + r; if (Math.abs(u) < f && Math.abs(w) < h) { const k = w < 0 ? -1 : 1, m = h - Math.abs(w), g = f - Math.abs(u), [du, dw] = g < m ? [Math.sign(u) * g, 0] : [0, k * m]; A.shove(du * c - dw * s, du * s + dw * c); P.v *= 0.7; } }
+        if ((mode === 'walk' || mode === 'ride') && !ext.lock) { const r = mode === 'ride' ? 0.9 : 0.35, [u, w] = at(P.x, P.y), f = o.w.len + r, h = o.w.half + r; if (Math.abs(u) < f && Math.abs(w) < h) { const k = w < 0 ? -1 : 1, m = h - Math.abs(w), g = f - Math.abs(u), [du, dw] = g < m && o.v < 1.5 ? [Math.sign(u) * g, 0] : [0, k * m]; A.shove(du * c - dw * s, du * s + dw * c); P.v *= 0.7; } }
       });
       Snd.loop('pass', best ? { x: best.x, y: best.y, reach: 34, vol: 0.5, rate: (best.w.len > 1.5 ? 0.75 : 1.15) + best.v * 0.025 } : null);
     }

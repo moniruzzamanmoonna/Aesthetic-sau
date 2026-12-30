@@ -1,5 +1,5 @@
 // Fists: anybody on foot can hit anybody near them, and the other one can hit back. A punch goes through the live list's h = {to, id} with an id that starts with *, the same way a rickshaw hit does.
-// Everyone counts the blows they take: e = that number while outside the cafeteria. At the last one they fall, lie a few seconds and get up fresh. No blood, no points.
+// Everyone counts the blows they take: e = that number while outside the cafeteria. At the last one they fall, lie a few seconds and get up fresh. No blood. Whoever lands the last blow gets 5 points: the one who falls says so with an id that starts with *#.
 function makeFight(X) {
   const { P, A, ext, $, el, num, figs, peers } = X, T = THREE, S = () => performance.now(), FULL = 5, LIE = 4000, SAFE = 6000;
   let hurt = 0, last = 0, fall = -1e6, up = 0, sw = -1e6, arm = 0, jolt = null, aim = null; const seen = new Set(), from = new Map(), pops = [];
@@ -15,12 +15,14 @@ function makeFight(X) {
   };
   const hear = () => { // blows in the live list: mine to feel, others' to see
     const t = S(); peers().forEach(p => {
-      const h = p.d.h, f = figs.get(p.key); if (aim && aim.k === p.key && t - aim.t < 4000 && num(p.d.e) >= FULL && p.d.m !== 'cafe') { aim = null; A.hint(tr('তুমি {n}-কে ফেলে দিয়েছো!', { n: X.nameOf(p.d) }), 3500); }
-      if (!h || String(h.id)[0] !== '*' || seen.has(h.id)) return; seen.add(h.id); if (seen.size > 400) seen.clear(), seen.add(h.id); if (!f || f.x == null) return; f.sw = t; f.arm = !f.arm;
+      const h = p.d.h, f = figs.get(p.key);
+      if (!h || String(h.id)[0] !== '*' || seen.has(h.id)) return; seen.add(h.id); if (seen.size > 400) seen.clear(), seen.add(h.id); if (!f || f.x == null) return;
+      if (String(h.id)[1] === '#') { if (h.to === X.key() && aim && aim.k === p.key && t - aim.t < 6000) { aim = null; Snd.play('bell', { vol: 0.5, same: 1 }); A.hint(tr(X.score(p.key, 5) ? 'তুমি {n}-কে ফেলে দিয়েছো! +{p} পয়েন্ট' : 'তুমি {n}-কে ফেলে দিয়েছো!', { n: X.nameOf(p.d), p: bn(5) }), 4000); } return; } // the fallen one names who did it
+      f.sw = t; f.arm = !f.arm;
       if (h.to !== X.key()) { const o = figs.get(h.to); if (o && o.x != null && Math.hypot(o.x - f.x, o.y - f.y) < 6) { const l = Math.hypot(o.x - f.x, o.y - f.y) || 1; o.fl = t; o.fx = (o.x - f.x) / l; o.fy = (o.y - f.y) / l; pop(o.x, o.y, o.g.position.y + 1.7); } return; }
       const m = A.mode(); if ((m !== 'walk' && m !== 'ride') || ext.race || ext.lock || X.off() || t < up || t - (from.get(p.key) || -1e6) < 450 || Math.hypot(f.x - P.x, f.y - P.y) > 7) return; from.set(p.key, t);
       hurt = Math.min(FULL, hurt + 1); last = t; Snd.say('uh', { gap: 3 }); const l = Math.hypot(P.x - f.x, P.y - f.y) || 1; jolt = { x: (P.x - f.x) / l, y: (P.y - f.y) / l, left: 0.6 }; pop(P.x, P.y, A.z() + 1.7); $('ouch').classList.remove('on'); void $('ouch').offsetWidth; $('ouch').classList.add('on');
-      if (hurt >= FULL) { if (m === 'ride') A.setMode('walk'); A.stop(); Snd.play('fall', { rate: 1.1 }); fall = t; up = t + LIE + SAFE; A.hint(tr('{n} তোমাকে ফেলে দিয়েছে! মারামারি না চাইলে তিন ডট থেকে "অন্যদের লুকাও" চাপো।', { n: X.nameOf(p.d) }), 6000); }
+      if (hurt >= FULL) { if (m === 'ride') A.setMode('walk'); A.stop(); Snd.play('fall', { rate: 1.1 }); fall = t; up = t + LIE + SAFE; X.tell(p.key, '*#'); A.hint(tr('{n} তোমাকে ফেলে দিয়েছে! মারামারি না চাইলে তিন ডট থেকে "অন্যদের লুকাও" চাপো।', { n: X.nameOf(p.d) }), 6000); }
       else A.hint(tr('{n} তোমাকে ঘুষি মারলো! কাছে গিয়ে "ঘুষি" চাপলে পাল্টা মারতে পারবে।', { n: X.nameOf(p.d) }), 3000); X.soon();
     });
   };
