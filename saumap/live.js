@@ -254,9 +254,12 @@ async function startLive(A) {
     if (since !== tick.c || round !== tick.w) { tick.c = since; tick.w = round; B.setMe({ c: Math.round(since), k: mine, w: round }); }
     table = rank(t); drawTop(); keepBest();
     if (toast && now - toast > 30000) toast = 0;
+    if (toast && tick.skip) toast = 0;
     if (toast && !pen.on && $('ask').hidden && $('wait').hidden && $('rend').hidden && $('top').hidden) { toast = 0; const l = $('pl'); l.textContent = ''; last.slice(0, 5).forEach((r, i) => l.append(el('span', r.me ? 'me' : '', bn(i + 1) + '. ' + r.n + ' · ' + bn(r.pts)))); const i = last.findIndex(r => r.me); if (i > 4) l.append(el('span', 'me', tr('তুমি {i} নম্বরে · {p}', { i: bn(i + 1), p: bn(last[i].pts) }))); $('pop').hidden = false; clearTimeout(tick.h); tick.h = setTimeout(() => { $('pop').hidden = true; }, 12000); }
     if (!$('ask').hidden || !$('wait').hidden) $('pop').hidden = true;
   };
+  // cut away once, the top five stay away for the rest of the visit; the leaderboard button is still there
+  $('py').onclick = () => { tick.skip = true; $('pop').hidden = true; A.focus(); };
   $('bl').onclick = () => { if (ext.race) return; $('pop').hidden = true; open('top'); showBoard('live'); };
 
   // ---------- other visitors on the map
@@ -325,7 +328,11 @@ async function startLive(A) {
     });
   };
   const cafeHead = () => { if (A.mode() !== 'cafe') return; $('wn').textContent = tr('টিএসসি ক্যাফেটেরিয়া'); $('ws').textContent = tr('{n} জন বসে আছে', { n: bn(inCafe().length + 1) }); $('ct').textContent = teas ? tr('চা খাও ({n})', { n: bn(teas) }) : tr('চা খাও'); };
+  let shut = store.get('sau-chat') === '0', readTo = 0;
+  const unread = () => { if (!shut) readTo = chat.reduce((m, c) => Math.max(m, num(c.at)), B ? B.now() : 0); const n = shut ? chat.filter(c => !c.own && num(c.at) > readTo).length : 0; $('co').textContent = tr('আড্ডা') + (n ? ' · ' + bn(n) : ''); };
+  const fold = v => { unread(); shut = v; store.set('sau-chat', v ? '0' : '1'); $('chat').classList.toggle('shut', v); unread(); };
   const drawChat = () => {
+    unread();
     const l = $('cl'), low = l.scrollHeight - l.scrollTop - l.clientHeight < 60; l.textContent = ''; if (!chat.length) l.append(el('p', 'none', B ? tr('এখনও কেউ কিছু লেখেনি। আড্ডা তুমিই শুরু করো।') : tr('চ্যাট এখানে চালু নেই।')));
     chat.forEach(m => { const d = el('div', m.own ? 'own' : ''), h = el('b', '', nameOf(m)); h.append(el('i', '', ago(num(m.at)))); d.append(h, el('p', '', cut(m.t, 200)));
       if (m.own || B.owner) { const r = el('div', 'row'), x = el('button', 'lk', tr('মুছে ফেলো')); let sure; x.onclick = () => { if (!sure) { sure = 1; x.textContent = tr('সত্যি মুছবে?'); return; } B.delChat(m).catch(() => cmsg(tr('মোছা গেল না।'))); }; r.append(x); if (B.owner && !m.own && B.ban) { const k = el('button', 'lk', tr('ব্লক করো')); let ok; k.onclick = () => { if (!ok) { ok = 1; k.textContent = tr('সত্যি ব্লক করবে?'); return; } B.ban(m.u).then(() => cmsg(tr('ব্লক করা হয়েছে।')), () => cmsg(tr('ব্লক করা গেল না।'))); }; r.append(k); } d.append(r); } l.append(d); });
@@ -334,10 +341,10 @@ async function startLive(A) {
   const cmsg = s => { $('cm').textContent = s; };
   ext.cafe = {
     turn(v) { // in or out of the room
-      if (v) { room = room || makeCafe(scene, calm); seat = freeSeat(); room.on(true); cmsg(''); if (B) offChat = B.onChat(c => { chat = c; drawChat(); }); $('chat').hidden = false; drawChat(); $('cl').scrollTop = 1e6; setTimeout(() => { cafeHead(); $('cl').scrollTop = 1e6; }, 60); }
+      if (v) { room = room || makeCafe(scene, calm); seat = freeSeat(); room.on(true); cmsg(''); if (B) offChat = B.onChat(c => { chat = c; drawChat(); }); readTo = B ? B.now() : 0; $('chat').classList.toggle('shut', shut); $('chat').hidden = false; drawChat(); $('cl').scrollTop = 1e6; setTimeout(() => { cafeHead(); $('cl').scrollTop = 1e6; }, 60); }
       else { room.on(false); calls.length = 0; spoke = {}; mama = null; if (offChat) offChat(); offChat = null; $('chat').hidden = true; cam.clearViewOffset(); tagsC.forEach(t => t.forEach(e => { e.style.display = 'none'; })); }
     },
-    eye(yaw, pitch, cp, ct) { const w = innerWidth, h = innerHeight; if (w < 761) cam.setViewOffset(w, h, 0, h * 0.2, w, h); else cam.setViewOffset(w, h, 170, 0, w, h); room.eye(seat, yaw, pitch, cp, ct); }
+    eye(yaw, pitch, cp, ct) { const w = innerWidth, h = innerHeight, low = h < 481; cam.setViewOffset(w, h, shut ? 0 : w > 760 ? 170 : low ? w * 0.25 : 0, low ? -h * 0.24 : w < 761 && !shut ? h * 0.2 : 0, w, h); room.eye(seat, yaw, pitch, cp, ct); }
   };
   // The way in: the door on the TSC's ground floor, on foot, or the button. Going out leaves you in front of that door.
   const door = W.cafe; let armed = true, told = 0;
@@ -348,6 +355,8 @@ async function startLive(A) {
     if (d > 25) told = 0; else if (d < (m === 'ride' ? 5 : 14) && told !== m) { told = m; const n = inCafe().length; A.hint(m === 'ride' ? tr('রিকশা নিয়ে ক্যাফেটেরিয়ায় ঢোকা যায় না। নিচের "হাঁটা" চেপে নেমে হেঁটে ঢোকো।') : n ? tr('ক্যাফেটেরিয়ায় {n} জন বসে আছে। দরজা দিয়ে হেঁটে ঢুকে পড়ো।', { n: bn(n) }) : tr('এটা ক্যাফেটেরিয়া। দরজা দিয়ে হেঁটে ঢুকে পড়ো।'), 5000); }
   };
   $('bc').onclick = goIn; $('cx').onclick = () => A.setMode('walk');
+  // the chat can be folded away; the choice is remembered
+  $('ck').onclick = () => { fold(true); A.focus(); }; $('co').onclick = () => { fold(false); $('cl').scrollTop = 1e6; };
   $('ct').onclick = () => { const n = Date.now(); if (n - (ext.cafe.sip || 0) < 2700) return; ext.cafe.sip = n; Snd.play('tea', { vol: 0.7, same: 1 }); Snd.say('cha', { gap: 20 }); teas = Math.min(999, teas + 1); cafeHead(); };
   $('cf').onsubmit = async e => {
     e.preventDefault(); const t = cut($('ci').value, 200); if (!t) return; if (!B) return cmsg(tr('চ্যাট এখানে চালু নেই।')); if (!myName) return cmsg(tr('আগে একটা নাম লেখো, যেকোনো নাম চলবে।')); if (Date.now() - saidAt < 2500) return cmsg(tr('একটু আস্তে, দুই সেকেন্ড পরে আবার পাঠাও।'));

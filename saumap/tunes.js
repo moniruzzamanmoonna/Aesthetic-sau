@@ -1,4 +1,4 @@
-// Songs in the cafeteria and in the bus. The recordings belong to others, so nothing is stored here: YouTube's own small player shows the official uploads, stays in full view and is never covered (its rules ask for that).
+// Songs in the cafeteria and in the bus. The recordings belong to others, so nothing is stored here: YouTube's own small player shows the official uploads on the television, and plays only while that is in view (its rules ask for that).
 // Short pieces from the middle of a song, in an order that is shuffled anew every round. All of it follows from the server's clock, so everybody in the room, or on the bus, hears the same moment. Each entry: the video, the name, its length in seconds.
 const PIECE = 45, SONGS = {
   cafe: [['Q_vrGCz9TXw', 'নাসেক নাসেক', 262], ['IJq0yyWug1k', 'Tum Hi Ho', 310], ['O8yq399dsyk', 'দেওরা', 227], ['gvyUuxdRdR4', 'Raataan Lambiyan', 151], ['a7V9bUwc4cU', 'কথা কইয়ো না', 347], ['BddP6PYo2gs', 'Kesariya', 172], ['T-LuAzezBMo', 'তোমাকে চাই', 173], ['uRAZJtbzAHs', 'বলতে বলতে চলতে চলতে', 192], ['8PbIHTX8QZE', 'Saiyaara', 369]],
@@ -13,7 +13,7 @@ const makeTV = (w, rod) => {
 };
 const makeTunes = X => {
   const { $ } = X, bad = new Set(), store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-  let off = store.get('sau-tune') === '0', vol = Math.min(100, Math.max(5, +(store.get('sau-tune-vol') || 35))), P = null, ready = false, asked = false, gone = false, cur = '', low = 0, over = '', seen = 0, idle = 0, again = '';
+  let off = store.get('sau-tune') === '0', vol = Math.min(100, Math.max(5, +(store.get('sau-tune-vol') || 35))), P = null, ready = false, asked = false, gone = false, cur = '', low = 0, over = '', inTv = false, held = false, seen = 0, idle = 0, again = '';
   const rnd = n => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); return ((h ^ h >>> 16) >>> 0) / 4294967296; }; // the same number for everybody
   const order = (N, r) => { const o = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd(r * 101 + i) * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
   // what should be heard now: song, seconds into it, seconds into this piece, and a key that changes with every piece
@@ -29,12 +29,12 @@ const makeTunes = X => {
       P = new YT.Player('tplay', { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com', playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, origin: location.origin }, events: {
         onReady: () => { ready = true; draw(); },
         onError: () => { if (cur) bad.add(cur.split('|')[1]); cur = ''; },
-        onStateChange: e => { if (e.data === 0) over = cur; if (e.data === 1) { if (!cur) return P.stopVideo(); const n = now(); if (!n || !n.s || cur !== n.key + '|' + n.s[0]) return; if (P.getDuration() && n.at > P.getDuration() - 2) { over = cur; return P.stopVideo(); } if (P.getDuration() > n.at + 5 && Math.abs(P.getCurrentTime() - n.at) > 2.5 && Date.now() - seen > 4000) { seen = Date.now(); P.seekTo(n.at, true); } } }
+        onStateChange: e => { if (e.data === 0) over = cur; if (e.data === 1) { if (!cur) return P.stopVideo(); if (held) return P.pauseVideo(); const n = now(); if (!n || !n.s || cur !== n.key + '|' + n.s[0]) return; if (P.getDuration() && n.at > P.getDuration() - 2) { over = cur; return P.stopVideo(); } if (P.getDuration() > n.at + 5 && Math.abs(P.getCurrentTime() - n.at) > 2.5 && Date.now() - seen > 4000) { seen = Date.now(); P.seekTo(n.at, true); } } }
       } });
     };
     const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = fail; document.head.append(s); setTimeout(fail, 20000);
   };
-  const quiet = () => { if (cur && ready) { cur = ''; try { P.stopVideo(); } catch {} } };
+  const quiet = () => { held = false; if (cur && ready) { cur = ''; try { P.stopVideo(); } catch {} } };
   const say = (e, t) => { if (e.textContent !== t) e.textContent = t; };
   const draw = () => {
     const n = gone ? null : now(), shown = !!n && !off; if (shown) load();
@@ -42,28 +42,28 @@ const makeTunes = X => {
     // never while it cannot be seen, and never behind a sheet
     if (document.hidden || Snd.off || document.querySelector('.sheet:not([hidden])')) { say($('tn2'), Snd.off ? tr('আওয়াজ বন্ধ করা আছে') : ''); return quiet(); }
     if (!n.s) { say($('tn2'), tr('এখন গান নেই')); return quiet(); }
-    const k = n.key + '|' + n.s[0]; if (cur !== k) { cur = k; seen = 0; idle = Date.now(); P.loadVideoById({ videoId: n.s[0], startSeconds: Math.max(0, Math.floor(n.at)) }); }
+    // nobody looks at the television: wait
+    if (!inTv) { say($('tn2'), tr('টিভির দিকে তাকাও')); if (cur && !held) { held = true; P.pauseVideo(); } return; }
+    const k = n.key + '|' + n.s[0]; if (held) { held = false; idle = Date.now(); if (cur === k && over !== k) { P.seekTo(n.at, true); P.playVideo(); } }
+    if (cur !== k) { cur = k; seen = 0; idle = Date.now(); P.loadVideoById({ videoId: n.s[0], startSeconds: Math.max(0, Math.floor(n.at)) }); }
     const st = P.getPlayerState(); if (st === 1) idle = Date.now(); else if ((st === -1 || st === 3) && again !== k && Date.now() - idle > 10000) { again = k; cur = ''; return; } // hung: load it once more
     say($('tn2'), over === k ? tr('একটু পরে পরের গান') : st === 1 || st === 3 ? tr(n.s[1]) : tr('চালাতে ভিডিওতে চাপো')); P.setVolume(Math.round(vol * (Date.now() < low ? 0.3 : 1) * Math.min(1, Math.max(0.05, (PIECE - n.q) / 2))));
   };
-  // The player lies exactly on the screen of the television: its four corners are carried along with the camera, as a matrix3d. Out of sight, too small to watch or behind a button it goes to its fixed place at the edge, so that the song goes on.
-  const M4 = THREE.Matrix4, view = new M4(), flat = new M4(), port = new M4(), BW = 480, BH = 270; let inTv = false, since = 0, walls = [], checked = 0;
+  // The player lies exactly on the screen of the television: its four corners are carried along with the camera, as a matrix3d. It never leaves the television. The song goes on as long as a part of the screen is in view, waits when nothing of it is (YouTube allows no hidden player), and takes up the common moment again afterwards.
+  const M4 = THREE.Matrix4, view = new M4(), flat = new M4(), port = new M4(), BW = 480, BH = 270, AWAY = 'translate(-3000px,0)'; let since = 0, last = '';
   const frame = () => {
-    if ($('tune').hidden || off) { if (inTv) put(false); return; } const tv = X.tv(), t = performance.now(); let ok = false, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-    if (tv) {
-      const { w, h } = tv.userData, W = innerWidth, H = innerHeight, cam = X.cam; cam.updateMatrixWorld(); tv.updateWorldMatrix(true, false);
+    const tv = X.tv(); if (tv) tv.visible = !off; let on = false, css = AWAY;
+    if (tv && !off && !$('tune').hidden) {
+      const { w, h } = tv.userData, W = innerWidth, H = innerHeight, cam = X.cam; let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, front = true; cam.updateMatrixWorld(); tv.updateWorldMatrix(true, false);
       port.set(W / 2, 0, 0, W / 2, 0, -H / 2, 0, H / 2, 0, 0, 0, 0, 0, 0, 0, 1); flat.set(w / BW, 0, 0, -w / 2, 0, -h / BH, 0, h / 2, 0, 0, 1, 0.002, 0, 0, 0, 1);
-      view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(tv.matrixWorld).multiply(flat); const v = view.elements; let front = true;
+      view.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse).multiply(tv.matrixWorld).multiply(flat); const v = view.elements;
       for (const [a, b] of [[0, 0], [BW, 0], [0, BH], [BW, BH]]) { const k = v[3] * a + v[7] * b + v[15]; if (k < 0.1) { front = false; break; } const x = ((v[0] * a + v[4] * b + v[12]) / k + 1) * W / 2, y = (1 - (v[1] * a + v[5] * b + v[13]) / k) * H / 2; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-      if (front) { // is anything of the page in its way?
-        if (t - checked > 300) { checked = t; walls = [...document.querySelectorAll('#where,#mini,#side>button,#mb,#chat,#bar,#bx,#nb,.card')].filter(e => !e.hidden && e.id !== 'pop').map(e => e.getBoundingClientRect()).filter(r => r.width && r.height); }
-        ok = x1 - x0 >= 170 && x0 > 2 && x1 < W - 2 && y0 > 40 && y1 < H - 2 && !walls.some(r => (r.left < x1 && r.right > x0 && r.top < y1 && r.bottom > y0) || (r.left < (x0 + x1) / 2 + 118 && r.right > (x0 + x1) / 2 - 118 && r.top < y0 && r.bottom > y0 - 40));
-      }
+      on = front && Math.min(x1, W) - Math.max(x0, 0) > 30 && Math.min(y1, H) - Math.max(y0, 0) > 30;
+      if (on) { port.multiply(view); const m = port.elements; m[2] = m[6] = m[14] = 0; m[10] = 1; css = 'matrix3d(' + m.map(e => +e.toFixed(9)).join() + ')'; }
     }
-    if (ok === inTv) since = t; else if (t - since > (ok ? 500 : 60)) { put(ok); since = t; }
-    if (inTv && x1 > x0) { const n = $('tr').offsetWidth; if (ok) { port.multiply(view); const m = port.elements; m[2] = m[6] = m[10] = m[14] = 0; m[10] = 1; $('tw').style.transform = 'matrix3d(' + m.map(e => +e.toFixed(9)).join() + ')'; $('tr').style.transform = `translate(${Math.max(4, (x0 + x1 - n) / 2) | 0}px,${y0 - 40 | 0}px)`; } }
+    if (css !== last) $('tw').style.transform = last = css;
+    const t = performance.now(); if (on === inTv) since = t; else if (on || t - since > 300) { inTv = on; since = t; draw(); }
   };
-  const put = v => { inTv = v; $('tune').classList.toggle('tv', v); if (!v) $('tw').style.transform = $('tr').style.transform = ''; };
   $('tb').onclick = () => { off = !off; store.set('sau-tune', off ? '0' : '1'); draw(); X.focus(); };
   $('tvol').value = vol; $('tvol').oninput = () => { vol = +$('tvol').value; store.set('sau-tune-vol', vol); draw(); };
   document.addEventListener('visibilitychange', draw); setInterval(draw, 400);
