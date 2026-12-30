@@ -154,6 +154,16 @@ button:disabled{opacity:.5;cursor:default}
 #hud.incafe~#duo,#hud.inkick~#duo,#hud.racing~#duo{display:none}#duo{background:#fffdf380;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);box-shadow:none;text-shadow:0 0 3px #fffdf3,0 0 6px #fffdf3,0 0 9px #fffdf3}#dh>div{background:#fffdf3cc}#dh>.own{background:#d9eee6cc}#dh .none{opacity:1}#da button,#dr button,#dl2{background:#fffdf3bf}#de input{background:#fffdf38c}@media(max-width:560px){#duo.big{width:min(290px,calc(100% - 140px))}#dh{height:min(150px,22vh)}}
 @media(max-height:480px){#duo{top:66px}#dh{height:22vh}#duo:has(#dr:not([hidden])) #dc{display:none}}
 body:has(.sheet:not([hidden])) #duo{display:none}
+#cv{display:flex;gap:6px;overflow-x:auto;overscroll-behavior:contain;padding:4px 0 7px;scrollbar-width:thin}
+#cv button{flex:none;min-height:36px;padding:5px 11px;border-radius:18px;background:#ffc62e66;font-size:14px;white-space:nowrap}
+@media (min-width:761px) and (min-height:500px){#cv{flex-wrap:wrap;overflow:visible}}
+#tune{position:fixed;left:12px;top:84px;width:290px;z-index:2;background:var(--paper);border-radius:10px;overflow:hidden;box-shadow:0 3px 0 #12261c55}#tw{height:200px;background:#000}#tw iframe{display:block;border:0;width:100%;height:100%}#tr{display:flex;align-items:center;gap:8px;padding:5px 6px 6px 10px}#tn2{flex:1;min-width:0;font-size:13px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#tvol{width:62px;min-height:30px;margin:0;padding:0;accent-color:var(--teal)}#tb{flex:none;min-height:34px;padding:4px 10px;border-radius:8px;background:#12261c14;font-size:13px}
+#tune.off{width:auto;box-shadow:none}#tune.off :is(#tw,#tn2,#tvol){display:none}#tune.off #tr{padding:0}#tune.off #tb{background:var(--yel);font-weight:600}
+@media(max-width:760px){#tune{width:204px}#tr{flex-wrap:wrap;gap:2px 8px}#tn2{flex:1 0 100%}#tvol{flex:1}#tune[data-in=cafe]{left:auto;right:12px;top:12px}.incafe:has(~#tune:not([hidden])) #where{max-width:calc(100% - 232px)}}
+@media(max-height:480px){#tune{top:12px;left:12px!important;right:auto!important}#hud:has(~#tune:not([hidden]):not(.off)) #where{display:none}#tune.off{top:66px!important}}
+@media(min-height:481px){body:has(#tune:not([hidden]):not(.off)) .card.sm{top:348px}}
+@media(max-width:760px) and (min-height:481px){#tune[data-in=bus]{top:100px}body:has(#tune[data-in=bus]:not([hidden]):not(.off)) .card.sm{top:364px}.incafe:has(~#tune:not([hidden]):not(.off)) #hint{left:12px;right:228px;transform:none;width:auto;max-width:none}}
+@media(max-height:480px){#hud:has(~#tune:not([hidden]):not(.off)) #hint{left:228px;transform:none;max-width:calc(100% - 240px)}.incafe:has(~#tune:not([hidden]):not(.off)) #hint{max-width:calc(50% - 240px)}#hud:has(~#tune:not([hidden]):not(.off)) #bx{left:calc(50% + 110px)}}
 </style>
 </head>
 <body>
@@ -187,7 +197,8 @@ body:has(.sheet:not([hidden])) #duo{display:none}
   <div id="lv" hidden></div><label>তোমার নাম<input id="rn" maxlength="24" autocomplete="nickname"></label>
   <p>রাস্তা বেছে নাও</p><div id="rc" role="group" aria-label="রেসের রাস্তা"></div>
   <button id="ro" class="main">লাইভে রেসের আহ্বান দাও</button><button id="rs" class="alt">একা সময় মেপে চালাও</button><div id="rm" role="status"></div></div></section>
-<section id="chat" hidden aria-label="ক্যাফেটেরিয়ার আড্ডা"><header><h2>আড্ডা</h2><button id="ct" type="button">চা খাও</button><button id="cx" type="button">বের হও</button></header><div id="cl" aria-live="polite"></div><form id="cf"><input id="ci" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="সবাইকে কিছু বলো" aria-label="সবাইকে কিছু বলো"><button class="main">পাঠাও</button></form><div id="cm" role="status"></div></section>
+<section id="chat" hidden aria-label="ক্যাফেটেরিয়ার আড্ডা"><header><h2>আড্ডা</h2><button id="ct" type="button">চা খাও</button><button id="cx" type="button">বের হও</button></header><div id="cl" aria-live="polite"></div><div id="cv" role="group" aria-label="ডাক দাও"></div><form id="cf"><input id="ci" maxlength="200" autocomplete="off" enterkeyhint="send" placeholder="সবাইকে কিছু বলো" aria-label="সবাইকে কিছু বলো"><button class="main">পাঠাও</button></form><div id="cm" role="status"></div></section>
+<div id="tune" hidden role="group" aria-label="গান"><div id="tw"><div id="tplay"></div></div><div id="tr"><span id="tn2" role="status"></span><input id="tvol" type="range" min="5" max="100" aria-label="গানের আওয়াজ"><button id="tb" type="button"></button></div></div>
 <section id="top" class="sheet" hidden aria-label="লিডারবোর্ড"><header><h2>লিডারবোর্ড</h2><button data-close>বন্ধ</button></header><div class="scr">
   <div class="row" id="tv" role="group" aria-label="কোন লিডারবোর্ড"><button id="vl" aria-pressed="true">এখন লাইভে</button><button id="vb" aria-pressed="false">সর্বকালের সেরা</button></div>
   <div id="tl"></div><ol id="to"></ol><p id="tp"></p><small id="nb2" hidden>৫ মিনিটের এক রাউন্ডে যে যত বেশি পয়েন্ট করেছে, সেটাই এখানে থেকে যায়। আগেরটা ভাঙলে তবেই বদলায়।</small><small id="nl2">লাইভ কারও রিকশায় ধাক্কা দিলে ২ পয়েন্ট, হেঁটে চলা মানুষকে দিলে ১ পয়েন্ট। ঘুষি মেরে কাউকে ফেলে দিলে ৫ পয়েন্ট। সাইটে টানা থাকলে প্রতি মিনিটে ১ পয়েন্ট। প্রতি ৫ মিনিটে পয়েন্ট শূন্য থেকে শুরু হয়।</small></div></section>
@@ -208,20 +219,21 @@ body:has(.sheet:not([hidden])) #duo{display:none}
   <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <a href="https://www.facebook.com/moonna2" target="_blank" rel="noopener"><b>Muhammad Moniruzzaman</b></a><br>Session 22-23, Agricultural Economics Faculty</p>
   <details id="info"><summary>আরো তথ্য</summary><small><span>এটা সিলেট কৃষি বিশ্ববিদ্যালয়ের (সিকৃবি) ক্যাম্পাসের 3D ম্যাপ। এটা শিক্ষার্থীদের বানানো, বিশ্ববিদ্যালয়ের অফিসিয়াল কিছু না। বানিয়েছে</span> <a href="/">Aesthetic SAU</a>.<br>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small></details>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="18" data-at="2026-12-30T09:49:49Z"></p><!-- what this version added: two or three short lines, change them with every new version --><div id="vn"><b>এই সংস্করণে নতুন</b><ul><li>দুজনের রিকশা এখন মসৃণ চলে</li><li>জায়গা বেছে দিলে রিকশা নিজে নিজে যায়, তোমরা গল্প করো</li><li>ঘুষি মেরে কাউকে ফেলে দিলে ৫ পয়েন্ট</li><li>সিকৃবির বাস: ১৫ মিনিট পরপর টিএসসি থেকে মাদানী</li></ul></div></div></div>
-<script src="lang.js?v=18"></script>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="19" data-at="2026-12-30T15:42:49Z"></p><!-- what this version added: two or three short lines, change them with every new version --><div id="vn"><b>এই সংস্করণে নতুন</b><ul><li>ক্যাফেটেরিয়ায় জনপ্রিয় গানের টুকরা, সবাই একসাথে শোনে</li><li>বাসে চড়লে পুরোনো দিনের গান</li><li>ক্যাফেটেরিয়ায় ডাক দাও “মামা, একটা চা দিও!”, ভেতরের সবাই শুনবে</li><li>দুজনের রিকশা এখন মসৃণ চলে</li></ul></div></div></div>
+<script src="lang.js?v=19"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="sound.js?v=18"></script>
-<script src="world.js?v=18"></script>
-<script src="backend.js?v=18"></script>
-<script src="cafe.js?v=18"></script>
-<script src="player.js?v=18"></script>
-<script src="kick.js?v=18"></script>
-<script src="duo.js?v=18"></script>
-<script src="bus.js?v=18"></script>
-<script src="traffic.js?v=18"></script>
-<script src="fight.js?v=18"></script>
-<script src="live.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="sound.js?v=19"></script>
+<script src="world.js?v=19"></script>
+<script src="backend.js?v=19"></script>
+<script src="cafe.js?v=19"></script>
+<script src="player.js?v=19"></script>
+<script src="kick.js?v=19"></script>
+<script src="duo.js?v=19"></script>
+<script src="bus.js?v=19"></script>
+<script src="tunes.js?v=19"></script>
+<script src="traffic.js?v=19"></script>
+<script src="fight.js?v=19"></script>
+<script src="live.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

@@ -15,6 +15,8 @@ function makeCafe(scene, calm) {
   const cupG = new T.CylinderGeometry(0.045, 0.034, 0.085, 12), teaG = new T.CylinderGeometry(0.04, 0.04, 0.004, 12), teaM = mat('#a5592a'); const cup = p => { const c = new T.Group(); c.add(new T.Mesh(cupG, white)); const t = new T.Mesh(teaG, teaM); t.position.y = 0.036; c.add(t); p.add(c); return c; };
   for (let i = 0; i < 8; i++) cup(g).position.set(RX - 0.8 - (i % 2) * 0.16, 1.1, 0.1 + i * 0.12);
   for (const z of [1.4, 1.75]) { const j = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.3, 14), mat(z > 1.5 ? '#d9a24a' : '#b87a3c')); j.position.set(RX - 0.9, 1.21, z); g.add(j); const l = new T.Mesh(new T.CylinderGeometry(0.125, 0.125, 0.04, 14), mat('#a8141b')); l.position.set(RX - 0.9, 1.38, z); g.add(l); }
+  // the man at the tea counter: he answers when somebody calls
+  { const m = makePerson('#e8e2d0', '#46566b', null, false); m.position.set(RX - 0.32, 0, 0.6); m.rotation.y = -Math.PI / 2; m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.emissive.copy(o.material.color); o.material.emissiveIntensity = 0.35; } }); g.add(m); }
   const fans = [-4, 4].map(x => { const f = new T.Group(); f.position.set(x, HT - 0.5, 0); for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.BoxGeometry(1.3, 0.02, 0.16), dark); b.position.x = 0.7; const a = new T.Group(); a.rotation.y = i * 2.094; a.add(b); f.add(a); } const m = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.14, 12), dark); f.add(m); g.add(f); box(0.03, 0.5, 0.03, dark, x, HT - 0.25, 0); return f; });
   // eight tables of four; seats fill table by table
   const seats = [], tables = []; for (const z of [2.3, -2.3]) for (const x of [-2, 1.8, -5.8, 5.4]) tables.push([x, z]);
@@ -32,7 +34,7 @@ function makeCafe(scene, calm) {
     f.t += dt; const s = f.t < 2.6 ? Math.min(1, f.t / 0.7, (2.6 - f.t) / 0.7) : 0, k = s * s * (3 - 2 * s); f.up.rotation.x = -0.45 - 0.7 * k; f.fore.rotation.x = -0.95 - 1.4 * k; f.fore.rotation.z = -0.55 * k; f.cp.rotation.x = 1.4 + 0.55 * k + 0.3 * Math.max(0, k - 0.8);
   };
   return {
-    seats, on: v => { g.visible = v; },
+    seats, mama: () => new T.Vector3(RX - 0.32, Y + 1.95, 0.6), on: v => { g.visible = v; },
     // list: {key, me, seat, tea}. Returns where each head is, for the name labels
     show(list, dt) {
       const live = new Set(); if (!calm) fans.forEach(f => { f.rotation.y += dt * 4; });

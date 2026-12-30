@@ -1,0 +1,46 @@
+// Songs in the cafeteria and in the bus. The recordings belong to others, so nothing is stored here: YouTube's own small player shows the official uploads, stays in full view and is never covered (its rules ask for that).
+// Short pieces from the middle of a song, in an order that is shuffled anew every round. All of it follows from the server's clock, so everybody in the room, or on the bus, hears the same moment. Each entry: the video, the name, its length in seconds.
+const PIECE = 45, SONGS = {
+  cafe: [['Q_vrGCz9TXw', 'নাসেক নাসেক', 262], ['IJq0yyWug1k', 'Tum Hi Ho', 310], ['O8yq399dsyk', 'দেওরা', 227], ['gvyUuxdRdR4', 'Raataan Lambiyan', 151], ['a7V9bUwc4cU', 'কথা কইয়ো না', 347], ['BddP6PYo2gs', 'Kesariya', 172], ['T-LuAzezBMo', 'তোমাকে চাই', 173], ['uRAZJtbzAHs', 'বলতে বলতে চলতে চলতে', 192], ['8PbIHTX8QZE', 'Saiyaara', 369]],
+  bus: [['4pbwSAWfRvQ', 'আমি রজনীগন্ধা ফুলের মতো', 230], ['lN4vbH9FGKY', 'পড়ে না চোখের পলক', 360], ['4lHK8bagiTg', 'তুমি আমার এমনই একজন', 285], ['FmE9DQgdNm8', 'ফিরিয়ে দাও, মাইলস', 293], ['H5sheEWfsOQ', 'Ek Ladki Ko Dekha', 274], ['U5TDBu_hsbQ', 'চলো বদলে যাই, আইয়ুব বাচ্চু', 328], ['lZ2PhyBF3GQ', 'Dil To Pagal Hai', 347], ['86OFfPhQsNY', 'মন শুধু মন ছুঁয়েছে', 284], ['Oc9E71akp5M', 'Pehla Nasha', 314], ['WmbWJihuJu0', 'ঐ বাঁশির সুরে', 335], ['IuiN0aoP7O4', 'আমি কার জন্যে', 262], ['1CBPZvW09Xk', 'তুমি আমার জীবন', 443], ['c8tXY9KC-X4', 'তুমি চাঁদের জোছনা নও', 303], ['GQtR7gcL0ts', 'তুমি আমার জীবন মরণ', 283], ['oX4jAHhLxM0', 'ও সাথী রে', 279], ['PUO7_Gi6ipg', 'Baazigar O Baazigar', 459], ['Zxgvob1Ew0c', 'Mere Khwabon Mein', 238]]
+};
+const makeTunes = X => {
+  const { $ } = X, bad = new Set(), store = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+  let off = store.get('sau-tune') === '0', vol = Math.min(100, Math.max(5, +(store.get('sau-tune-vol') || 35))), P = null, ready = false, asked = false, gone = false, cur = '', low = 0, over = '', seen = 0, idle = 0, again = '';
+  const rnd = n => { let h = Math.imul(n ^ 0x9e3779b9, 0x85ebca6b); h = Math.imul(h ^ h >>> 13, 0xc2b2ae35); return ((h ^ h >>> 16) >>> 0) / 4294967296; }; // the same number for everybody
+  const order = (N, r) => { const o = Array.from({ length: N }, (_, i) => i); for (let i = N - 1; i > 0; i--) { const j = Math.floor(rnd(r * 101 + i) * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  // what should be heard now: song, seconds into it, seconds into this piece, and a key that changes with every piece
+  const now = () => {
+    const w = X.where(), L = SONGS[w]; if (!L) return null; const t = X.now() / 1000, n = Math.floor(t / PIECE), r = Math.floor(n / L.length), i = n % L.length, o = order(L.length, r), q = t % PIECE;
+    if (o[0] === order(L.length, r - 1)[L.length - 1]) [o[0], o[1]] = [o[1], o[0]]; // never the same song twice in a row
+    let s = null; for (let k = 0; k < L.length && !s; k++) { const c = L[o[(i + k) % L.length]]; if (!bad.has(c[0])) s = c; } if (!s) return { w }; // a video that may not be shown here gives way to the next one
+    return { w, s, q, at: Math.floor(Math.min(s[2] * (0.18 + 0.45 * rnd(n)), Math.max(0, s[2] - PIECE - 8))) + q, key: w + n };
+  };
+  const load = () => {
+    if (asked) return; asked = true; const fail = () => { if (!ready) { gone = true; draw(); } };
+    window.onYouTubeIframeAPIReady = () => {
+      P = new YT.Player('tplay', { width: '100%', height: '100%', host: 'https://www.youtube-nocookie.com', playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, fs: 0, iv_load_policy: 3, origin: location.origin }, events: {
+        onReady: () => { ready = true; draw(); },
+        onError: () => { if (cur) bad.add(cur.split('|')[1]); cur = ''; },
+        onStateChange: e => { if (e.data === 0) over = cur; if (e.data === 1) { if (!cur) return P.stopVideo(); const n = now(); if (!n || !n.s || cur !== n.key + '|' + n.s[0]) return; if (P.getDuration() && n.at > P.getDuration() - 2) { over = cur; return P.stopVideo(); } if (P.getDuration() > n.at + 5 && Math.abs(P.getCurrentTime() - n.at) > 2.5 && Date.now() - seen > 4000) { seen = Date.now(); P.seekTo(n.at, true); } } }
+      } });
+    };
+    const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = fail; document.head.append(s); setTimeout(fail, 20000);
+  };
+  const quiet = () => { if (cur && ready) { cur = ''; try { P.stopVideo(); } catch {} } };
+  const say = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+  const draw = () => {
+    const n = gone ? null : now(), shown = !!n && !off; if (shown) load();
+    $('tune').hidden = !n; if (!n) return quiet(); $('tune').classList.toggle('off', off); $('tune').dataset.in = n.w; say($('tb'), tr(off ? 'গান চালাও' : 'গান বন্ধ')); if (off) return quiet(); if (!ready) return say($('tn2'), tr('গান আসছে…'));
+    // never while it cannot be seen, and never behind a sheet
+    if (document.hidden || Snd.off || document.querySelector('.sheet:not([hidden])')) { say($('tn2'), Snd.off ? tr('আওয়াজ বন্ধ করা আছে') : ''); return quiet(); }
+    if (!n.s) { say($('tn2'), tr('এখন গান নেই')); return quiet(); }
+    const k = n.key + '|' + n.s[0]; if (cur !== k) { cur = k; seen = 0; idle = Date.now(); P.loadVideoById({ videoId: n.s[0], startSeconds: Math.max(0, Math.floor(n.at)) }); }
+    const st = P.getPlayerState(); if (st === 1) idle = Date.now(); else if ((st === -1 || st === 3) && again !== k && Date.now() - idle > 10000) { again = k; cur = ''; return; } // hung: load it once more
+    say($('tn2'), over === k ? tr('একটু পরে পরের গান') : st === 1 || st === 3 ? tr(n.s[1]) : tr('চালাতে ভিডিওতে চাপো')); P.setVolume(Math.round(vol * (Date.now() < low ? 0.3 : 1) * Math.min(1, Math.max(0.05, (PIECE - n.q) / 2))));
+  };
+  $('tb').onclick = () => { off = !off; store.set('sau-tune', off ? '0' : '1'); draw(); X.focus(); };
+  $('tvol').value = vol; $('tvol').oninput = () => { vol = +$('tvol').value; store.set('sau-tune-vol', vol); draw(); };
+  document.addEventListener('visibilitychange', draw); setInterval(draw, 400);
+  return { draw, duck(ms) { low = Math.max(low, Date.now() + ms); draw(); }, now, get player() { return P; }, get cur() { return cur; }, bad }; // duck: softer while somebody speaks
+};

@@ -35,7 +35,7 @@ const Snd = (() => {
     for (const [a, l, f, g] of notes) { s.frequency.setValueAtTime(f, t + a); s.frequency.exponentialRampToValueAtTime(g, t + a + l); e.gain.setValueAtTime(0, t + a); e.gain.linearRampToValueAtTime(1, t + a + l * 0.3); e.gain.linearRampToValueAtTime(0, t + a + l); } s.start(t); s.stop(t + z[0] + z[1] + 0.05);
   };
   // spoken Bangla lines, by name; while a line has no recording yet its stand-in is played, if it has one
-  const say = (name, o = {}, instead) => { if (bank['v_' + name]) return play('v_' + name, { same: 1, gap: 1.5, ...o }); if (instead === 'knock') for (const w of [0, 230]) setTimeout(() => play('ball', { ...o, rate: 1.7, same: 1, vol: 0.7 }), w); }; // the helper's two slaps on the side of the bus
+  const say = (name, o = {}, instead) => { if (bank['v_' + name]) { if (api.spoken && live()) api.spoken(bank['v_' + name].duration); return play('v_' + name, { same: 1, gap: 1.5, ...o }); } if (instead === 'knock') for (const w of [0, 230]) setTimeout(() => play('ball', { ...o, rate: 1.7, same: 1, vol: 0.7 }), w); }; // the helper's two slaps on the side of the bus
   // endless noises, two seconds long and without a seam: a diesel engine and the rolling of a rickshaw
   const seam = (n, f) => { const b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0); f(d, n); let m = 0; for (const v of d) m = Math.max(m, Math.abs(v)); for (let i = 0; i < n; i++) d[i] *= 0.9 / m; return b; };
   const hush = (d, n, k) => { let y = 0; const r = Float32Array.from({ length: n }, () => Math.random() * 2 - 1); for (let q = 0; q < 2; q++) for (let i = 0; i < n; i++) { y += (r[i] - y) * k; d[i] = y; } }; // soft noise that ends where it begins
@@ -50,5 +50,6 @@ const Snd = (() => {
     if (!l) { if (v * o.vol < 0.01) return; const s = ctx.createBufferSource(); s.buffer = make[name](); s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = name === 'engine' ? 900 : 4200; const g = out(0, 0); s.connect(f); f.connect(g); s.start(); l = loops[name] = { s, g, f }; }
     const t = ctx.currentTime; l.g.gain.setTargetAtTime(v * o.vol, t, 0.08); l.s.playbackRate.setTargetAtTime(o.rate, t, 0.15); if (l.g.pan) l.g.pan.pan.setTargetAtTime(p, t, 0.1);
   };
-  return { play, bird, say, horn, whistle, loop, bank, get off() { return off; }, get ctx() { return ctx; }, hear(x, y, a) { ear.x = x; ear.y = y; ear.a = a; }, mute(v) { off = v; try { localStorage.setItem('sau-mute', v ? '1' : ''); } catch {} if (v) { if (ctx) ctx.suspend().catch(() => {}); } else { want = true; start(); } } };
+  const api = { spoken: null, play, bird, say, horn, whistle, loop, bank, get off() { return off; }, get ctx() { return ctx; }, hear(x, y, a) { ear.x = x; ear.y = y; ear.a = a; }, mute(v) { off = v; try { localStorage.setItem('sau-mute', v ? '1' : ''); } catch {} if (v) { if (ctx) ctx.suspend().catch(() => {}); } else { want = true; start(); } } };
+  return api;
 })();
