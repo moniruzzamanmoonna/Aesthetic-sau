@@ -16,7 +16,7 @@ function makeCafe(scene, calm) {
   for (let i = 0; i < 8; i++) cup(g).position.set(RX - 0.8 - (i % 2) * 0.16, 1.1, 0.1 + i * 0.12);
   for (const z of [1.4, 1.75]) { const j = new T.Mesh(new T.CylinderGeometry(0.12, 0.12, 0.3, 14), mat(z > 1.5 ? '#d9a24a' : '#b87a3c')); j.position.set(RX - 0.9, 1.21, z); g.add(j); const l = new T.Mesh(new T.CylinderGeometry(0.125, 0.125, 0.04, 14), mat('#a8141b')); l.position.set(RX - 0.9, 1.38, z); g.add(l); }
   // the man at the tea counter: he answers when somebody calls
-  { const m = makePerson('#e8e2d0', '#46566b', null, false); m.position.set(RX - 0.32, 0, 0.6); m.rotation.y = -Math.PI / 2; m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.emissive.copy(o.material.color); o.material.emissiveIntensity = 0.35; } }); g.add(m); }
+  { const m = makePerson('#e8e2d0', '#46566b', null, false); m.position.set(RX - 0.32, 0, 0.6); m.userData.glow = 0.35; m.rotation.y = -Math.PI / 2; m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.emissive.copy(o.material.color); o.material.emissiveIntensity = 0.35; } }); g.add(m); }
   const fans = [-1.9, 1.9].map(x => { const f = new T.Group(); f.position.set(x, HT - 0.5, 0); for (let i = 0; i < 3; i++) { const b = new T.Mesh(new T.BoxGeometry(1.3, 0.02, 0.16), dark); b.position.x = 0.7; const a = new T.Group(); a.rotation.y = i * 2.094; a.add(b); f.add(a); } const m = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.14, 12), dark); f.add(m); g.add(f); box(0.03, 0.5, 0.03, dark, x, HT - 0.25, 0); return f; });
   // eight tables of four; seats fill table by table
   const seats = [], tables = []; for (const z of [2.3, -2.3]) for (const x of [-2, 1.8, -5.8, 5.4]) tables.push([x, z]);
@@ -24,14 +24,14 @@ function makeCafe(scene, calm) {
   // somebody sitting with a cup: the right arm has an elbow, so the cup reaches the mouth
   const shirts = ['#8a3f86', '#3a6fb0', '#c8402f', '#4c8a55', '#e0a526', '#d86f8e'], people = new Map();
   const add = (key, me, girl) => {
-    let n = 0; for (const c of key) n = (n * 31 + c.charCodeAt(0)) % 997; const c = me ? '#0b6b5d' : shirts[n % 6], m = makePerson(c, '#2c3550', null, girl), u = m.userData; u.L.rotation.x = u.R.rotation.x = -1.5; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.5; u.a.rotation.x = -0.75; u.b.visible = false; g.add(m);
+    let n = 0; for (const c of key) n = (n * 31 + c.charCodeAt(0)) % 997; const c = me ? '#0b6b5d' : shirts[n % 6], m = makePerson(c, '#2c3550', null, girl), u = m.userData; u.L.rotation.x = u.R.rotation.x = -1.5; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.5; u.a.rotation.x = -0.75; u.b.visible = false; u.glow = 0.35; g.add(m);
     m.traverse(o => { if (o.isMesh) { o.castShadow = false; o.material.emissive.copy(o.material.color); o.material.emissiveIntensity = 0.35; } });
     const up = new T.Group(), fore = new T.Group(); up.position.set(0.235, 1.38, 0); const sm = u.L.parent.children.find(o => o.isMesh).material; for (const [p, l] of [[up, 0.2], [fore, 0.18]]) { const q = new T.Mesh(new T.CapsuleGeometry(0.055, l, 3, 8), sm); q.position.y = -0.13; p.add(q); } fore.position.y = -0.28; up.add(fore);
-    const hand = new T.Mesh(new T.SphereGeometry(0.058, 8, 6), mat('#a8714a', 0.35)); hand.position.y = -0.27; fore.add(hand); const cp = cup(fore); cp.position.set(-0.01, -0.29, 0.06); u.body.add(up);
-    const f = { m, up, fore, cp, tea: null, t: 9 }; people.set(key, f); return f;
+    const hand = new T.Mesh(new T.SphereGeometry(0.058, 8, 6), mat('#a8714a', 0.35)); hand.position.y = -0.27; fore.add(hand); const cp = cup(fore); cp.position.set(-0.01, -0.29, 0.06); u.body.add(up); cp.traverse(o => { o.userData.keep = true; }); u.fit = () => { up.position.copy(u.b.position); fore.position.copy(u.b.elbow.position); };
+    const f = { m, u, up, fore, cp, tea: null, t: 9 }; people.set(key, f); return f;
   };
   const pose = (f, dt) => { // a sip takes 2.6 s
-    f.t += dt; const s = f.t < 2.6 ? Math.min(1, f.t / 0.7, (2.6 - f.t) / 0.7) : 0, k = s * s * (3 - 2 * s); f.up.rotation.x = -0.45 - 0.7 * k; f.fore.rotation.x = -0.95 - 1.4 * k; f.fore.rotation.z = -0.55 * k; f.cp.rotation.x = 1.4 + 0.55 * k + 0.3 * Math.max(0, k - 0.8);
+    f.t += dt; const s = f.t < 2.6 ? Math.min(1, f.t / 0.7, (2.6 - f.t) / 0.7) : 0, k = s * s * (3 - 2 * s); f.up.rotation.x = -0.45 - 0.7 * k; f.fore.rotation.x = -0.95 - 1.4 * k; f.fore.rotation.z = -0.55 * k; f.cp.rotation.x = 1.4 + 0.55 * k + 0.3 * Math.max(0, k - 0.8); f.u.b.rotation.copy(f.up.rotation); f.u.b.elbow.rotation.copy(f.fore.rotation);
   };
   // the television hangs over the aisle in front of my own table
   const tv = makeTV(2.3, 0.18), a0 = new T.Vector3(), a1 = new T.Vector3(); let hung = null, wasUp = null; g.add(tv);

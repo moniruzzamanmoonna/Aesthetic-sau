@@ -148,7 +148,7 @@ function start(D) {
   const drone = { t: 0, i: 0, stop: false, x: 0, y: 0, a: 0, z: 0 };
   const tour = (() => {
     const at = (s, r, h) => { const p = W.places.find(p => p.name.includes(s)); if (!p) return null; const b = D.b.find(b => b.n === p.name), e = b ? Math.max(...b.p.map(a => Math.hypot(a[0] - p.x, a[1] - p.y))) : 0; return { name: p.name, x: p.x, y: p.y, gz: H(p.x, p.y), top: p.top, r: Math.max(r || 50, e + 34), h: h || 13 }; };
-    const L = [at('জুলাই ৩৬', 36, 7), at('বায়োটেকনোলজি অনুষদ'), at('ছাত্রী হল'), at('প্রশাসনিক', 56), at('কৃষি প্রকৌশল', 56), at('কৃষি অর্থনীতি', 56), at('ভেটেরিনারি অনুষদ (পুরোনো'), at('কৃষি অনুষদ', 56), at('মাৎস্য', 56), at('সাইফুর'), at('ওসমানী', 56), at('জিয়া', 56), at('শাহজালাল', 56), at('শাহপরাণ', 62), at('পানির ট্যাংক', 48, 8), at('ভেটেরিনারি অনুষদ (নতুন', 56), at('কেন্দ্রীয় অডিটোরিয়াম'), at('দুররে সামাদ', 56), at('সুহাসিনী', 56)].filter(Boolean);
+    const L = [at('জুলাই ৩৬', 36, 7), at('বায়োটেকনোলজি অনুষদ'), at('প্রফেসরস'), at('প্রশাসনিক', 56), at('কৃষি প্রকৌশল', 56), at('কৃষি অর্থনীতি', 56), at('ভেটেরিনারি অনুষদ (পুরোনো'), at('কৃষি অনুষদ', 56), at('মাৎস্য', 56), at('সাইফুর'), at('ওসমানী', 56), at('জিয়া', 56), at('শাহজালাল', 56), at('শাহপরাণ', 62), at('পানির ট্যাংক', 48, 8), at('ভেটেরিনারি অনুষদ (নতুন', 56), at('কেন্দ্রীয় অডিটোরিয়াম'), at('দুররে সামাদ', 56), at('সুহাসিনী', 56)].filter(Boolean);
     const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), n = L.length;
     L.forEach((s, i) => { const q = L[(i + n - 1) % n]; s.d = Math.hypot(s.x - q.x, s.y - q.y); s.f = i ? Math.atan2(q.y - s.y, q.x - s.x) : G.a + Math.PI; }); // stand on the side we come from
     let t = 0; L.forEach((s, i) => { s.turn = turn(s.f, L[(i + 1) % n].f); s.t0 = t; s.stay = Math.max(3.2, Math.abs(s.turn) / 0.5, Math.abs(s.turn) * s.r / 35); const q = L[(i + 1) % n]; s.fly = 1.6 + (q.d + Math.abs(q.r - s.r)) / 24; t += s.stay + s.fly; });
@@ -361,11 +361,11 @@ function start(D) {
     if (mode === 'walk' && last - met > 25000 && npc.some(n => !n.rk && n.g.visible && Math.hypot(n.g.position.x - P.x, n.g.position.z + P.y) < 2.4)) { met = last; Snd.say('obostha'); } // somebody passing says hello
     if (ride && v > 2.5 && !ext.lock && last - rang > 4500) { const c = Math.cos(P.a), s = Math.sin(P.a), near = (x, y) => { const u = (x - P.x) * c + (y - P.y) * s; return u > 1.5 && u < 13 && Math.abs((y - P.y) * c - (x - P.x) * s) < 1.8; }; if (npc.some(n => n.g.visible && near(n.g.position.x, -n.g.position.z)) || (ext.near && ext.near(near))) { rang = last; Snd.play('bell', { vol: 0.55, same: 1 }); setTimeout(() => Snd.say('shoren', { gap: 12 }), 500); } }
   };
-  const frame = (dt) => { if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); nitroTick(dt); if (ext.frame) ext.frame(dt); sounds(); W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top' && mode !== 'cafe' && mode !== 'kick') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
+  const frame = (dt) => { W.verge.tick(cam, dt); FOLK.tick(cam, performance.now() / 1000); if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); nitroTick(dt); if (ext.frame) ext.frame(dt); sounds(); W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top' && mode !== 'cafe' && mode !== 'kick') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
   const loop = t => {
     const raw = (t - last) / 1000; last = t; frame(Math.min(0.05, raw || 0.016));
     // drop resolution when the device cannot keep up
-    if (raw < 0.5) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 50 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } }
+    if (raw < 0.5) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 50 && W.verge.less()) slow = 0; else if (slow > 50 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } }
     if (!window.__hold) requestAnimationFrame(loop);
   };
   const hot = window.claude && window.claude.hot;

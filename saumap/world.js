@@ -182,6 +182,7 @@ function buildWorld(D, scene) {
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     g.setIndex(ix); g.computeVertexNormals();
     const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: grassT, vertexColors: true })); m.receiveShadow = true; scene.add(m);
+    W.tint = (x, y) => { const k = Math.min(ny - 1, Math.max(0, Math.round((y - D.y0) / S))) * nx + Math.min(nx - 1, Math.max(0, Math.round((x - D.x0) / S))); return { r: c[k * 3], g: c[k * 3 + 1], b: c[k * 3 + 2], isColor: true }; };
     const far = new T.Mesh(new T.CircleGeometry(2600, 40).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#8a9a5e' })); far.position.y = -4.5; scene.add(far);
   }
 
@@ -290,7 +291,7 @@ function buildWorld(D, scene) {
   const trim = { econ: '#e8f4f8', admin: '#8fb9cf', lib: '#fbeeba', vet: '#c9ccc8', aet: '#e3e5e4', tsc: '#b5654a', vetn: '#b5654a', whall: '#ffffff', blue: '#c9ced2', bank: '#b9bdb8', cream: '#f7efd8', agri: '#c3cfd8', peach: '#c3cfd8', teal: '#3f9d95' };
   let det = Bag(); const roofC = col('#c3beb1'), slab0 = col('#f3efe4'), tank = [], plinth = col('#a79a86');
   const TANK = [-135.2, -34.2];
-  W.places = []; const posts = [], clear = [], late = [], doors = []; // things that block the walker, and spots kept free of trees
+  W.places = []; const paved = [], posts = [], clear = [], late = [], doors = []; // things that block the walker, and spots kept free of trees
   const board = W.board = (x, y, e, nx, ny, w, h, f, tw = 1024) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: tex(tw, Math.round(tw * h / w), f), transparent: true, emissive: '#ffffff', emissiveIntensity: 0.0 })); m.position.set(x, e, -y); m.rotation.y = Math.atan2(nx, -ny); scene.add(m); return m; };
   const plate = (bg, fg, ...ln) => (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = h / (ln.length + 0.35); ln.forEach((t, i) => { g.font = `700 ${k * 0.72}px Roboto,"Noto Sans Bengali",Arial,sans-serif`; g.fillText(t, w / 2, k * (i + 0.72), w * 0.95); }); };
   const nearRoad = (x, y) => { let bd = 1e9, bi = 0; D.nodes.forEach((n, i) => { const d = (n[0] - x) ** 2 + (n[1] - y) ** 2; if (d < bd) { bd = d; bi = i; } }); return bi; };
@@ -656,6 +657,7 @@ function buildWorld(D, scene) {
     const keep = seed; // the textures below must not shift the chance numbers that place the plants
     // a patch of any outline laid on the uneven ground: the outline is cut into small squares
     const lay = (poly, lift, mat, order, size, st = 1) => {
+      paved.push(poly);
       if (poly.reduce((s, a, i) => { const b = poly[(i + 1) % poly.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) < 0) poly = poly.slice().reverse(); // always anticlockwise, so that it faces up
       const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]), pos = [], uv = [], cut = (P, k, v, s) => { const o = []; P.forEach((a, i) => { const b = P[(i + 1) % P.length], A = (a[k] - v) * s >= 0, B = (b[k] - v) * s >= 0; if (A) o.push(a); if (A !== B) { const t = (v - a[k]) / (b[k] - a[k]); o.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]); } }); return o; };
       const x0 = Math.min(...xs), y0 = Math.min(...ys), x1 = Math.max(...xs), y1 = Math.max(...ys), W0 = size ? x1 - x0 : 3, H0 = size ? y1 - y0 : 3;
@@ -784,7 +786,8 @@ function buildWorld(D, scene) {
   const round = [], palm = [], bush = [], fod = ['#7fae3f', '#8fba4a', '#6f9f38', '#9cc255'].map(col), green = ['#3f7d35', '#578f38', '#2f6b33', '#6c9f3c', '#477f2c'].map(col);
   // trunks and low crowns are solid; W.crown lets the camera stay out of the leaves
   const solid = W.solid = (x, y, r) => { for (let j = Math.floor(y - r); j <= y + r; j++) for (let i = Math.floor(x - r); i <= x + r; i++) if (Math.hypot(i + 0.5 - x, j + 0.5 - y) <= Math.max(r, 0.71)) { const a = i - D.x0, b = Math.floor(mh - (j + 0.5 - D.y0)); if (a > 0 && b > 0 && a < mw && b < mh) mask[b * mw + a] |= 1; } };
-  posts.forEach(p => W.solid(...p));
+  // the mask before trees and posts are marked in it, for the grass
+  const bare = mask.slice(); posts.forEach(p => W.solid(...p));
   const free = (x, y, r) => { if (clear.some(c => Math.hypot(x - c[0], y - c[1]) < c[2])) return false; for (const [a, b] of [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]]) if (M(x + a, y + b)) return false; return true; };
   for (let i = 0; i < 26000 && round.length < 3000; i++) {
     const x = D.x0 + rnd() * mw, y = D.y0 + rnd() * mh, u = inside(D.uni, x, y), z = H(x, y), pk = inside(D.park, x, y);
@@ -830,14 +833,18 @@ function buildWorld(D, scene) {
   const lump = (r, d) => { const g = new T.IcosahedronGeometry(r, d), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), f = 1 + 0.14 * Math.sin(x * 2.1 + y) * Math.cos(z * 1.9 - y * 1.3); p.setXYZ(i, x * f, y * f * 0.82, z * f); } g.computeVertexNormals(); return g; };
   const join = gs => { const o = new T.BufferGeometry(), p = [], n = []; gs.forEach(g => { g = g.index ? g.toNonIndexed() : g; p.push(...g.attributes.position.array); n.push(...g.attributes.normal.array); }); o.setAttribute('position', new T.Float32BufferAttribute(p, 3)); o.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); return o; };
   const bark = new T.MeshLambertMaterial({ color: '#7a5a3c' }), leaf = new T.MeshLambertMaterial({ color: '#ffffff' }), leaf2 = new T.MeshLambertMaterial({ color: '#ffffff', side: T.DoubleSide });
+  // the way from the July 36 gate to the Shaheed Minar gets its own leafy shapes and a grown ground, see verge.js
+  const sand = COURTS.map(c => ({ p: dens(c.p, 1), r: c.w / 2 })), G0 = G1.at(0, 3), V = W.verge = makeVerge({ D, H, scene, inside, lump, paved, tint: W.tint, from: G0, to: [-111, -152], bare: (x, y) => { const i = Math.floor(x - D.x0), j = Math.floor(mh - (y - D.y0)); return i < 2 || j < 2 || i >= mw - 2 || j >= mh - 2 ? 1 : bare[j * mw + i]; },
+    keep: (x, y) => { const a = (x + 108) * 0.255 - (y + 166) * 0.967, b = (x + 108) * 0.967 + (y + 166) * 0.255; if (a > -14 && a < 8 && Math.abs(b) < 6.2) return true; const t = Math.max(0, Math.min(1, (y + 153.4) / 17.4)); if (y > -156 && y < -133 && Math.abs(x - (-111.3 - 5.7 * t)) < 2.6) return true; return sand.some(c => c.p.some(q => Math.hypot(q[0] - x, q[1] - y) < c.r)) || posts.some(p => Math.abs(p[0] - x) < 1 && Math.hypot(p[0] - x, p[1] - y) < p[2] * 0.7) || clear.some((c, i) => Math.hypot(c[0] - x, c[1] - y) < c[2] * 0.85 && Math.hypot(c[0] + 109, c[1] + 160) > 4); } });
+  const trunks = round.map(t => [t.x, t.y, 2.4 * t.s]).concat(grand.map(g => [g[0], g[1], g[3] * 0.8])); V.trees(V.split(round, 60));
   inst(new T.CylinderGeometry(0.16, 0.3, 3.6, 7).translate(0, 1.8, 0), bark, round.map(t => ({ ...t, c: null })));
   inst(join([lump(2.1, 1).translate(0, 5, 0), lump(1.5, 0).translate(1.3, 4.2, 0.6), lump(1.4, 0).translate(-1.2, 4.3, -0.7)]), leaf, round);
   inst(new T.CylinderGeometry(0.06, 0.09, 0.6, 6).translate(0, 0.3, 0), bark, cone.map(t => ({ ...t, c: null })));
-  inst(join([new T.ConeGeometry(0.75, 1.5, 9).translate(0, 1.15, 0), new T.ConeGeometry(0.6, 1.4, 9).translate(0, 1.95, 0), new T.ConeGeometry(0.4, 1.2, 9).translate(0, 2.75, 0)]), leaf, cone);
+  const spike = join([new T.ConeGeometry(0.75, 1.5, 9).translate(0, 1.15, 0), new T.ConeGeometry(0.6, 1.4, 9).translate(0, 1.95, 0), new T.ConeGeometry(0.4, 1.2, 9).translate(0, 2.75, 0)]); V.spires(V.split(cone, 60), spike); if (cone.length) inst(spike, leaf, cone);
   inst(new T.CylinderGeometry(0.1, 0.16, 7, 6).translate(0, 3.5, 0), new T.MeshLambertMaterial({ color: '#b3a68c' }), palm.map(t => ({ ...t, c: null, w: 1 })));
   const fr = []; for (let k = 0; k < 9; k++) { const g = new T.PlaneGeometry(0.55, 2.6, 1, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = (p.getY(i) + 1.3) / 2.6; p.setXYZ(i, p.getX(i) * (1 - v * 0.7), 7 + Math.sin(v * 2.4) * 0.9 - v * v * 0.9, v * 2.2); } g.rotateY(k / 9 * 6.283); g.computeVertexNormals(); fr.push(g); }
   inst(join(fr), leaf2, palm);
-  inst(lump(1, 1).translate(0, 0.5, 0), leaf, bush, false);
+  V.hedges(V.split(bush, 60), 1); inst(lump(1, 1).translate(0, 0.5, 0), leaf, bush, false);
   { // a tuft: long blades bending outwards
     const g = []; for (let k = 0; k < 9; k++) { const h = 1.25 + (k * 5 % 4) * 0.16, q = new T.PlaneGeometry(0.1, 1, 1, 3), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) + 0.5; p.setXYZ(i, p.getX(i) * (1 - v * 0.85), Math.sin(v * 1.9) * h, 0.06 + v * v * (0.45 + (k % 3) * 0.16)); } q.rotateY(k * 2.4); q.computeVertexNormals(); for (let i = 0, n = q.attributes.normal; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.3, 0.9, n.getZ(i) * 0.3); const w = q.clone(), x = Array.from(q.index.array); for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; w.setIndex(x); g.push(q, w); } // both faces drawn separately, so the back is as bright as the front
     inst(join(g), leaf, fodder, false);
@@ -863,7 +870,7 @@ function buildWorld(D, scene) {
     twigs.forEach((l, k) => { if (!l.length) return; const pos = [], nor = [], uv = [], co = [], E = new T.Euler(), v = new T.Vector3();
       for (const t of l) for (const turn of [0, 1.5708]) { E.set(t.r[1], t.r[0] + turn, t.r[2]); const c = [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]; for (const [a, b] of c) { v.set(a * t.s, b * t.s, 0).applyEuler(E); pos.push(t.p[0] + v.x, t.p[1] + v.y, t.p[2] + v.z); nor.push(t.n[0] * 0.6, 0.55 + t.n[1] * 0.45, t.n[2] * 0.6); uv.push(a / 2 + 0.5, b / 2 + 0.5); co.push(t.l, t.l, t.l); } }
       const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new T.Float32BufferAttribute(co, 3));
-      const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: looks[k], alphaTest: 0.5, side: T.DoubleSide, vertexColors: true })); m.castShadow = m.receiveShadow = true; scene.add(m); });
+      const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: looks[k], alphaTest: 0.5, side: T.DoubleSide, vertexColors: true })); m.material.onBeforeCompile = s => { s.fragmentShader = fullLeaf(s.fragmentShader).replace('#include <alphatest_fragment>', 'diffuseColor.rgb/=clamp(texture2D(map,vMapUv).a,.08,1.);\n#include <alphatest_fragment>'); }; m.castShadow = m.receiveShadow = true; scene.add(m); });
   }
   // lamp posts on both sides of the main road, alternating
   // median lamps, after Utso's photograph: tall silver pole, scrolled brass arms, five globes
@@ -873,8 +880,7 @@ function buildWorld(D, scene) {
   inst(join([new T.CylinderGeometry(0.035, 0.05, 1.45, 8).translate(0, 6, 0), new T.CylinderGeometry(0.1, 0.1, 0.22, 10).translate(0, 5.4, 0), new T.CylinderGeometry(0.13, 0.06, 0.1, 10).translate(0, 6.72, 0), ...arms.flatMap(({ r, h, a }) => {
     const c = new T.CatmullRomCurve3([[0.05, 5.35], [r * 0.45, h - 0.5], [r * 0.85, h - 0.42], [r, h - 0.12]].map(p => new T.Vector3(p[0], p[1], 0))), g = new T.TubeGeometry(c, 14, 0.028, 6), q = new T.TorusGeometry(0.13, 0.022, 6, 14, 4.9).translate(r * 0.62, h - 0.62, 0), cup = new T.CylinderGeometry(0.13, 0.06, 0.1, 10).translate(r, h - 0.08, 0);
     return [g, q, cup].map(m => m.rotateY(a)); })]), new T.MeshLambertMaterial({ color: '#c9a04a' }), lamps);
-  inst(new T.CylinderGeometry(0.12, 0.2, 3.6, 7).translate(0, 1.8, 0), bark, mtree.map(t => ({ ...t, c: null })));
-  inst(join([lump(2.1, 2).translate(0, 4.6, 0), lump(1.4, 1).translate(1, 3.8, 0.5)]), leaf, mtree); mtree.forEach(t => crown(t, 1.1, 1, 3.4));
+  V.stems(mtree); mtree.forEach(t => crown(t, 1.1, 1, 3.4));
   W.lampMat = new T.MeshLambertMaterial({ color: '#fff6d8', emissive: '#ffcf6b', emissiveIntensity: 0 });
   inst(join([new T.SphereGeometry(0.27, 14, 10).translate(0, 7.0, 0), ...arms.map(({ r, h, a }) => new T.SphereGeometry(0.27, 14, 10).translate(r, h + 0.2, 0).rotateY(a))]), W.lampMat, lamps, false);
   // street lamps beside the drain: one curved arm over the road
@@ -905,7 +911,7 @@ function buildWorld(D, scene) {
       for (let k = 0; k < n; k++) { const h = L / n / 2, s = (k * 2 + 1) * h, x = a + ux * s, y = c + uy * s, z = H(x, y), lo = Math.min(H(x + ux * h, y + uy * h), H(x - ux * h, y - uy * h), z) - 0.3; boxOn(b, x, y, ux, uy, h - 0.05, 0.8, lo, z + 0.42, br); boxOn(b, x, y, ux, uy, h - 0.04, 0.87, z + 0.42, z + 0.5, cp); }
       for (let s = 0.45; s < L - 0.2; s += 0.8) for (const o of [-0.36, 0.36]) { const x = a + ux * s - uy * o, y = c + uy * s + ux * o; hd.push({ x, y, z: H(x, y) + 0.42, s: 0.36 + rnd() * 0.14, w: 1.15, r: rnd() * 6, c: green[(rnd() * 5) | 0] }); for (let q = 0; q < 3; q++) { const e = rnd() * 6.3, f = 0.15 + rnd() * 0.3; fl.push({ x: x + Math.cos(e) * f, y: y + Math.sin(e) * f, z: H(x, y) + 1.02 - f * 0.5, s: 0.05 + rnd() * 0.035, c: yel[(rnd() * 3) | 0] }); } }
     } });
-    mesh(b, plain); inst(lump(1, 1).translate(0, 0.5, 0), leaf, hd, false); inst(new T.OctahedronGeometry(1), leaf, fl, false);
+    mesh(b, plain); V.hedges(hd); V.flowers(fl);
     // three small seats on the pond's east bank at Prem Chottor, where the satellite image shows them
     const st = Bag(), rl = col('#c9d0d4'); for (const [x, y] of [[132.4, -133], [135, -146], [143, -179]]) { const z0 = H(x, y) + 0.15; boxOn(st, x, y, 0.97, 0.22, 1.5, 1.1, z0 - 1.6, z0, cp); for (const o of [-0.85, 0.85]) boxOn(st, x - 0.22 * o, y + 0.97 * o, 0.97, 0.22, 1.3, 0.2, z0, z0 + 0.45, br); for (const e of [0.5, 0.95]) boxOn(st, x - 1.45, y - 0.33, -0.22, 0.97, 1.1, 0.025, z0 + e, z0 + e + 0.05, rl); }
     mesh(st, plain);
@@ -918,6 +924,7 @@ function buildWorld(D, scene) {
   inst(new T.SphereGeometry(1, 8, 6), W.lampMat, glow.concat(doors), false);
   inst(lump(1, 1).translate(0, 0.4, 0), leaf, hedge.map((t, i) => ({ ...t, c: green[i % 5] })), false);
   inst(new T.OctahedronGeometry(0.06), leaf, hedge.flatMap((t, i) => [0, 1, 2].map(k => ({ x: t.x + Math.cos(i + k * 2) * 0.25, y: t.y + Math.sin(i + k * 2) * 0.25, z: t.z + 0.52, s: 1, c: col('#ffffff') }))), false);
+  V.ground(trunks.concat(mtree.map(t => [t.x, t.y, 1.6 * t.s])));
   // ---------- goats grazing at the goat farm
   {
     const bx = (w, hh, l, x, y, z) => new T.BoxGeometry(w, hh, l).translate(x, y, z), g = join([bx(0.3, 0.34, 0.8, 0, 0.56, 0), bx(0.17, 0.32, 0.16, 0, 0.78, 0.42), bx(0.16, 0.17, 0.3, 0, 0.94, 0.54), bx(0.04, 0.16, 0.04, -0.06, 1.08, 0.44), bx(0.04, 0.16, 0.04, 0.06, 1.08, 0.44), bx(0.05, 0.16, 0.05, 0, 0.76, -0.42), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(a => bx(0.07, 0.42, 0.07, a[0] * 0.1, 0.21, a[1] * 0.3))]), l = [], cs = ['#2b2522', '#2b2522', '#8a5a38', '#efe9dd'].map(col);
@@ -929,6 +936,10 @@ function buildWorld(D, scene) {
 
 // ---------- people and rickshaw, built from simple solids
 const part = (geo, c, x, y, z, parent) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
+// a school bag with round edges, and the straps over the shoulders
+const softBox = (w, h, d, r = 0.045) => { const g = new THREE.BoxGeometry(w, h, d, 6, 6, 4), p = g.attributes.position, v = new THREE.Vector3(), q = new THREE.Vector3(), k = (a, m) => Math.max(r - m / 2, Math.min(m / 2 - r, a)); r = Math.min(r, d / 2 - 0.004); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); q.set(k(v.x, w), k(v.y, h), k(v.z, d)); v.sub(q).setLength(r).add(q); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; };
+const kept = f => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, f(k)); return m.get(k); }; }, bagShape = kept(() => softBox(0.3, 0.42, 0.16));
+const strapShape = kept(s => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.09, 0.15, 0.07], [0.095, 0.245, 0.15], [0.1, 0.235, 0.25], [0.11, 0.12, 0.325], [0.14, -0.02, 0.31], [0.165, -0.11, 0.2], [0.12, -0.15, 0.08]].map(p => new THREE.Vector3(p[0] * s, p[1], p[2]))), 22, 0.014, 5));
 // faces +z
 function makePerson(shirt, pants, bag, dupatta) {
   const T = THREE, g = new T.Group(), body = new T.Group(); g.add(body);
@@ -941,15 +952,17 @@ function makePerson(shirt, pants, bag, dupatta) {
   part(new T.SphereGeometry(0.135, 14, 12), '#b57e55', 0, 1.65, 0, body).scale.y = 1.12;
   const hr = part(new T.SphereGeometry(0.15, 14, 10, 0, 6.3, 0, 1.75), '#17110f', 0, 1.69, -0.022, body); hr.rotation.x = -0.3;
   if (dupatta) { part(new T.CapsuleGeometry(0.1, 0.34, 3, 8), '#17110f', 0, 1.42, -0.12, body); const k = part(new T.CylinderGeometry(0.17, 0.27, 0.55, 12), shirt, 0, 0.8, 0, body); k.scale.z = 0.75; }
-  const pack = bag ? part(new T.BoxGeometry(0.3, 0.4, 0.15), bag, 0, 1.17, -0.21, body) : null;
-  g.userData = { L, R, a, b, body, pack };
+  const pack = bag ? part(bagShape(), bag, 0, 1.17, -0.2, body) : null; if (pack) { part(softBox(0.22, 0.17, 0.06), bag, 0, -0.08, -0.09, pack); for (const s of [-1, 1]) part(strapShape(s), '#2b2f36', 0, 0, 0, pack); }
+  // joints that only the dressed shape of people.js has: back, head, elbows, ankles
+  const more = o => { const q = new T.Group(); o.add(q); return q; }; for (const l of [L, R]) l.foot = more(l.knee); for (const q of [a, b]) q.elbow = more(q);
+  g.userData = { L, R, a, b, body, pack, chest: more(body), head: more(body) }; FOLK.add(g.userData, !!dupatta, shirt, pants);
   return g;
 }
 // shirt, trousers, bag and long hair of a visitor's figure: a girl or a boy, me or somebody else
 const LOOK = (girl, me) => girl ? [me ? '#b8386e' : '#c9672f', '#2c3550', null, 1] : me ? ['#0b6b5d', '#2c3550', '#ffc62e'] : ['#8a3f86', '#2f3440', '#ffc62e'];
-const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; u.L.knee.rotation.x = Math.max(0, Math.cos(p)) * k * 0.9; u.R.knee.rotation.x = Math.max(0, -Math.cos(p)) * k * 0.9; if (u.pack) u.pack.visible = true; };
+const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; u.L.knee.rotation.x = Math.max(0, Math.cos(p)) * k * 0.9; u.R.knee.rotation.x = Math.max(0, -Math.cos(p)) * k * 0.9; for (const l of [u.L, u.R]) l.foot.rotation.x = -(l.rotation.x + l.knee.rotation.x) * 0.55; for (const q of [u.a, u.b]) q.elbow.rotation.x = -0.14 - k * 0.3 + q.rotation.x * 0.45; if (u.pack) u.pack.visible = true; };
 // passenger on the rickshaw's seat: hips on the cushion, back against the rest, feet on the floor board. Joins the rickshaw, so it leans with it on slopes
-const sit = (man, rk) => { if (man.parent !== rk) { rk.add(man); man.position.set(0, 0.11, -0.83); man.rotation.set(0, 0, 0); } const u = man.userData; u.L.rotation.x = u.R.rotation.x = -1.52; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.3; u.a.rotation.x = u.b.rotation.x = -0.62; u.body.position.y = 0; if (u.pack) u.pack.visible = false; };
+const sit = (man, rk) => { if (man.parent !== rk) { rk.add(man); man.position.set(0, 0.11, -0.83); man.rotation.set(0, 0, 0); } const u = man.userData; u.L.rotation.x = u.R.rotation.x = -1.52; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.3; u.a.rotation.x = u.b.rotation.x = -0.62; u.a.elbow.rotation.x = u.b.elbow.rotation.x = -0.12; u.L.foot.rotation.x = u.R.foot.rotation.x = 0.2; u.body.position.y = 0; if (u.pack) u.pack.visible = false; };
 function makeRickshaw() {
   const T = THREE, g = new T.Group(), wheels = [], M = (geo, c, x, y, z, p = g) => part(geo, c, x, y, z, p);
   const rod = (a, b, r, c, p = g) => { const v = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = M(new T.CylinderGeometry(r, r, v.length(), 7), c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, p); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); return m; };

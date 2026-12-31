@@ -53,21 +53,22 @@ function makeKick(X) {
   const kick = () => { // set up kick number m.k
     m.phase = 'aim'; m.t = now(); m.shot = m.dive = m.hitAt = null; m.held = 0; m.ret = 0; m.power = 0; m.aim = { s: 0, z: 1 }; const s = shooting(); big(''); $('pb').hidden = !s; $('pf').disabled = false; draw(); setTimeout(() => m && m.phase === 'aim' && Snd.whistle(), 450);
     s ? put(-D - 1.6, 0, 0) : put(-0.25, 0, Math.PI); A.snap();
-    A.hint(s ? tr('গোলের যেখানে মারতে চাও সেখানে চাপো, তারপর "শট!" চাপো। দাগটা সবুজ ঘরে থাকলে শট ভালো হয়।') : tr('শট এলে গোলের যেদিকে ঝাঁপ দিতে চাও সেখানে চাপো।'), 9000);
+    A.hint(s ? tr('গোলের যেখানে মারতে চাও সেখানে চাপো, তারপর "শট!" চাপো। দাগটা সবুজ ঘরের মাঝখানে থাকলে শট ঠিক জায়গায় যায়।') : tr('বল যেখানে আসছে সেখানে একটা হলুদ গোল দাগ দেখাবে। দেখামাত্র সেখানে চাপো।'), 9000);
     if (m.foe) { if (!s) send({ d: m.k, r: 0, w: 9, u: 0, v: 0 }); } else m.wait = 1.4 + Math.random() * 1.6;
   };
   // shot: where it goes, how long it flies, when the foot meets the ball
   const strike = (s, z, fly, run) => { if (m.phase !== 'aim') return; m.shot = { s, z, fly, t0: now(), tc: now() + run }; m.ta = m.shot.tc + fly; m.phase = 'run'; $('pb').hidden = true; A.hint(''); const q = m, h = m.shot; setTimeout(() => { if (m === q && m.shot === h) Snd.play('ball', { same: 1 }); }, run * 1000); };
   const shoot = () => {
-    if (!m || m.phase !== 'aim' || !shooting()) return; const p = m.power, e = () => (Math.random() - 0.5) * (0.24 + Math.max(0, 0.5 - p) * 0.5), s = m.aim.s + e(), z = Math.max(R, m.aim.z + e() * 0.8 + Math.max(0, p - 0.82) * 9), fly = 1.12 - 0.45 * p;
+    if (!m || m.phase !== 'aim' || !shooting()) return; // the further the marker is from the middle of the green field, the wilder the shot; tuned so that about half of all good shots go in
+    const p = m.power, w = 0.6 + Math.abs(p - 0.72) * 1.6, e = () => (Math.random() + Math.random() + Math.random() - 1.5) * 0.82 * w, s = m.aim.s + e(), z = Math.max(R, m.aim.z + e() * 0.8 + Math.max(0, p - 0.82) * 9), fly = 1.16 - 0.45 * p;
     send({ k: m.k, x: +s.toFixed(2), y: +z.toFixed(2), p: +fly.toFixed(2) }); strike(s, z, fly, m.foe ? 1.3 : 0.8);
-    if (!m.foe) { const right = Math.random() < 0.42, q = (Math.random() - 0.5) * 1.5; m.bot = { at: m.shot.tc + (right ? 0.06 + Math.random() * 0.14 : -0.1), s: clamp(right ? s + q : (Math.random() - 0.5) * 5, -G.hw, G.hw), z: clamp(right ? z + q * 0.6 : Math.random() * 1.8, 0.2, 2) }; }
+    if (!m.foe) { const right = Math.random() < 0.52, q = (Math.random() - 0.5) * 1.2; m.bot = { at: m.shot.tc + (right ? 0.05 + Math.random() * 0.13 : -0.1), s: clamp(right ? s + q : (Math.random() - 0.5) * 5, -G.hw, G.hw), z: clamp(right ? z + q * 0.6 : Math.random() * 1.8, 0.2, 2) }; }
   };
-  const jump = (s, z, t) => { if (m.dive) return; m.dive = { s, z, t, d: 0.36 + 0.15 * Math.abs(s) }; };
+  const jump = (s, z, t) => { if (m.dive) return; m.dive = { s, z, t, d: 0.32 + 0.13 * Math.abs(s) }; };
   const reach = t => { if (!m.dive) return [0, 1.2, 0]; const e = clamp((t - m.dive.t) / m.dive.d, 0, 1), k = 1 - (1 - e) * (1 - e); return [m.dive.s * k, 1.2 + (m.dive.z - 1.2) * k, k]; };
   const judge = () => { // 1 goal, 2 saved, 3 missed
     const { s, z } = m.shot; if (Math.abs(s) > G.hw - R || z > G.h - R) return 3; const [u, v] = reach(m.ta); if (!m.dive || m.dive.t > m.ta) return Math.abs(s) < 0.42 && z < 1.95 ? 2 : 1;
-    const a = [u * 0.25, 0.8], d = [u - a[0], v - a[1]], k = clamp(((s - a[0]) * d[0] + (z - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1), 0, 1); return Math.hypot(s - u, z - v) < 0.5 || Math.hypot(s - a[0] - d[0] * k, z - a[1] - d[1] * k) < 0.42 ? 2 : 1;
+    const a = [u * 0.25, 0.8], d = [u - a[0], v - a[1]], k = clamp(((s - a[0]) * d[0] + (z - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1), 0, 1); return Math.hypot(s - u, z - v) < 0.54 || Math.hypot(s - a[0] - d[0] * k, z - a[1] - d[1] * k) < 0.45 ? 2 : 1;
   };
   const settle = r => {
     if (r === 2) { const [u, v] = reach(m.ta); m.held = m.dive && m.dive.t < m.ta && Math.hypot(m.shot.s - u, m.shot.z - v) < 0.3 ? 1 : 0; } m.ret = r; m.phase = 'done'; m.t = now(); m.res[m.k] = r; const s = shooting(); if (r === 1) { Snd.play('goal', { same: 1, gap: 1 }); Snd.say('goal'); } else { if (r === 2) Snd.play('ball', { rate: 0.8, vol: 0.8 }); Snd.play('ooh', { same: 1, vol: 0.8, gap: 1 }); if (r === 2) setTimeout(() => m && Snd.play('clap', { same: 1, vol: 0.6, gap: 1 }), 700); } big(r === 1 ? tr('গোল!') : r === 2 ? tr('সেভ!') : tr('বাইরে!')); $('pr').textContent = r === 1 ? s ? tr('দারুণ শট!') : tr('গোল হয়ে গেল') : r === 2 ? s ? tr('গোলী ঠেকিয়ে দিয়েছে') : tr('তুমি ঠেকিয়ে দিলে!') : tr('গোলের বাইরে গেছে'); draw();
@@ -158,13 +159,14 @@ function makeKick(X) {
   const frame = () => {
     if (!m) return; const t = now(), s = shooting(); if (m.bad) { send({ q: 1 }); const n = m; A.setMode('walk'); if (m === n) stop(); return A.hint(tr('খেলোয়াড় নামানো যায়নি। নেট দেখে আবার চেষ্টা করো।'), 6000); } read(); if (!men && m.phase === 'aim') { m.t = t; $('pr').textContent = tr('খেলোয়াড় মাঠে নামছে…'); } else if (m.slow) { m.slow = 0; draw(); }
     if (m.phase === 'aim') {
-      if (s) { const q = (t - m.t) / 0.95 % 2; m.power = q < 1 ? q : 2 - q; $('pw').lastChild.style.left = m.power * 100 + '%'; if (t - m.t > 20) shoot(); }
-      else if (!m.foe && t - m.t > m.wait) { const o = Math.random() < 0.12; strike((Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * (o ? 2.7 : 2)), 0.15 + Math.random() * (o ? 2.6 : 1.7), 0.8 + Math.random() * 0.2, 0.8); }
+      if (s) { const q = (t - m.t) / 0.75 % 2; m.power = q < 1 ? q : 2 - q; $('pw').lastChild.style.left = m.power * 100 + '%'; if (t - m.t > 20) shoot(); }
+      else if (!m.foe && t - m.t > m.wait) { const o = Math.random() < 0.12; strike((Math.random() < 0.5 ? -1 : 1) * (0.3 + Math.random() * (o ? 2.7 : 2)), 0.15 + Math.random() * (o ? 2.6 : 1.7), 0.76 + Math.random() * 0.2, 0.8); }
     }
     if (m.phase === 'run') { if (!m.foe && s && m.bot && t > m.bot.at) { jump(m.bot.s, m.bot.z, m.bot.at); m.bot = null; } if (t >= m.ta && (!m.foe || !s)) { const r = judge(); if (m.foe) send({ r }); settle(r); } }
     if (m.phase === 'done' && t - m.t > 2.4) { if (over()) return finish(goals(me()) > goals(1 - me()) ? tr('তুমি জিতেছো!') : m.foeName + tr(' জিতেছে!')); m.k++; kick(); }
     if (m.foe) { if (m.gone || t - m.seen > 14) return finish(m.foeName + tr(' খেলা ছেড়ে গেছে।')); if (t - m.sent > 1) send({}); }
-    mark.visible = m.phase === 'aim' && shooting(); mark.position.copy(at(-0.05, m.aim.s, m.aim.z)); if (men) { const a = shooting() ? 0 : 1, kp = men[1 - a][1]; men[1 - a][0].root.visible = men[a][1].root.visible = false; shooter(men[a][0], t); keeper(kp, t); fly(t, kp); } else fly(t);
+    // the goalkeeper gets a hint: soon after the kick a wide ring appears where the ball is going, and closes in on it
+    const S = m.shot, hint = !shooting() && m.phase === 'run' && S && !m.dive ? (t - S.tc) / S.fly : 0; mark.visible = m.phase === 'aim' && shooting() || hint > 0.2; mark.scale.setScalar(hint > 0.2 ? 1.2 + 2.2 * Math.max(0, 1 - (hint - 0.2) / 0.5) : 1); hint > 0.2 ? mark.position.copy(at(-0.05, S.s, S.z)) : mark.position.copy(at(-0.05, m.aim.s, m.aim.z)); if (men) { const a = shooting() ? 0 : 1, kp = men[1 - a][1]; men[1 - a][0].root.visible = men[a][1].root.visible = false; shooter(men[a][0], t); keeper(kp, t); fly(t, kp); } else fly(t);
   };
   // a touch on the goal: aim, or dive
   const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(1, 0, 0), -G.x), hit = new T.Vector3(), inv = new T.Matrix4();
