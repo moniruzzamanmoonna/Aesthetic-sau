@@ -290,7 +290,7 @@ function buildWorld(D, scene) {
   const cells = new Map(), bagAt = (k, x, y) => { const id = k + '|' + Math.floor(x / 600) + '|' + Math.floor(y / 600); let b = cells.get(id); if (!b) cells.set(id, b = Bag()); return b; };
   const trim = { econ: '#e8f4f8', admin: '#8fb9cf', lib: '#fbeeba', vet: '#c9ccc8', aet: '#e3e5e4', tsc: '#b5654a', vetn: '#b5654a', whall: '#ffffff', blue: '#c9ced2', bank: '#b9bdb8', cream: '#f7efd8', agri: '#c3cfd8', peach: '#c3cfd8', teal: '#3f9d95' };
   let det = Bag(); const roofC = col('#c3beb1'), slab0 = col('#f3efe4'), tank = [], plinth = col('#a79a86');
-  const TANK = [-135.2, -34.2];
+  const TANK = [-135.2, -34.2], FEST = /অনুষদ|অডিটোরিয়াম|বায়োটেক/, halls = [];
   W.places = []; const paved = [], posts = [], clear = [], late = [], doors = []; // things that block the walker, and spots kept free of trees
   const board = W.board = (x, y, e, nx, ny, w, h, f, tw = 1024) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: tex(tw, Math.round(tw * h / w), f), transparent: true, emissive: '#ffffff', emissiveIntensity: 0.0 })); m.position.set(x, e, -y); m.rotation.y = Math.atan2(nx, -ny); scene.add(m); return m; };
   const plate = (bg, fg, ...ln) => (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = h / (ln.length + 0.35); ln.forEach((t, i) => { g.font = `700 ${k * 0.72}px Roboto,"Noto Sans Bengali",Arial,sans-serif`; g.fillText(t, w / 2, k * (i + 0.72), w * 0.95); }); };
@@ -306,13 +306,13 @@ function buildWorld(D, scene) {
     const top = (s1, s2, t1, t2, y) => { box(s1, s2, t1, t2, y - 0.1, y + 0.02, col('#b9b4a6')); for (const q of [[s1, s2, t1, t1 + 0.25], [s1, s2, t2 - 0.25, t2], [s1, s1 + 0.25, t1, t2], [s2 - 0.25, s2, t1, t2]]) { box(...q, y, y + 0.8, br); box(...q.map((v, i) => v + (i % 2 ? 0.12 : -0.12)), y + 0.8, y + 0.95, bd); } };
     const T5 = z + 5 * FH, T3 = z + 3 * FH, q1 = z + FH;
     box(0, Ls, 0, Lt, z - 2.5, z, col('#a79a86'));
-    wall('econ', 0, 0, m, 0, z, T5); wall('econ', m, 0, m, Lt, z, T5); wall('econ', m, Lt, 0, Lt, z, T5); wall('econ', 0, Lt, 0, 0, z, T5); top(0, m, 0, Lt, T5);
+    wall('econ#', 0, 0, m, 0, z, T5); wall('econ#', m, 0, m, Lt, z, T5); wall('econ#', m, Lt, 0, Lt, z, T5); wall('econ#', 0, Lt, 0, 0, z, T5); top(0, m, 0, Lt, T5);
     for (let f = 1; f < 5; f++) box(-0.25, m + 0.25, -0.25, Lt + 0.25, z + f * FH - 0.07, z + f * FH + 0.07, bd);
     // east block: open ground floor, blank wall on its south half, windows on the north half
-    wall('econb', m, 0, Ls, 0, q1, T3); box(Ls - 0.3, Ls, 0, Lt * 0.56, q1, T3, bl); wall('econb', Ls, Lt * 0.56, Ls, Lt, q1, T3); wall('econb', Ls, Lt, m, Lt, q1, T3); box(m, Ls, 0, Lt, q1 - 0.3, q1, bd); top(m, Ls, 0, Lt, T3); box(m, Ls + 0.1, -0.1, Lt * 0.56, q1 + FH - 0.05, q1 + FH + 0.05, bd);
+    wall('econb#', m, 0, Ls, 0, q1, T3); box(Ls - 0.3, Ls, 0, Lt * 0.56, q1, T3, bl); wall('econb#', Ls, Lt * 0.56, Ls, Lt, q1, T3); wall('econb#', Ls, Lt, m, Lt, q1, T3); box(m, Ls, 0, Lt, q1 - 0.3, q1, bd); top(m, Ls, 0, Lt, T3); box(m, Ls + 0.1, -0.1, Lt * 0.56, q1 + FH - 0.05, q1 + FH + 0.05, bd);
     for (const s of [m + 1.2, Ls - 0.5]) for (let t = 0.5; t <= Lt; t += (Lt - 1) / 4) box(s - 0.25, s + 0.25, t - 0.25, t + 0.25, z, q1, bl);
     // stair box rising between the two
-    wall('econ', m, Lt * 0.4, m + 3.4, Lt * 0.4, T3, z + 4.4 * FH); wall('econ', m + 3.4, Lt * 0.4, m + 3.4, Lt * 0.7, T3, z + 4.4 * FH); wall('econ', m + 3.4, Lt * 0.7, m, Lt * 0.7, T3, z + 4.4 * FH); top(m, m + 3.4, Lt * 0.4, Lt * 0.7, z + 4.4 * FH);
+    wall('econ#', m, Lt * 0.4, m + 3.4, Lt * 0.4, T3, z + 4.4 * FH); wall('econ#', m + 3.4, Lt * 0.4, m + 3.4, Lt * 0.7, T3, z + 4.4 * FH); wall('econ#', m + 3.4, Lt * 0.7, m, Lt * 0.7, T3, z + 4.4 * FH); top(m, m + 3.4, Lt * 0.4, Lt * 0.7, z + 4.4 * FH);
     // main porch, after the photographs: two rooms on tall columns over a deep entrance, brick lattice on top, brick stripes on the flank, broad steps
     { const a = m - 10, c = m - 1.2, y2 = z + 2 * FH, y4 = z + 4 * FH, gl = col('#4a5f69'), cr2 = col('#f3f6f6');
       box(a, c, -3.4, 0, y2, y4, bl); box(a - 0.15, c + 0.15, -3.6, 0, y2 - 0.35, y2, bd); box(a - 0.1, c + 0.1, -3.5, 0, y4, y4 + 0.95, br); box(a - 0.2, c + 0.2, -3.6, 0, y4 - 0.12, y4 + 0.05, bd);
@@ -359,8 +359,8 @@ function buildWorld(D, scene) {
     const base = Math.max(...hs) + (b.u ? 0.45 : 0.15), low = Math.min(...hs) - 0.6, top = base + b.f * FH;
     const tn = tint[b.k] || ['#ffffff'], c = col(tn[(bi * 7 + p.length) % tn.length]);
     let cx = 0, cy = 0; p.forEach(a => { cx += a[0] / n; cy += a[1] / n; });
-    const bag = bagAt(b.k + (/হল/.test(b.n || '') ? '*' : ''), cx, cy), slab = trim[b.k] ? col(trim[b.k]) : slab0; det = bagAt('det', cx, cy);
-    b.c = [cx, cy]; b.top = top;
+    const bag = bagAt(b.k + (/হল/.test(b.n || '') ? '*' : FEST.test(b.n || '') || /^(aet|vetn?|agri|peach)$/.test(b.k) ? '#' : ''), cx, cy), slab = trim[b.k] ? col(trim[b.k]) : slab0; det = bagAt('det', cx, cy);
+    b.c = [cx, cy]; b.top = top; if (/অডিটোরিয়াম/.test(b.n || '')) halls.push({ p, base, top: top + 0.95, big: b.k === 'aud' });
     for (let i = 0; i < n; i++) {
       const a = p[i], q = p[(i + 1) % n], dx = q[0] - a[0], dy = q[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.05) continue;
       const nr = [dy / L, 0, dx / L], u = L < 1.8 ? 0.02 : Math.max(1, Math.round(L / 3.4));
@@ -387,7 +387,7 @@ function buildWorld(D, scene) {
       for (let i = 0; i < n; i++) { const a = p[i], q = p[(i + 1) % n], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < 5) continue; const mx = (a[0] + q[0]) / 2, my = (a[1] + q[1]) / 2, d = Math.hypot(mx - nd[0], my - nd[1]); if (!best || d < best.d) best = { d, mx, my, ux: (q[0] - a[0]) / L, uy: (q[1] - a[1]) / L }; }
       if (best) {
         const { mx, my, ux, uy } = best, ox = uy, oy = -ux;
-        if (b.k === 'aud') { boxOn(det, mx + ox * 0.25, my + oy * 0.25, ux, uy, 8, 0.25, base + 0.3, base + 8.4, col('#5f8fa3')); for (let s = -8; s <= 8; s += 2) boxOn(det, mx + ox * 0.5 + ux * s, my + oy * 0.5 + uy * s, ux, uy, 0.08, 0.1, base, base + 8.5, slab0); for (const e of [2.9, 5.6, 8.4]) boxOn(det, mx + ox * 0.5, my + oy * 0.5, ux, uy, 8, 0.1, base + e, base + e + 0.14, slab0); }
+        if (b.k === 'aud') { boxOn(bagAt('glass#', cx, cy), mx + ox * 0.25, my + oy * 0.25, ux, uy, 8, 0.25, base + 0.3, base + 8.4, col('#5f8fa3')); for (let s = -8; s <= 8; s += 2) boxOn(det, mx + ox * 0.5 + ux * s, my + oy * 0.5 + uy * s, ux, uy, 0.08, 0.1, base, base + 8.5, slab0); for (const e of [2.9, 5.6, 8.4]) boxOn(det, mx + ox * 0.5, my + oy * 0.5, ux, uy, 8, 0.1, base + e, base + e + 0.14, slab0); }
         boxOn(det, mx + ox * 0.1, my + oy * 0.1, ux, uy, 1.3, 0.12, base, base + 2.5, col('#5b3a26'));
         boxOn(det, mx + ox * 1.3, my + oy * 1.3, ux, uy, 2.4, 1.3, base + 2.8, base + 3.05, col('#c8402f'));
         if (/হল/.test(b.n || '')) doors.push({ x: mx + ox * 1.5, y: my + oy * 1.5, z: base + 2.68, s: 0.13 });
@@ -402,9 +402,9 @@ function buildWorld(D, scene) {
     }
   });
   // night: only the halls and the July 36 gate are lit. Each hall window is lit or dark on its own, warm or white. PANES are the glass areas in a 128 px tile
-  const win = { value: 0 }, mm = {}, PANES = { hall: [[70, 36, 34, 30], [26, 26, 28, 62]], whall: [[66, 32, 40, 30], [22, 26, 24, 48]], blue: [[40, 33, 22, 49], [66, 33, 22, 49]], cream: [[80, 36, 36, 30], [36, 28, 26, 62]], white: [[24, 36, 80, 52]] };
-  const lit = (o, on, wash) => { const m = new T.MeshLambertMaterial({ vertexColors: true, ...o, emissive: '#ffffff' }); m.onBeforeCompile = q => {
-    q.uniforms.win = win; q.uniforms.on = { value: on }; q.uniforms.wash = { value: wash };
+  const win = { value: 0 }, fest = { value: 0 }, mm = {}, PANES = { fac: [[24, 38, 80, 52]], econ: [[23, 33, 40, 53], [65, 33, 40, 53]], econb: [[42, 35, 20, 45], [66, 35, 20, 45]], aet: [[30, 35, 9, 42], [41, 35, 9, 42], [78, 35, 9, 42], [89, 35, 9, 42]], vetn: [[30, 36, 74, 50]], vet: [[9, 26, 119, 56]], agri: [[36, 36, 27, 46], [66, 36, 26, 46]], peach: [[42, 36, 31, 46], [77, 36, 31, 46]], bank: [[24, 34, 40, 38], [76, 34, 40, 38]], hall: [[70, 36, 34, 30], [26, 26, 28, 62]], whall: [[66, 32, 40, 30], [22, 26, 24, 48]], blue: [[40, 33, 22, 49], [66, 33, 22, 49]], cream: [[80, 36, 36, 30], [36, 28, 26, 62]], white: [[24, 36, 80, 52]] };
+  const lit = (o, on, wash, glow0 = win) => { const m = new T.MeshLambertMaterial({ vertexColors: true, ...o, emissive: '#ffffff' }); m.onBeforeCompile = q => {
+    q.uniforms.win = glow0; q.uniforms.on = { value: on }; q.uniforms.wash = { value: wash };
     q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float win,on,wash;').replace('#include <emissivemap_fragment>', `vec3 lamp=vec3(0.);
       #ifdef USE_EMISSIVEMAP
       vec2 wc=floor(vMapUv);float w1=fract(sin(dot(wc,vec2(12.99,78.23)))*4375.85),w2=fract(w1*71.7);
@@ -412,7 +412,9 @@ function buildWorld(D, scene) {
       #endif
       totalEmissiveRadiance=win*(lamp+diffuseColor.rgb*vec3(1.,.82,.56)*wash);`); }; m.customProgramCacheKey = () => 'win'; return m; };
   for (const k in mats) mm[k] = new T.MeshLambertMaterial({ map: mats[k], vertexColors: true });
-  for (const k in PANES) mm[k + '*'] = lit({ map: mats[k], emissiveMap: tex(128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); PANES[k].forEach(([x, y, a, b], i) => { g.fillStyle = i && k !== 'blue' ? '#8a8a8a' : '#fff'; g.fillRect(x, y, a, b); g.fillStyle = '#555'; if (a > 30) g.fillRect(x + a / 2 - 1.5, y, 3, b); }); }) }, 0.88, 0.17);
+  for (const k in PANES) { const em = tex(128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); PANES[k].forEach(([x, y, a, b], i) => { g.fillStyle = i && /hall|cream/.test(k) ? '#8a8a8a' : '#fff'; g.fillRect(x, y, a, b); g.fillStyle = '#555'; if (a > 30) g.fillRect(x + a / 2 - 1.5, y, 3, b); }); }); mm[k + '*'] = lit({ map: mats[k], emissiveMap: em }, 0.88, 0.17); mm[k + '#'] = lit({ map: mats[k], emissiveMap: em }, 0.9, 0.2, fest); }
+  // the faculties (mark #) and the auditorium are lit on New Year's night only, see W.fest
+  mm['aud#'] = lit({ map: mats.aud }, 0, 0.8, fest); mm['glass#'] = lit({}, 0, 1.5, fest);
   mm.gate = lit({}, 0, 0.34);
   // signs and porches seen in Street View
   { det = bagAt('det', -15, -110); const k = Math.SQRT1_2, c = [-17.7, -110], z = H(-14, -104); board(c[0] + k * 0.35, c[1] + k * 0.35, z + 9.3, k, k, 6.4, 1.25, plate('#2b2450', '#f4f4f4', 'FACULTY OF AGRICULTURAL', 'ENGINEERING & TECHNOLOGY')); }
@@ -892,7 +894,7 @@ function buildWorld(D, scene) {
   }
   // evening and night: a pool of light on the ground and a soft halo at every lamp
   {
-    const pos = [], cl = [], hp = [], K = [[0, 1], [1.1, 0.86], [2.2, 0.58], [3.3, 0.35], [4.4, 0.19], [5.8, 0.07], [7.4, 0]], c0 = [0.62, 0.42, 0.17];
+    let pos = [], cl = []; const hp = [], K = [[0, 1], [1.1, 0.86], [2.2, 0.58], [3.3, 0.35], [4.4, 0.19], [5.8, 0.07], [7.4, 0]], c0 = [0.62, 0.42, 0.17];
     const pool = (cx, cy) => { const v = (k, a) => { const x = cx + Math.cos(a) * K[k][0], y = cy + Math.sin(a) * K[k][0]; return [x, H(x, y) + 0.21, -y]; }, put = (p, k) => { pos.push(...p); cl.push(...c0.map(q => q * K[k][1])); };
       for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832; for (let k = 1; k < K.length; k++) { put(v(k - 1, a), k - 1); put(v(k, a), k); put(v(k, b), k); if (k > 1) { put(v(k - 1, a), k - 1); put(v(k, b), k); put(v(k - 1, b), k - 1); } } } };
     street.forEach(t => { const x = t.x - t.nx * 2, y = t.y - t.ny * 2; pool(x, y); hp.push(x, t.z + 7.3, -y); }); lamps.forEach(t => { pool(t.x, t.y); hp.push(t.x, t.z + 6.7, -t.y); });
@@ -901,8 +903,19 @@ function buildWorld(D, scene) {
     const add = { transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0 }, m = new T.MeshBasicMaterial({ ...add, vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -40 });
     const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(hp, 3));
     const dot = tex(64, 64, (g, w) => { const f = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); f.addColorStop(0, '#ffe2a8'); f.addColorStop(0.18, '#c98f45'); f.addColorStop(0.5, '#3a2610'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, w, w); }), n = new T.PointsMaterial({ ...add, map: dot, size: 4.2, sizeAttenuation: true });
+    const bulb = tex(32, 32, (g, w) => { const f = g.createRadialGradient(16, 16, 0, 16, 16, 16); f.addColorStop(0, '#fff'); f.addColorStop(0.22, '#eee'); f.addColorStop(0.4, '#555'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, w, w); });
     const G = new T.Group(); const pm = new T.Mesh(g, m); pm.renderOrder = 5; G.add(pm, new T.Points(q, n)); scene.add(G);
-    W.lit = k => { win.value = k > 0 ? Math.min(1, 0.25 + k * 0.75) : 0; G.visible = k > 0; m.opacity = k; n.opacity = Math.min(1, k * 1.2); }; W.lit(0);
+    // New Year's night: strings of coloured lamps along the auditorium's roof and corners, light on the ground round it
+    {
+      const sets = [[[], []], [[], []]], C = ['#ffb13d', '#ff4d5e', '#4fd07f', '#59b7ff', '#ffe08a'].map(col), kp = pos, kc = cl; pos = []; cl = []; let n = 0; const lamp = (x, e, y) => { const s = sets[n % 2], c = C[n++ % 5]; s[0].push(x, e, -y); s[1].push(c.r, c.g, c.b); };
+      halls.forEach(h => h.p.forEach((a, i) => { const q = h.p[(i + 1) % h.p.length], dx = q[0] - a[0], dy = q[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.5) return; const ox = dy / L * 0.35, oy = -dx / L * 0.35, m = Math.max(1, Math.round(L / 0.9)), H1 = h.top - h.base;
+        for (let k = 0; k < m; k++) { const t = k / m, x = a[0] + dx * t + ox, y = a[1] + dy * t + oy; lamp(x, h.top, y); if (h.big) { lamp(x, h.base + H1 * 0.62 - 0.55 * Math.abs(Math.sin(t * L / 5 * Math.PI)), y); if (k % 5 === 0) for (let e = h.base + 0.8; e < h.top - 0.5; e += 0.9) lamp(x, e, y); } }
+        for (let s = 3; s < L; s += 6) pool(a[0] + dx * s / L + ox * 9, a[1] + dy * s / L + oy * 9); }));
+      const F = new T.Group(), f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); f.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); pos = kp; cl = kc; const fm = new T.Mesh(f, m.clone()); fm.material.opacity = 1; fm.renderOrder = 5; F.add(fm);
+      const pt = sets.map(s => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(s[0], 3)); q.setAttribute('color', new T.Float32BufferAttribute(s[1], 3)); const o = new T.PointsMaterial({ ...add, map: bulb, vertexColors: true, size: 1.5, sizeAttenuation: true }); F.add(new T.Points(q, o)); return o; }); F.visible = false; scene.add(F);
+      W.fest = v => { fest.value = v; F.visible = v > 0; }; W.twinkle = t => { if (F.visible) pt.forEach((o, i) => { o.opacity = 0.8 + 0.2 * Math.sin(t * 2.2 + i * Math.PI); }); };
+    }
+    W.lit = k => { RLAMP(k); win.value = k > 0 ? Math.min(1, 0.25 + k * 0.75) : 0; G.visible = k > 0; m.opacity = k; n.opacity = Math.min(1, k * 1.2); }; W.lit(0);
   }
   // ---------- red-brick planters with hedge and yellow flowers along the main road
   {
@@ -963,12 +976,17 @@ const LOOK = (girl, me) => girl ? [me ? '#b8386e' : '#c9672f', '#2c3550', null, 
 const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; u.L.knee.rotation.x = Math.max(0, Math.cos(p)) * k * 0.9; u.R.knee.rotation.x = Math.max(0, -Math.cos(p)) * k * 0.9; for (const l of [u.L, u.R]) l.foot.rotation.x = -(l.rotation.x + l.knee.rotation.x) * 0.55; for (const q of [u.a, u.b]) q.elbow.rotation.x = -0.14 - k * 0.3 + q.rotation.x * 0.45; if (u.pack) u.pack.visible = true; };
 // passenger on the rickshaw's seat: hips on the cushion, back against the rest, feet on the floor board. Joins the rickshaw, so it leans with it on slopes
 const sit = (man, rk) => { if (man.parent !== rk) { rk.add(man); man.position.set(0, 0.11, -0.83); man.rotation.set(0, 0, 0); } const u = man.userData; u.L.rotation.x = u.R.rotation.x = -1.52; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.3; u.a.rotation.x = u.b.rotation.x = -0.62; u.a.elbow.rotation.x = u.b.elbow.rotation.x = -0.12; u.L.foot.rotation.x = u.R.foot.rotation.x = 0.2; u.body.position.y = 0; if (u.pack) u.pack.visible = false; };
+// The lamp at the front of every rickshaw: a lens, a halo and its light on the road. All rickshaws share these materials; RLAMP(k) sets how bright they are, 0 by day.
+const RL = (() => { const T = THREE, dot = (a, b, y) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, y, 1, 32, 32, 32); r.addColorStop(0, a); r.addColorStop(0.3, b); r.addColorStop(0.62, '#2a1c0a'); r.addColorStop(0.85, '#0a0602'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }, o = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0 };
+  return { lens: new T.MeshBasicMaterial({ color: '#cfc8b4' }), halo: new T.SpriteMaterial({ ...o, map: dot('#fff0c8', '#7a5a2a', 32) }), road: new T.MeshBasicMaterial({ ...o, map: dot('#ffe3a4', '#8a6a38', 44), polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -40 }), pool: new T.PlaneGeometry(3.4, 7.5).rotateX(-Math.PI / 2).translate(0, 0.09, 4.6) }; })();
+const RLAMP = k => { RL.lens.color.set(k ? '#fff6dc' : '#cfc8b4'); RL.halo.opacity = k; RL.road.opacity = k * 0.8; RL.halo.visible = RL.road.visible = k > 0; };
 function makeRickshaw() {
   const T = THREE, g = new T.Group(), wheels = [], M = (geo, c, x, y, z, p = g) => part(geo, c, x, y, z, p);
   const rod = (a, b, r, c, p = g) => { const v = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = M(new T.CylinderGeometry(r, r, v.length(), 7), c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, p); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); return m; };
   const wheel = (x, z, p = g) => { const w = new T.Group(); w.position.set(x, 0.36, z); M(new T.TorusGeometry(0.33, 0.032, 6, 24).rotateY(Math.PI / 2), '#1b1b1b', 0, 0, 0, w); for (let i = 0; i < 6; i++) M(new T.BoxGeometry(0.012, 0.64, 0.012), '#c7ccd0', 0, 0, 0, w).rotation.x = i * Math.PI / 6; p.add(w); wheels.push(w); };
   wheel(-0.52, -0.75); wheel(0.52, -0.75);
   const front = new T.Group(); front.position.set(0, 0, 1.15); g.add(front); wheel(0, 0, front); rod([0, 0.36, 0], [0, 1.1, -0.18], 0.025, '#222', front); rod([-0.3, 1.12, -0.24], [0.3, 1.12, -0.24], 0.02, '#cfd4d8', front);
+  M(new T.CylinderGeometry(0.075, 0.05, 0.12, 12).rotateX(Math.PI / 2), '#2a2a2a', 0, 1, -0.06, front); { const l = new T.Mesh(new T.CircleGeometry(0.068, 14), RL.lens), h = new T.Sprite(RL.halo), r = new T.Mesh(RL.pool, RL.road); l.position.set(0, 1, 0.005); h.position.set(0, 1, 0.06); h.scale.setScalar(0.9); r.renderOrder = 5; front.add(l, h, r); }
   rod([0, 0.95, 0.99], [0, 0.45, 0.3], 0.028, '#1f1f1f'); rod([0, 0.45, 0.3], [0, 0.9, 0.12], 0.028, '#1f1f1f'); rod([0, 0.45, 0.3], [0, 0.42, -0.75], 0.03, '#1f1f1f'); rod([-0.52, 0.36, -0.75], [0.52, 0.36, -0.75], 0.025, '#444');
   M(new T.BoxGeometry(0.2, 0.07, 0.28), '#2a2a2a', 0, 0.94, 0.1);
   M(new T.BoxGeometry(0.92, 0.07, 0.95), '#d3222a', 0, 0.53, -0.57); M(new T.BoxGeometry(0.9, 0.2, 0.46), '#0a57a5', 0, 0.69, -0.82); M(new T.BoxGeometry(0.88, 0.1, 0.46), '#ffc62e', 0, 0.86, -0.82); M(new T.BoxGeometry(0.88, 0.5, 0.09), '#d3222a', 0, 1.12, -1.06);
@@ -979,7 +997,7 @@ function makeRickshaw() {
   const back = document.createElement('canvas'); back.width = 256; back.height = 128; { const c = back.getContext('2d'); c.fillStyle = '#0a57a5'; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#ffc62e'; c.lineWidth = 10; c.strokeRect(8, 8, 240, 112); for (const [x, k] of [[62, '#ff5d73'], [194, '#ff5d73']]) { c.fillStyle = k; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.047) * 16, 64 + Math.sin(i * 1.047) * 16, 13, 0, 7); c.fill(); } c.fillStyle = '#ffe98a'; c.beginPath(); c.arc(x, 64, 11, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 40px Roboto,"Noto Sans Bengali",sans-serif'; c.fillText('সিকৃবি', 128, 78, 90); }
   const bt = new T.CanvasTexture(back); bt.colorSpace = T.SRGBColorSpace; const bp = new T.Mesh(new T.PlaneGeometry(0.88, 0.42), new T.MeshLambertMaterial({ map: bt })); bp.position.set(0, 0.98, -1.41); bp.rotation.y = Math.PI; g.add(bp);
   const puller = makePerson('#e8e4d4', '#3c6e8f'); puller.position.set(0, 0.12, -0.01); g.add(puller);
-  puller.userData.body.rotation.x = 0.16; puller.userData.a.rotation.x = puller.userData.b.rotation.x = -1.0;
+  puller.userData.busy = true; puller.userData.body.rotation.x = 0.16; puller.userData.a.rotation.x = puller.userData.b.rotation.x = -1.0;
   g.userData = { wheels, front, puller };
   return g;
 }

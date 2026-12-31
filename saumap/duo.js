@@ -150,7 +150,7 @@ function makeDuo(X) {
   const warn = (t, ok) => { $('wx2').textContent = t; $('warn').hidden = false; $('wk').onclick = () => { $('warn').hidden = true; ok(); }; $('wk').focus(); };
   pick(girl);
   return {
-    get on() { return m; }, get busy() { return !!(m || ask || yes); }, get girl() { return girl; }, tap, look, frame, want, turned, warn, words() { $('dl').k = ''; drawList(); draw(); if ((m || over || {}).open) drawMsgs(); if (card === 'in') $('dask').id2 = ''; else if (card === 'tap') shut(); },
+    get on() { return m; }, get busy() { return !!(m || ask || yes); }, get girl() { return girl; }, blocked: u => blocked.has(u), tap, look, frame, want, turned, warn, words() { $('dl').k = ''; drawList(); draw(); if ((m || over || {}).open) drawMsgs(); if (card === 'in') $('dask').id2 = ''; else if (card === 'tap') shut(); },
     live() { B().setMe({ f: girl ? 1 : 0, b: off ? 1 : null }); drawList(); }, tick() { drawList(); }, leave: () => { if (ask) stopAsk(''); if (m) { B().fast(m.id, { q: 1 }); end('', 1); } }, request
   };
 }

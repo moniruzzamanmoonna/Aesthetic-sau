@@ -40,7 +40,8 @@ function makeCafe(scene, calm) {
   return {
     seats, mama: () => new T.Vector3(RX - 0.32, Y + 1.95, 0.6), on: v => { g.visible = v; },
     // list: {key, me, seat, tea}. Returns where each head is, for the name labels
-    show(list, dt) {
+    show(list, dt, dark) {
+      glass.color.set(dark ? '#18223c' : '#bfe3ee');
       const live = new Set(); if (!calm) fans.forEach(f => { f.rotation.y += dt * 4; });
       const heads = list.map(p => { const s = seats[p.seat] || seats[0]; live.add(p.key); const f = people.get(p.key) || add(p.key, p.me, p.girl); f.m.position.set(s.x, -0.32, s.z); f.m.rotation.y = s.r; if (f.tea !== p.tea) { if (f.tea !== null) f.t = 0; f.tea = p.tea; } pose(f, dt); return new T.Vector3(s.x, Y + 1.62, s.z); });
       people.forEach((f, k) => { if (!live.has(k)) { g.remove(f.m); people.delete(k); } }); return heads;
