@@ -290,7 +290,7 @@ function buildWorld(D, scene) {
   const cells = new Map(), bagAt = (k, x, y) => { const id = k + '|' + Math.floor(x / 600) + '|' + Math.floor(y / 600); let b = cells.get(id); if (!b) cells.set(id, b = Bag()); return b; };
   const trim = { econ: '#e8f4f8', admin: '#8fb9cf', lib: '#fbeeba', vet: '#c9ccc8', aet: '#e3e5e4', tsc: '#b5654a', vetn: '#b5654a', whall: '#ffffff', blue: '#c9ced2', bank: '#b9bdb8', cream: '#f7efd8', agri: '#c3cfd8', peach: '#c3cfd8', teal: '#3f9d95' };
   let det = Bag(); const roofC = col('#c3beb1'), slab0 = col('#f3efe4'), tank = [], plinth = col('#a79a86');
-  const TANK = [-135.2, -34.2], FEST = /অনুষদ|অডিটোরিয়াম|বায়োটেক/, halls = [];
+  const TANK = [-135.2, -34.2], FEST = /অনুষদ|অডিটোরিয়াম|বায়োটেক|টিএসসি/, halls = [];
   W.places = []; const paved = [], posts = [], clear = [], late = [], doors = []; // things that block the walker, and spots kept free of trees
   const board = W.board = (x, y, e, nx, ny, w, h, f, tw = 1024) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: tex(tw, Math.round(tw * h / w), f), transparent: true, emissive: '#ffffff', emissiveIntensity: 0.0 })); m.position.set(x, e, -y); m.rotation.y = Math.atan2(nx, -ny); scene.add(m); return m; };
   const plate = (bg, fg, ...ln) => (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = h / (ln.length + 0.35); ln.forEach((t, i) => { g.font = `700 ${k * 0.72}px Roboto,"Noto Sans Bengali",Arial,sans-serif`; g.fillText(t, w / 2, k * (i + 0.72), w * 0.95); }); };
@@ -360,7 +360,7 @@ function buildWorld(D, scene) {
     const tn = tint[b.k] || ['#ffffff'], c = col(tn[(bi * 7 + p.length) % tn.length]);
     let cx = 0, cy = 0; p.forEach(a => { cx += a[0] / n; cy += a[1] / n; });
     const bag = bagAt(b.k + (/হল/.test(b.n || '') ? '*' : FEST.test(b.n || '') || /^(aet|vetn?|agri|peach)$/.test(b.k) ? '#' : ''), cx, cy), slab = trim[b.k] ? col(trim[b.k]) : slab0; det = bagAt('det', cx, cy);
-    b.c = [cx, cy]; b.top = top; if (/অডিটোরিয়াম/.test(b.n || '')) halls.push({ p, base, top: top + 0.95, big: b.k === 'aud' });
+    b.c = [cx, cy]; b.top = top; if (/অডিটোরিয়াম|টিএসসি/.test(b.n || '')) halls.push({ p, base, top: top + 0.95, big: /aud|tsc/.test(b.k) });
     for (let i = 0; i < n; i++) {
       const a = p[i], q = p[(i + 1) % n], dx = q[0] - a[0], dy = q[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.05) continue;
       const nr = [dy / L, 0, dx / L], u = L < 1.8 ? 0.02 : Math.max(1, Math.round(L / 3.4));
@@ -402,7 +402,7 @@ function buildWorld(D, scene) {
     }
   });
   // night: only the halls and the July 36 gate are lit. Each hall window is lit or dark on its own, warm or white. PANES are the glass areas in a 128 px tile
-  const win = { value: 0 }, fest = { value: 0 }, mm = {}, PANES = { fac: [[24, 38, 80, 52]], econ: [[23, 33, 40, 53], [65, 33, 40, 53]], econb: [[42, 35, 20, 45], [66, 35, 20, 45]], aet: [[30, 35, 9, 42], [41, 35, 9, 42], [78, 35, 9, 42], [89, 35, 9, 42]], vetn: [[30, 36, 74, 50]], vet: [[9, 26, 119, 56]], agri: [[36, 36, 27, 46], [66, 36, 26, 46]], peach: [[42, 36, 31, 46], [77, 36, 31, 46]], bank: [[24, 34, 40, 38], [76, 34, 40, 38]], hall: [[70, 36, 34, 30], [26, 26, 28, 62]], whall: [[66, 32, 40, 30], [22, 26, 24, 48]], blue: [[40, 33, 22, 49], [66, 33, 22, 49]], cream: [[80, 36, 36, 30], [36, 28, 26, 62]], white: [[24, 36, 80, 52]] };
+  const win = { value: 0 }, fest = { value: 0 }, mm = {}, PANES = { fac: [[24, 38, 80, 52]], econ: [[23, 33, 40, 53], [65, 33, 40, 53]], econb: [[42, 35, 20, 45], [66, 35, 20, 45]], aet: [[30, 35, 9, 42], [41, 35, 9, 42], [78, 35, 9, 42], [89, 35, 9, 42]], vetn: [[30, 36, 74, 50]], vet: [[9, 26, 119, 56]], agri: [[36, 36, 27, 46], [66, 36, 26, 46]], peach: [[42, 36, 31, 46], [77, 36, 31, 46]], bank: [[24, 34, 40, 38], [76, 34, 40, 38]], hall: [[70, 36, 34, 30], [26, 26, 28, 62]], whall: [[66, 32, 40, 30], [22, 26, 24, 48]], blue: [[40, 33, 22, 49], [66, 33, 22, 49]], cream: [[80, 36, 36, 30], [36, 28, 26, 62]], white: [[24, 36, 80, 52]], tsc: [[34, 36, 60, 48]] };
   const lit = (o, on, wash, glow0 = win) => { const m = new T.MeshLambertMaterial({ vertexColors: true, ...o, emissive: '#ffffff' }); m.onBeforeCompile = q => {
     q.uniforms.win = glow0; q.uniforms.on = { value: on }; q.uniforms.wash = { value: wash };
     q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float win,on,wash;').replace('#include <emissivemap_fragment>', `vec3 lamp=vec3(0.);

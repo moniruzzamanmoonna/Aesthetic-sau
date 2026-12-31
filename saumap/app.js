@@ -110,6 +110,14 @@ function start(D) {
     return { p: p.filter((_, i) => i % 3 === 2), node: at[2] };
   };
 
+  // a rickshaw's way: the road's corners and kinks smoothed out, one line a little to the left of the middle wherever there is room, so that it runs straight
+  const lane = p => {
+    if (p.length < 2) return p; const q = [p[0].slice()]; for (let i = 1; i < p.length; i++) { const [a, b] = p[i - 1], [c, d] = p[i], n = Math.max(1, Math.round(Math.hypot(c - a, d - b) / 1.5)); for (let k = 1; k <= n; k++) q.push([a + (c - a) * k / n, b + (d - b) * k / n]); }
+    const blur = (get, put, w, times) => { for (let t = 0; t < times; t++) { const v = q.map((_, i) => { const m = Math.min(w, i, q.length - 1 - i); let s = 0; for (let k = -m; k <= m; k++) s += get(i + k); return s / (2 * m + 1); }); v.forEach((x, i) => put(i, x)); } };
+    const X = q.map(a => a[0]), Y = q.map(a => a[1]), raw = q.map(a => a.slice()); blur(i => X[i], (i, x) => { X[i] = x; }, 4, 3); blur(i => Y[i], (i, x) => { Y[i] = x; }, 4, 3);
+    const side = X.map((x, i) => { const j = Math.min(X.length - 1, i + 1), k = Math.max(0, i - 1), l = Math.hypot(X[j] - X[k], Y[j] - Y[k]) || 1; return [-(Y[j] - Y[k]) / l, (X[j] - X[k]) / l]; }), off = X.map((x, i) => { const u = x + side[i][0] * 1.1, v = Y[i] + side[i][1] * 1.1; return M(u, v) & 2 && !depth(u, v, 0.9) ? 1.1 : 0; }); blur(i => off[i], (i, x) => { off[i] = x; }, 8, 2);
+    return X.map((x, i) => { const e = i > X.length - 3 ? 0 : off[i], a = [x + side[i][0] * e, Y[i] + side[i][1] * e]; return !depth(a[0], a[1], 1) ? a : !depth(x, Y[i], 1) ? [x, Y[i]] : raw[i]; });
+  };
   // ---------- input
   const keys = {}, joy = { x: 0, y: 0 };
   const map = { ArrowUp: 'f', KeyW: 'f', ArrowDown: 'b', KeyS: 'b', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r', ShiftLeft: 'run', ShiftRight: 'run' };
@@ -191,7 +199,7 @@ function start(D) {
   const go = pl => {
     if (ext.race) return; if (mode === 'bus') { $('places').hidden = true; return hint(tr('বাসে আছো। আগে "বাস থেকে নামো" চাপো।'), 4000); } if (ext.led) { $('places').hidden = true; return ext.duo.want(pl); } if (ext.lock) { $('places').hidden = true; return hint(tr('এখন রিকশা চালাচ্ছে অন্যজন। নিজে চালাতে আগে "হাঁটা", তারপর "রিকশা" চাপো।'), 5000); }
     $('places').hidden = true; if (mode === 'top' || mode === 'intro' || mode === 'drone' || mode === 'cafe' || mode === 'kick') setMode(prev);
-    const w = toRoad(prev === 'ride' ? 0.8 : 0.35), s = w ? w.node : W.nearNode(P.x, P.y), r = route(s, pl.node); if (!w) { P.x = N[s][0]; P.y = N[s][1]; snap = true; } auto = { p: (w ? w.p : []).concat(r.p), i: 0, pl, st: 0 }; yaw = 0; hint(pn(pl.name) + tr(' যাচ্ছি। নিজে চালাতে যেকোনো দিকে চাপ দাও।'), 5000);
+    const w = toRoad(prev === 'ride' ? 0.8 : 0.35), s = w ? w.node : W.nearNode(P.x, P.y), r = route(s, pl.node); if (!w) { P.x = N[s][0]; P.y = N[s][1]; snap = true; } const way = (w ? w.p : []).concat(r.p); auto = { p: prev === 'ride' ? lane([[P.x, P.y]].concat(way)) : way, i: 0, pl, st: 0 }; yaw = 0; hint(pn(pl.name) + tr(' যাচ্ছি। নিজে চালাতে যেকোনো দিকে চাপ দাও।'), 5000);
   };
   $('gw').onclick = () => setMode('walk'); $('gr').onclick = () => setMode('ride'); $('mw').onclick = () => setMode('walk'); $('mr').onclick = () => setMode('ride');
   $('mt').onclick = () => setMode('top'); $('mini').onclick = () => setMode('top'); $('bt').onclick = () => setTod({ day: 'eve', eve: 'night', night: 'day' }[tod]);
@@ -278,10 +286,12 @@ function start(D) {
     let want = 0, dir = P.a;
     if (auto) {
       const p = auto.p; while (auto.i < p.length && Math.hypot(p[auto.i][0] - P.x, p[auto.i][1] - P.y) < (ride ? 3 : 1.8)) auto.i++;
+      if (ride) { let j = auto.i, b = 1e9; for (let i = auto.i; i < Math.min(p.length, auto.i + 9); i++) { const l = Math.hypot(p[i][0] - P.x, p[i][1] - P.y); if (l < b) { b = l; j = i; } } if (b < 6) auto.i = j; } // a corner cut short is not driven back to
       if (auto.i >= p.length) { hint(pn(auto.pl.name) + tr(' চলে এসেছি।'), 5000); auto = null; }
       else if (ride) { // looks a few metres ahead along the way, so corners become curves
-        let q = p[auto.i], x = P.x, y = P.y, left = auto.st > 0.15 ? 0 : 4.5; for (let i = auto.i; left &&  i < p.length; i++) { const l = Math.hypot(p[i][0] - x, p[i][1] - y); if (l >= left) { q = [x + (p[i][0] - x) * left / l, y + (p[i][1] - y) * left / l]; break; } left -= l; q = p[i]; [x, y] = p[i]; }
-        if (!(auto.st > 0.15)) { const h = Math.atan2(q[1] - P.y, q[0] - P.x), u = q[0] - Math.sin(h) * 1.1, v = q[1] + Math.cos(h) * 1.1; if (M(u, v) & 2 && !depth(u, v, 0.9)) q = [u, v]; } // keeps to the left of the road
+        let q = p[auto.i]; for (const far of auto.st > 0.15 ? [0] : [5, 3.6, 2.4]) { // as far ahead as the straight line there is free
+          let x = P.x, y = P.y, left = far; q = p[auto.i]; for (let i = auto.i; left && i < p.length; i++) { const l = Math.hypot(p[i][0] - x, p[i][1] - y); if (l >= left) { q = [x + (p[i][0] - x) * left / l, y + (p[i][1] - y) * left / l]; break; } left -= l; q = p[i]; [x, y] = p[i]; }
+          const u = q[0] - P.x, v = q[1] - P.y; if (![0.25, 0.5, 0.75, 1].some(k => depth(P.x + u * k, P.y + v * k, 0.95))) break; }
         dir = Math.atan2(q[1] - P.y, q[0] - P.x); const d = Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a)); want = (nitro.on > 0 ? 13 : 8) * Math.max(0.25, Math.min(1, 1.15 - Math.abs(d) * 0.9)); P.a += Math.max(-dt * 2, Math.min(dt * 2, d * (1 - Math.exp(-dt * 4)))); P.steer = Math.max(-0.45, Math.min(0.45, d * 0.8));
       } else { dir = Math.atan2(p[auto.i][1] - P.y, p[auto.i][0] - P.x); const off = Math.abs(Math.atan2(Math.sin(dir - P.a), Math.cos(dir - P.a))); want = 3.4 * (off > 1 ? 0.25 : off > 0.4 ? 0.6 : 1); P.a = lerpA(P.a, dir, 1 - Math.exp(-dt * 7)); }
     } else if (ride) {
@@ -316,9 +326,10 @@ function start(D) {
       const A = N[n.a], B = N[n.b], L = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1; n.t += n.v * dt / L; n.ph += n.v * dt * (n.rk ? 1.6 : 2.6);
       if (n.t >= 1) { n.t = 0; const o = adj[n.b].map(e => e[0]).filter(i => i !== n.a && W.inside(D.uni, N[i][0], N[i][1])); const nx = o.length ? o[(n.ph * 97 | 0) % o.length] : n.a; n.a = n.b; n.b = nx; return; }
       const a = Math.atan2(B[1] - A[1], B[0] - A[0]); n.h = n.h ? lerpA(n.h, a, Math.min(1, dt * 5)) : a;
-      const x = A[0] + (B[0] - A[0]) * n.t + Math.sin(n.h) * n.o, y = A[1] + (B[1] - A[1]) * n.t - Math.cos(n.h) * n.o; n.g.position.set(x, H(x, y) + 0.08, -y); n.g.rotation.y = n.h + Math.PI / 2;
+      const x = A[0] + (B[0] - A[0]) * n.t + Math.sin(n.h) * n.o, y = A[1] + (B[1] - A[1]) * n.t - Math.cos(n.h) * n.o; let h = n.h; if (n.rk) { const u = x - n.x, v = y - n.y, l = Math.hypot(u, v); if (l > 0.004 && l < 1) n.d = n.d == null ? n.h : lerpA(n.d, Math.atan2(v, u), Math.min(1, dt * 8)); n.x = x; n.y = y; h = n.d ?? n.h; } // a rickshaw points where it goes
+      n.g.position.set(x, H(x, y) + 0.08, -y); n.g.rotation.y = h + Math.PI / 2;
       if (n.hit > 0) { n.hit = Math.max(0, n.hit - dt); const u = 1 - n.hit / 1.8, o = Math.sin(Math.PI * Math.sqrt(u)); n.g.position.x += n.kx * o; n.g.position.z -= n.ky * o; if (n.rk && !calm && u < 0.5) n.g.rotation.y += u * 4 * Math.PI; }
-      n.g.visible = Math.hypot(x - cam.position.x, y + cam.position.z) < 160; if (n.g.visible) n.rk ? (tilt(n.g, x, y, n.h, 1), roll(n.g.userData, n.ph)) : swing(n.g.userData, n.ph, 0.55);
+      n.g.visible = Math.hypot(x - cam.position.x, y + cam.position.z) < 160; if (n.g.visible) n.rk ? (tilt(n.g, x, y, h, 1), roll(n.g.userData, n.ph)) : swing(n.g.userData, n.ph, 0.55);
     });
   };
   const cp = new T.Vector3(), ct = new T.Vector3(), look = new T.Vector3(); let snap = true, orb = 2.2, up = 0;

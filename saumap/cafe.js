@@ -33,6 +33,22 @@ function makeCafe(scene, calm) {
   const pose = (f, dt) => { // a sip takes 2.6 s
     f.t += dt; const s = f.t < 2.6 ? Math.min(1, f.t / 0.7, (2.6 - f.t) / 0.7) : 0, k = s * s * (3 - 2 * s); f.up.rotation.x = -0.45 - 0.7 * k; f.fore.rotation.x = -0.95 - 1.4 * k; f.fore.rotation.z = -0.55 * k; f.cp.rotation.x = 1.4 + 0.55 * k + 0.3 * Math.max(0, k - 0.8); f.u.b.rotation.copy(f.up.rotation); f.u.b.elbow.rotation.copy(f.fore.rotation);
   };
+  // festive lights: strings of small coloured bulbs that hang in bows along the walls and across the ceiling, and a warm lamp over every table. Two sets breathe by turns
+  const lamps = (() => {
+    const C = ['#ffb13d', '#ff4d5e', '#4fd07f', '#59b7ff', '#ffe08a'].map(c => new T.Color(c)), at = [], wire = [];
+    const bow = (x0, z0, x1, z1, y, sag, m) => { let o = null; const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 0.3); for (let i = 0; i <= n; i++) { const t = i / n, p = [x0 + (x1 - x0) * t, y - sag * Math.abs(Math.sin(t * m * Math.PI)), z0 + (z1 - z0) * t]; if (o) wire.push(...o, ...p); o = p; at.push([p[0], p[1] - 0.04, p[2]]); } };
+    for (const s of [-1, 1]) { bow(-RX + 0.2, s * (RZ - 0.2), RX - 0.2, s * (RZ - 0.2), 3.3, 0.38, 8); bow(s * (RX - 0.2), -RZ + 0.2, s * (RX - 0.2), RZ - 0.2, 3.3, 0.38, 5); }
+    for (const x of [-7.6, -3.9, 0, 3.7, 7.3]) bow(x, -RZ + 0.2, x, RZ - 0.2, HT - 0.09, 0.16, 4);
+    const w = new T.BufferGeometry(); w.setAttribute('position', new T.Float32BufferAttribute(wire, 3)); g.add(new T.LineSegments(w, new T.LineBasicMaterial({ color: '#2f3b33' })));
+    const b = new T.InstancedMesh(new T.SphereGeometry(0.034, 8, 6), new T.MeshBasicMaterial(), at.length), k = new T.Matrix4(); at.forEach((p, i) => { b.setMatrixAt(i, k.makeTranslation(...p)); b.setColorAt(i, C[i % 5]); }); b.frustumCulled = false; g.add(b);
+    const halo = (list, size, color) => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(list.flatMap(p => p[0]), 3)); q.setAttribute('color', new T.Float32BufferAttribute(list.flatMap(p => [p[1].r, p[1].g, p[1].b]), 3)); const o = new T.PointsMaterial({ map: RL.halo.map, vertexColors: true, size, sizeAttenuation: true, transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending }); const h = new T.Points(q, o); h.renderOrder = 5; g.add(h); return o; };
+    const set = [0, 1].map(s => halo(at.map((p, i) => [p, C[i % 5]]).filter((_, i) => i % 2 === s), 0.42)), warm = new T.Color('#ffd9a0'), bulb = new T.MeshBasicMaterial({ color: '#fff3d2' }), over = [];
+    for (const z of [2.3, -2.3]) for (const x of [-2, 1.8, -5.8, 5.4]) { const s = new T.Mesh(new T.CylinderGeometry(0.07, 0.24, 0.16, 16, 1, true), dark); s.material.side = T.DoubleSide; s.position.set(x, HT - 0.22, z); g.add(s); const l = new T.Mesh(new T.SphereGeometry(0.085, 12, 8), bulb); l.position.set(x, HT - 0.27, z); g.add(l); over.push([[x, HT - 0.32, z], warm]); }
+    halo(over, 1.5); // and its light on the table
+    const pm = new T.MeshBasicMaterial({ map: RL.halo.map, transparent: true, opacity: 0.35, depthWrite: false, fog: false, blending: T.AdditiveBlending }), pg = new T.PlaneGeometry(1, 1.7).rotateX(-Math.PI / 2), fg = new T.PlaneGeometry(4, 4.4).rotateX(-Math.PI / 2);
+    for (const [[x, , z]] of over) for (const [q, y] of [[pg, 0.792], [fg, 0.012]]) { const m = new T.Mesh(q, pm); m.position.set(x, y, z); m.renderOrder = 4; g.add(m); }
+    return t => set.forEach((o, i) => { o.opacity = 0.75 + 0.25 * Math.sin(t * 2.4 + i * Math.PI); });
+  })(); let glow = 0;
   // the television hangs over the aisle in front of my own table
   const tv = makeTV(2.3, 0.18), a0 = new T.Vector3(), a1 = new T.Vector3(); let hung = null, wasUp = null; g.add(tv);
   const aim = (s, a, up, cp, ct) => { const d = up ? 2.5 : 1.9, x = s.x - Math.sin(a + 0.35) * d, z = s.z - Math.cos(a + 0.35) * d; cp.set(Math.max(-RX + 0.4, Math.min(RX - 0.4, x)), Y + 1.75, Math.max(-RZ + 0.4, Math.min(RZ - 0.4, z))); ct.set(s.x + Math.sin(a) * 1.3, Y + (up ? 1.88 : 1.6), s.z + Math.cos(a) * 1.3); };
@@ -41,7 +57,7 @@ function makeCafe(scene, calm) {
     seats, mama: () => new T.Vector3(RX - 0.32, Y + 1.95, 0.6), on: v => { g.visible = v; },
     // list: {key, me, seat, tea}. Returns where each head is, for the name labels
     show(list, dt, dark) {
-      glass.color.set(dark ? '#18223c' : '#bfe3ee');
+      glass.color.set(dark ? '#18223c' : '#bfe3ee'); if (!calm) lamps(glow += dt);
       const live = new Set(); if (!calm) fans.forEach(f => { f.rotation.y += dt * 4; });
       const heads = list.map(p => { const s = seats[p.seat] || seats[0]; live.add(p.key); const f = people.get(p.key) || add(p.key, p.me, p.girl); f.m.position.set(s.x, -0.32, s.z); f.m.rotation.y = s.r; if (f.tea !== p.tea) { if (f.tea !== null) f.t = 0; f.tea = p.tea; } pose(f, dt); return new T.Vector3(s.x, Y + 1.62, s.z); });
       people.forEach((f, k) => { if (!live.has(k)) { g.remove(f.m); people.delete(k); } }); return heads;

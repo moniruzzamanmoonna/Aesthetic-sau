@@ -83,11 +83,11 @@ const Party = (() => {
     return parts;
   };
 
-  // The countdown to midnight: a small line that stays in view in every part of the map, below whatever stands at the top just then
+  // The countdown to midnight, in English in both languages: a small line that stays in view in every part of the map, below whatever stands at the top just then
   let pill = null, drawn = 0; const count = (now, mode) => {
     const left = MID - now - shift, on = left > 0 && left <= MID - DUSK; if (!on) { if (pill) { pill.remove(); pill = null; document.body.classList.remove('cd'); } return; } if (performance.now() - drawn < 200) return; drawn = performance.now();
     if (!pill) { pill = document.createElement('div'); pill.id = 'cd'; pill.setAttribute('role', 'timer'); pill.setAttribute('aria-live', 'off'); pill.append(document.createElement('span'), document.createElement('b')); document.body.append(pill); document.body.classList.add('cd'); }
-    const s = Math.ceil(left / 1000), h = s / 3600 | 0, m = (s / 60 | 0) % 60, two = n => bn(String(n).padStart(2, '0')), at = id => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; }, slim = mode === 'cafe' && innerWidth < 761, a = slim ? '' : tr('নতুন বছর আসতে'), b = slim ? (h ? bn(h) + ':' : '') + two(m) + ':' + two(s % 60) : (h ? bn(h) + tr('ঘ') + ' ' : '') + (h || m ? (h ? two(m) : bn(m)) + tr('মি') + ' ' : '') + (h || m ? two(s % 60) : bn(s)) + tr('সে');
+    const s = Math.ceil(left / 1000), h = s / 3600 | 0, m = (s / 60 | 0) % 60, two = n => String(n).padStart(2, '0'), at = id => { const e = document.getElementById(id), r = e && e.getBoundingClientRect(); return r && r.height ? r : null; }, slim = mode === 'cafe' && innerWidth < 761, a = slim ? '' : 'New Year in', b = slim ? (h ? h + ':' : '') + two(m) + ':' + two(s % 60) : (h ? h + 'h ' : '') + (h || m ? (h ? two(m) : m) + 'm ' : '') + (h || m ? two(s % 60) : s) + 's';
     if (pill.firstChild.textContent !== a) pill.firstChild.textContent = a; if (pill.lastChild.textContent !== b) pill.lastChild.textContent = b;
     const top = at('pk') || at('rh'), mid = mode === 'intro' || (top && (innerWidth > 760 || at('pk'))), w = at('where'), t = at('tr'), y = mid ? (top ? top.bottom + 6 : 12) : slim ? 14 : Math.max(w ? w.bottom : top ? top.bottom : 6, t && t.left < 230 && mode !== 'cafe' ? t.bottom : 0) + 6; pill.style.cssText = mid ? `left:50%;transform:translateX(-50%);top:${y}px` : `left:${slim ? 10 : 14}px;top:${y}px`;
   };
@@ -98,7 +98,7 @@ const Party = (() => {
     // called every frame after the people have moved; X: scene, H, cam, mode, hint, dawn (what to do when the night is over). Returns the extra light
     tick(now, dt, X) {
       count(now, X.mode()); const n = night(now); if (was !== n) { if (was !== null || n) X.turn(n); was = n; } if (!n) { if (parts) { parts.end(); parts = null; } return 0; }
-      const left = show ? 0 : MID - now - shift, big = left > 0 && left <= 10000 ? bn(Math.ceil(left / 1000)) : null; if (left > 10000) return 0;
+      const left = show ? 0 : MID - now - shift, big = left > 0 && left <= 10000 ? String(Math.ceil(left / 1000)) : null; if (left > 10000) return 0;
       if (!parts) { if (!FOLK) return 0; parts = make(X.scene, X.H); } if (parts.on !== (big == null) && big == null) { parts.on = true; X.hint(tr('হ্যাপি নিউ ইয়ার ২০২৭! আকাশে তাকাও।'), 7000); } return parts.tick(now, dt, X.cam, X.mode(), big);
     }
   };
