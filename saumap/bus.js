@@ -38,8 +38,6 @@ function makeBusBody(crest) {
   box(1.15, 0.36, 0.05, dark, 0, 1.12, z1 + 0.05); for (const y of [1.02, 1.12, 1.22]) box(1.05, 0.035, 0.04, '#a5222b', 0, y, z1 + 0.08); box(W * 2 + 0.04, 0.09, 0.05, yellow, 0, 0.75, z1 + 0.05); box(W * 2 + 0.04, 0.09, 0.05, green, 0, 0.66, z1 + 0.05); box(W * 2 + 0.06, 0.24, 0.16, '#dfe3e3', 0, 0.48, z1 + 0.04); box(0.52, 0.13, 0.03, '#f6f6f2', 0, 0.48, z1 + 0.14);
   const lens = new T.MeshBasicMaterial({ color: '#fff6d8' }), tail = new T.MeshBasicMaterial({ color: '#c81e1e' }), amber = new T.MeshBasicMaterial({ color: '#f09a1c' }), lamp = (m, w, h, x, y, z) => { const q = new T.Mesh(new T.BoxGeometry(w, h, 0.05), m); q.position.set(x, y, z); g.add(q); };
   for (const s of [-1, 1]) { box(0.5, 0.26, 0.05, '#2b3033', s * 0.92, 1, z1 + 0.05); lamp(lens, 0.2, 0.17, s * 0.82, 1, z1 + 0.08); lamp(amber, 0.12, 0.17, s * 1.04, 1, z1 + 0.08); lamp(tail, 0.14, 0.4, s * 1.08, 1.3, z0 - 0.04); lamp(amber, 0.14, 0.12, s * 1.08, 1.6, z0 - 0.04); box(0.05, 0.05, 0.62, white, s * (W + 0.04), roof - 0.1, z1 + 0.28); box(0.24, 0.46, 0.09, white, s * (W + 0.02), 2.78, z1 + 0.56); box(0.6, 0.02, 0.02, dark, s * 0.5, 1.56, z1 + 0.07).rotation.z = s * 0.5; }
-  // headlights: they burn with the rickshaws' lamps (RLAMP), one halo and one long pool on the road each
-  for (const s of [-1, 1]) { const h = new T.Sprite(RL.halo), r = new T.Mesh(RL.pool, RL.road); h.position.set(s * 0.82, 1, z1 + 0.22); h.scale.setScalar(2.1); r.position.set(s * 0.95, 0.04, z1 - 1); r.scale.set(1.25, 1, 2); r.renderOrder = 5; g.add(h, r); }
   box(W * 2, 1.62, 0.08, white, 0, 1.2, z0); box(W * 2, 0.26, 0.09, green, 0, 1.5, z0 - 0.01); box(W * 2, 0.26, 0.09, yellow, 0, 1.24, z0 - 0.01); box(W * 2, 0.26, 0.09, green, 0, 0.98, z0 - 0.01); pane(W * 2 - 0.3, 0.98, 0, 2.52, z0 - 0.02, 0, back); box(W * 2, 0.24, 0.1, white, 0, roof - 0.08, z0); box(W * 2 + 0.04, 0.2, 0.14, '#dfe3e3', 0, 0.48, z0 - 0.04);
   // wheels: the front pair turns with the road
   const wheels = [], steer = [], wheel = (x, z, turn) => { const p = new T.Group(), w = new T.Group(); p.position.set(x, 0.52, z); p.add(w); M(new T.CylinderGeometry(0.52, 0.52, 0.29, 24).rotateZ(Math.PI / 2), '#17181a', 0, 0, 0, w); M(new T.CylinderGeometry(0.29, 0.29, 0.31, 16).rotateZ(Math.PI / 2), '#8d9396', 0, 0, 0, w); for (let i = 0; i < 4; i++) M(new T.BoxGeometry(0.32, 0.42, 0.05), '#5d6366', 0, 0, 0, w).rotation.x = i * Math.PI / 4; g.add(p); wheels.push(w); if (turn) steer.push(p); };
@@ -47,11 +45,8 @@ function makeBusBody(crest) {
   // five rows of two, by the windows, and the driver on the right
   const spots = [], seatAt = (x, z, c, w) => { box(w, 0.11, 0.46, c, x, 1.5, z); box(w, 0.66, 0.09, c, x, 1.85, z - 0.27); box(w - 0.12, 0.42, 0.32, '#4a5053', x, 1.25, z - 0.04); const q = new T.Group(); q.position.set(x, 0.66, z + 0.82); g.add(q); return q; };
   for (let r = 0; r < 5; r++) for (const s of [1, -1]) spots.push(seatAt(s * 0.76, z1 - 3.45 - r * 1.25, '#1f5f8f', 0.74));
-  { const q = seatAt(-0.66, z1 - 1.25, dark, 0.52), d = makePerson('#d9d4c3', '#3a3f45'); sit(d, q); d.userData.busy = true; d.userData.a.rotation.x = d.userData.b.rotation.x = -1.15; M(new T.TorusGeometry(0.22, 0.024, 6, 20), dark, -0.66, 1.86, z1 - 0.7).rotation.x = -0.9; box(W * 2 - 0.2, 0.3, 0.32, '#3b4144', 0, 1.42, z1 - 0.24); }
-  // two strips of light under the ceiling; at night seats, floor and dashboard shine a little, and the window band glows from outside
-  const WARM = new T.Color(0.86, 0.72, 0.5), strip = new T.MeshBasicMaterial({ color: '#d9dcd6' }), inner = [], shell = []; g.children.forEach(m => { if (m.isMesh && m.geometry.type === 'BoxGeometry' && m.material.isMeshLambertMaterial) (Math.abs(m.position.x) < W - 0.2 && m.position.z < z1 - 0.12 && m.position.z > z0 + 0.1 ? inner : shell).push([m.material, m.material.color.clone(), m.material.emissive.clone()]); });
-  for (const s of [-1, 1]) { const m = new T.Mesh(new T.BoxGeometry(0.16, 0.03, len - 1.4), strip); m.position.set(s * 0.42, roof - 0.07, mid); g.add(m); }
-  g.userData = { wheels, steer, spots, light(on, inside) { strip.color.set(on ? '#fff4d6' : '#d9dcd6'); inner.forEach(([m, c, e]) => { if (on) m.emissive.copy(c).multiply(WARM); else m.emissive.copy(e); }); shell.forEach(([m, c, e]) => { if (on && inside) m.emissive.copy(c).multiply(WARM); else m.emissive.copy(e); }); tint.emissive.set(on && !inside ? '#b98a45' : '#000'); back.emissive.copy(tint.emissive); }, glass(inside) { tint.opacity = inside ? 0.1 : 0.6; back.opacity = inside ? 0.12 : 0.85; clear.opacity = inside ? 0.06 : 0.24; } }; return g;
+  { const q = seatAt(-0.66, z1 - 1.25, dark, 0.52), d = makePerson('#d9d4c3', '#3a3f45'); sit(d, q); d.userData.a.rotation.x = d.userData.b.rotation.x = -1.15; M(new T.TorusGeometry(0.22, 0.024, 6, 20), dark, -0.66, 1.86, z1 - 0.7).rotation.x = -0.9; box(W * 2 - 0.2, 0.3, 0.32, '#3b4144', 0, 1.42, z1 - 0.24); }
+  g.userData = { wheels, steer, spots, glass(inside) { tint.opacity = inside ? 0.1 : 0.6; back.opacity = inside ? 0.12 : 0.85; clear.opacity = inside ? 0.06 : 0.24; } }; return g;
 }
 
 function makeBus(X) {
@@ -128,18 +123,18 @@ function makeBus(X) {
   };
 
   // ---------- drawing
-  let body = null, inside = true, fresh = false, asked = false, trip = 0, lap = 0, seat = -1, shine = -1, now = { on: false }, told = 0, shown = 0; const men = new Map(), names = new Map();
+  let body = null, inside = true, fresh = false, asked = false, trip = 0, lap = 0, seat = -1, now = { on: false }, told = 0, shown = 0; const men = new Map(), names = new Map();
   const show = (b, dt) => {
     if (!b.on) { if (body) body.visible = false; return; } if (!body) { body = makeBusBody(W.crest); scene.add(body); }
     const c = Math.cos(b.a), s = Math.sin(b.a), h = (u, v) => W.H(b.x + c * u - s * v, b.y + s * u + c * v), f = h(BUS.base / 2, 0), r = h(-BUS.base / 2, 0), l = h(0, 1), g = h(0, -1); body.visible = Math.hypot(b.x - cam.position.x, b.y + cam.position.z) < 700; body.position.set(b.x, (f + r) / 2 + 0.08, -b.y); body.rotation.set(-Math.atan2(f - r, BUS.base), b.a + Math.PI / 2, Math.atan2(l - g, 2), 'YXZ');
-    body.userData.wheels.forEach(w => { w.rotation.x = b.d / 0.47; }); body.userData.steer.forEach(p => { p.rotation.y = b.s; }); { const k = A.dark() ? seat >= 0 && inside ? 2 : 1 : 0; if (k !== shine) { shine = k; body.userData.light(k > 0, k === 2); } }
+    body.userData.wheels.forEach(w => { w.rotation.x = b.d / 0.47; }); body.userData.steer.forEach(p => { p.rotation.y = b.s; });
   };
   const place = (man, i) => { const q = body.userData.spots[i]; if (man.parent !== q) { sit(man, q); } };
   const riders = () => others().filter(p => p.d.m === 'bus' && num(p.d.s) >= 0 && num(p.d.s) < BUS.seats), taken = () => new Set(riders().map(p => Math.floor(num(p.d.s))));
   const freeSeat = () => { const t = taken(); for (let i = 0; i < BUS.seats; i++) if (!t.has(i)) return i; return -1; };
   const drawRiders = b => {
     const live = new Set(), v = new T.Vector3(); if (b.on && !X.alone()) riders().forEach(p => {
-      live.add(p.key); const girl = num(p.d.f) === 1; let m = men.get(p.key); if (!m || m.girl !== girl) { if (m) m.man.removeFromParent(); m = { man: makePerson(...X.look(girl)), girl, e: m ? m.e : el('span', 'p') }; m.man.userData.busy = true; men.set(p.key, m); $('tags').append(m.e); m.e.onclick = () => X.tap(p.key); } const n = nameOf(p.d); if (m.n !== n) m.e.textContent = m.n = n; m.e.className = 'p f' + (girl ? 1 : 0); place(m.man, Math.floor(num(p.d.s)));
+      live.add(p.key); const girl = num(p.d.f) === 1; let m = men.get(p.key); if (!m || m.girl !== girl) { if (m) m.man.removeFromParent(); m = { man: makePerson(...X.look(girl)), girl, e: m ? m.e : el('span', 'p') }; men.set(p.key, m); $('tags').append(m.e); m.e.onclick = () => X.tap(p.key); } const n = nameOf(p.d); if (m.n !== n) m.e.textContent = m.n = n; m.e.className = 'p f' + (girl ? 1 : 0); place(m.man, Math.floor(num(p.d.s)));
       m.man.getWorldPosition(v); v.y += 1.8; const d = v.distanceTo(cam.position); v.project(cam); const on = body.visible && v.z < 1 && Math.abs(v.x) < 1.1 && d < 60; m.e.style.display = on ? '' : 'none'; if (on) m.e.style.transform = `translate(${(v.x + 1) / 2 * innerWidth | 0}px,${(1 - v.y) / 2 * innerHeight - 14 | 0}px) translateX(-50%)`;
     });
     men.forEach((m, k) => { if (!live.has(k)) { m.man.removeFromParent(); m.e.remove(); men.delete(k); } });

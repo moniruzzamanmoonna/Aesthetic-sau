@@ -11,10 +11,10 @@ async function load() {
   $('lt').textContent = tr('ক্যাম্পাস বানানো হচ্ছে…');
   await Promise.race([Promise.all([document.fonts.load('700 40px "Noto Sans Bengali"', 'সিকৃবি ১'), document.fonts.load('700 40px Roboto', 'SAU')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {});
   await new Promise(r => setTimeout(r, 30));
-  start(JSON.parse(await new Blob(parts).text()));
+  await start(JSON.parse(await new Blob(parts).text()));
 }
 
-function start(D) {
+async function start(D) {
   const cv = $('v');
   let R;
   try { R = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); }
@@ -51,9 +51,10 @@ function start(D) {
   };
   const X0 = D.x0, Y0 = D.y0, MW = (D.nx - 1) * D.s, MH = (D.ny - 1) * D.s, X1 = X0 + MW, Y1 = Y0 + MH;
   const sd = new T.Vector3(); let tod = 'day';
-  const W = buildWorld(D, scene), { H, M } = W;
-  // on New Year's night it stays dark (party.js)
-  let clk = null; const clock = () => clk ? clk() : Date.now(), setTod = k => { if (Party.night(clock())) k = 'night'; tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; u.cl.value = t.c || 1; u.mo.value = k === 'night' ? 1 : 0; W.lampMat.emissiveIntensity = t.l; W.lit(t.g || 0); W.fest(k === 'night' && Party.night(clock()) ? 1 : 0); $('bt').textContent = { day: tr('বিকাল করো'), eve: tr('রাত করো'), night: tr('দিন করো') }[k]; };
+  // the work of opening comes in short pieces with a breath between them; n is the share done
+  let t0 = performance.now(); const say = n => { $('lt').textContent = tr('ক্যাম্পাস বানানো হচ্ছে…') + ' ' + bn(Math.round(n * 100)) + '%'; }, pause = async n => { say(n * 0.6); if (performance.now() - t0 < 30) return; await new Promise(r => setTimeout(r)); t0 = performance.now(); };
+  const W = await buildWorld(D, scene, pause), { H, M } = W; await pause(1);
+  const setTod = k => { tod = k; const t = TOD[k], u = sky.material.uniforms; u.a.value.set(t.a); u.b.value.set(t.b); u.sc.value.set(t.sun); sd.set(...t.d).normalize(); u.s.value.copy(sd); scene.fog.color.set(t.fog); sun.color.set(t.sun); sun.intensity = t.si; hemi.color.set(t.hs); hemi.groundColor.set(t.hg); hemi.intensity = t.hi; u.cl.value = t.c || 1; u.mo.value = k === 'night' ? 1 : 0; W.lampMat.emissiveIntensity = t.l; W.lit(t.g || 0); $('bt').textContent = { day: tr('বিকাল করো'), eve: tr('রাত করো'), night: tr('দিন করো') }[k]; };
   setTod('day');
 
   // ---------- routing on the real road network
@@ -174,7 +175,6 @@ function start(D) {
     const j = k > 0.5 ? (i + 1) % L.length : i; if (drone.i !== j || drone.fresh) { drone.i = j; drone.fresh = false; $('wn').textContent = pn(L[j].name); $('ws').textContent = tr('ড্রোন ভিউ ') + bn(j + 1) + '/' + bn(L.length); }
   };
   const ext = { lock: false, path: null, race: null, frame: null }; // set by live.js while a race is on
-  clk = () => ext.clock ? ext.clock() : Date.now();
   // the side buttons fade to half after 10 s, and come back when touched
   let dimT; const wake = () => { $('side').classList.remove('dim'); clearTimeout(dimT); if ($('more').hidden) dimT = setTimeout(() => $('side').classList.add('dim'), 10000); };
   // everything but the four main buttons sits behind the three dots; a choice or a touch anywhere else closes them
@@ -332,9 +332,9 @@ function start(D) {
       n.g.visible = Math.hypot(x - cam.position.x, y + cam.position.z) < 160; if (n.g.visible) n.rk ? (tilt(n.g, x, y, h, 1), roll(n.g.userData, n.ph)) : swing(n.g.userData, n.ph, 0.55);
     });
   };
-  const cp = new T.Vector3(), ct = new T.Vector3(), look = new T.Vector3(); let snap = true, orb = 2.2, up = 0;
+  const cp = new T.Vector3(), ct = new T.Vector3(), look = new T.Vector3(); let snap = true, orb = 2.2;
   const camera = dt => {
-    let k = 1 - Math.exp(-dt * 5); up += (Party.up - up) * (1 - Math.exp(-dt * 1.2));
+    let k = 1 - Math.exp(-dt * 5);
     if (mode === 'intro') { if (!calm) orb += dt * 0.035; cp.set(-10 + Math.cos(orb) * 215, 105, 20 - Math.sin(orb) * 215); ct.set(-10, innerWidth > innerHeight ? -45 : -60, 20); snap = true; }
     else if (mode === 'top') { cp.set(top.x, top.d, -top.y + top.d * 0.35); ct.set(top.x, 0, -top.y); k = 1 - Math.exp(-dt * 7); }
     else if (mode === 'cafe') { if (performance.now() - lastDrag > 4000 && !ptr.size) yaw *= Math.exp(-dt); ext.cafe.eye(yaw, pitch, cp, ct); k = 1 - Math.exp(-dt * 8); }
@@ -349,7 +349,7 @@ function start(D) {
       const a = P.cam + yaw, hy = H(P.x, P.y) + (mode === 'bus' ? 2.5 : mode === 'ride' ? 1.7 : 1.55); let d = dist;
       const at = q => [P.x - Math.cos(a) * Math.cos(pitch) * q, P.y - Math.sin(a) * Math.cos(pitch) * q];
       for (let q = 0.8; q <= dist; q += 0.4) { const [x, y] = at(q); if (blocked(x, y, hy + Math.sin(pitch) * q) || leafy(x, y, hy + Math.sin(pitch) * q)) { d = Math.max(0.9, q - 0.5); break; } }
-      const [x, y] = at(d); cp.set(x, Math.max(hy + Math.sin(pitch) * d + 0.25, H(x, y) + 0.5), -y); ct.set(P.x + Math.cos(a) * 2, hy + up * d * 0.27, -(P.y + Math.sin(a) * 2)); k = 1 - Math.exp(-dt * 12);
+      const [x, y] = at(d); cp.set(x, Math.max(hy + Math.sin(pitch) * d + 0.25, H(x, y) + 0.5), -y); ct.set(P.x + Math.cos(a) * 2, hy, -(P.y + Math.sin(a) * 2)); k = 1 - Math.exp(-dt * 12);
     }
     if (snap) { cam.position.copy(cp); look.copy(ct); snap = mode === 'intro'; } else { cam.position.lerp(cp, k); look.lerp(ct, k); }
     cam.lookAt(look); sky.position.copy(cam.position);
@@ -374,14 +374,29 @@ function start(D) {
     if (mode === 'walk' && last - met > 25000 && npc.some(n => !n.rk && n.g.visible && Math.hypot(n.g.position.x - P.x, n.g.position.z + P.y) < 2.4)) { met = last; Snd.say('obostha'); } // somebody passing says hello
     if (ride && v > 2.5 && !ext.lock && last - rang > 4500) { const c = Math.cos(P.a), s = Math.sin(P.a), near = (x, y) => { const u = (x - P.x) * c + (y - P.y) * s; return u > 1.5 && u < 13 && Math.abs((y - P.y) * c - (x - P.x) * s) < 1.8; }; if (npc.some(n => n.g.visible && near(n.g.position.x, -n.g.position.z)) || (ext.near && ext.near(near))) { rang = last; Snd.play('bell', { vol: 0.55, same: 1 }); setTimeout(() => Snd.say('shoren', { gap: 12 }), 500); } }
   };
-  let glowed = 0; const feast = { scene, H, cam, mode: () => mode, hint, turn: n => { $('bt').hidden = n; setTod(n ? 'night' : 'day'); } };
-  const frame = (dt) => { W.verge.tick(cam, dt); FOLK.tick(cam, performance.now() / 1000); if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); nitroTick(dt); if (ext.frame) ext.frame(dt); const glow = Party.tick(clock(), dt, feast); W.twinkle(last / 1000); if (glow || glowed) hemi.intensity = TOD[tod].hi + glow; glowed = glow; sounds(); W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top' && mode !== 'cafe' && mode !== 'kick') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
+  // the shadows are drawn on every second frame, on phones every third; none in the cafeteria, which casts none
+  R.shadowMap.autoUpdate = false; let shade = '';
+  const frame = (dt) => { W.verge.tick(cam, dt); if (mode === 'walk' || mode === 'ride') step(dt); actors(dt); camera(dt); nitroTick(dt); if (ext.frame) ext.frame(dt); sounds(); for (const m of W.fodder) m.visible = m.boundingSphere.center.distanceTo(cam.position) < 260; W.water.color.setHSL(0.42, 0.32, 0.27 + 0.015 * Math.sin(last / 900)); if (mode !== 'cafe' && (fr % (touch ? 3 : 2) === 0 || shade !== mode + tod)) { shade = mode + tod; R.shadowMap.needsUpdate = true; } R.render(scene, cam); drawTags(); if (mode !== 'intro' && mode !== 'top' && mode !== 'cafe' && mode !== 'kick') { drawMini(); if (fr % 20 === 0 && mode !== 'drone') where(); } fr++; };
   const loop = t => {
     const raw = (t - last) / 1000; last = t; frame(Math.min(0.05, raw || 0.016));
     // drop resolution when the device cannot keep up
-    if (raw < 0.5) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 50 && W.verge.less()) slow = 0; else if (slow > 50 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } }
+    if (raw < 0.5) { slow = raw > 0.034 ? slow + 1 : Math.max(0, slow - 1); if (slow > 25 && W.verge.less()) slow = 0; else if (slow > 25 && ratio > 0.8) { ratio = Math.max(0.75, ratio * 0.8); slow = 0; size(); } }
     if (!window.__hold) requestAnimationFrame(loop);
   };
+  // Shaders are compiled and shapes handed to the graphics card before the first picture, a few at a time: otherwise the page stands still at the start, and again whenever something new comes into view. Phones take only what is near the start.
+  const warm = async () => {
+    camera(0.01); cam.updateMatrixWorld(); scene.updateMatrixWorld(); if (R.extensions.has('KHR_parallel_shader_compile')) await Promise.race([R.compileAsync(scene, cam), new Promise(r => setTimeout(r, 8000))]);
+    const all = [], lights = [hemi, sun], v = new T.Vector3(), away = o => { const b = o.boundingSphere || o.geometry.boundingSphere; v.copy(b ? b.center : v.set(0, 0, 0)).applyMatrix4(o.matrixWorld); return v.distanceTo(cam.position) - (b ? b.radius : 0) > 350; };
+    scene.traverseVisible(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && !(touch && away(o))) all.push(o); });
+    const mask = cam.layers.mask; lights.forEach(l => l.layers.enable(5));
+    for (let i = 0; i < all.length;) {
+      const l = []; for (let n = 0; i < all.length && l.length < 60 && n < 120000; i++) { const o = all[i], g = o.geometry; n += (g.index ? g.index.count : g.attributes.position.count) * (o.isInstancedMesh ? 0.1 * o.count : 1); l.push([o, o.layers.mask, o.frustumCulled]); o.layers.set(5); o.frustumCulled = false; }
+      try { cam.layers.set(5); R.setViewport(0, 0, 8, 8); R.shadowMap.needsUpdate = true; R.render(scene, cam); } finally { cam.layers.mask = mask; for (const [o, m, f] of l) { o.layers.mask = m; o.frustumCulled = f; } }
+      say(0.65 + 0.35 * i / all.length); await new Promise(r => setTimeout(r));
+    }
+    lights.forEach(l => l.layers.disable(5));
+  };
+  try { await warm(); } catch (e) { console.warn(e); } size(); snap = true;
   const hot = window.claude && window.claude.hot;
   const back = d => { if (d && isFinite(d.x) && isFinite(d.y)) { P.x = d.x; P.y = d.y; P.a = +d.a || 0; if (d.m === 'walk' || d.m === 'ride') setMode(d.m); } };
   hot && hot.snapshot && hot.snapshot(() => ({ x: P.x, y: P.y, a: P.a, m: mode === 'intro' ? 'intro' : prev }));

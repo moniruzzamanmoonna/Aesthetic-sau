@@ -27,7 +27,7 @@ function makeFight(X) {
     });
   };
   const bar = () => { const h = $('hp'), on = hurt > 0 && (A.mode() === 'walk' || A.mode() === 'ride'); if (h.hidden === on) h.hidden = !on; if (on) h.style.setProperty('--h', (1 - hurt / FULL) * 100 + '%'); };
-  const throwArm = (u, t, right) => { const k = t / 320; if (k < 0 || k > 1) return; u.fist = performance.now(); const s = Math.sin(Math.PI * Math.min(1, k * 1.15)), q = right ? u.a : u.b; q.rotation.x = -1.65 * s; q.rotation.z = (right ? 1 : -1) * 0.12 * s; q.elbow.rotation.x *= 1 - s; u.body.rotation.y = (right ? 1 : -1) * 0.45 * s; };
+  const throwArm = (u, t, right) => { const k = t / 320; if (k < 0 || k > 1) return; const s = Math.sin(Math.PI * Math.min(1, k * 1.15)), q = right ? u.a : u.b; q.rotation.x = -1.65 * s; q.rotation.z = (right ? 1 : -1) * 0.12 * s; u.body.rotation.y = (right ? 1 : -1) * 0.45 * s; };
   const rest = u => { u.body.rotation.y = 0; u.a.rotation.z = u.b.rotation.z = 0; };
   $('fb').addEventListener('pointerdown', e => { e.preventDefault(); punch(); }); $('fb').onclick = e => { if (!e.detail) punch(); };
   return {

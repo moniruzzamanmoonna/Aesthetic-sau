@@ -88,7 +88,7 @@ const makeVerge = o => {
     for (const l of m.values()) {
       const q = new T.InstancedMesh(g, mat, l.length); l.sort((a, b) => hash(a.x, a.y, 5) - hash(b.x, b.y, 5)); // mixed, so that a lower count thins evenly
       l.forEach((t, i) => { O.position.set(t.x, t.z, -t.y); O.rotation.set(t.rx || 0, t.r || 0, t.rz || 0); O.scale.set(t.s * (t.w || 1), t.s * (t.h || 1), t.s * (t.w || 1)); O.updateMatrix(); q.setMatrixAt(i, O.matrix); q.setColorAt(i, t.c); });
-      q.castShadow = shadow; q.receiveShadow = true; q.computeBoundingSphere(); scene.add(q); all.push({ q, n: l.length, far, thin, x: q.boundingSphere.center.x, y: q.boundingSphere.center.z, r: q.boundingSphere.radius });
+      q.castShadow = shadow; q.receiveShadow = true; q.computeBoundingSphere(); scene.add(q); if (thin) q.count = Math.ceil(l.length * share); all.push({ q, n: l.length, far, thin, x: q.boundingSphere.center.x, y: q.boundingSphere.center.z, r: q.boundingSphere.radius });
     }
   };
   const FAR = touch ? 34 : 50, stats = {};
@@ -113,7 +113,7 @@ const makeVerge = o => {
       const least = (x, y, l) => { let m = 1e9; for (const s of l) { const e = segD(x, y, s[0], s[1]) - s[2]; if (e < m) m = e; } return m; };
       const open = (x, y, q) => !(bare(x, y) & 1) && !keep(x, y) && !q.pave.some(p => o.inside(p, x, y)) && !(least(x, y, q.walk) < 1.05);
       const paint = (x, y, l) => { const c = tint(x, y), k = noise(x * 0.35 + 40, y * 0.35), d = hash(x, y, 9); C.copy(c).multiplyScalar(l * (0.92 + d * 0.28)); if (k > 0.62) C.lerp(straw, (k - 0.62) * 1.5 * d); return C.clone(); };
-      for (let gy = box[1]; gy < box[3]; gy += step) for (let gx = box[0]; gx < box[2]; gx += step) {
+      const row = gy => { for (let gx = box[0]; gx < box[2]; gx += step) {
         const x = gx + (hash(gx, gy) - 0.5) * step, y = gy + (hash(gx, gy, 1) - 0.5) * step, q = square(x, y); if (!q.way.length) continue; const w = least(x, y, q.way); if (w > 21) continue; const e = least(x, y, q.road); /* metres from the road's edge, below zero on it */ if (e < 0.02 || !open(x, y, q)) continue; const h = hash(gx, gy, 2), k = noise(x * 0.22, y * 0.22), z = H(x, y);
         if (e < 0.95) { // the bare shoulder: pebbles, and grass creeping in from the lawn
           if (h < 0.16) peb.push({ x, y, z: z + 0.035, s: 0.018 + hash(gx, gy, 3) ** 3 * 0.055, h: 0.6, r: h * 40, c: [rock, brick, sand][(hash(gx, gy, 4) * 2.6) | 0] }); else if (h > 1.12 - e * 0.62 - k * 0.2) grass[0].push({ x, y, z: z + 0.02, s: 0.07 + k * 0.07, w: 1.5, r: h * 50, c: paint(x, y, 1) }); continue; }
@@ -122,20 +122,26 @@ const makeVerge = o => {
         if (t > 0.965) weeds[t > 0.985 ? 1 : 0].push({ x, y, z, s: 0.1 + hash(gx, gy, 7) * 0.12, r: h * 50, c: paint(x, y, 1.15) });
         else grass[t > 0.6 ? 1 : 0].push({ x, y, z: z - 0.01, s: (0.1 + k * 0.13 + hash(gx, gy, 7) * 0.06) * side, w: 1.35, r: h * 50, c: paint(x, y, 1.12) });
       }
+      };
+      const leaves = () => {
       // fallen leaves lie round the trunks, on the road too
       trunks.forEach(([x, y, r]) => { if (!near(x, y, 24)) return; const n = Math.round((touch ? 9 : 16) * r); for (let i = 0; i < n; i++) { const a = hash(x, y, i) * 6.2832, d = Math.sqrt(hash(x, y, i + 400)) * r * 1.5, X = x + Math.cos(a) * d, Y = y + Math.sin(a) * d; if (bare(X, Y) & 1 || keep(X, Y)) continue; const c = hash(x, y, i + 800); fall.push({ x: X, y: Y, z: H(X, Y) + 0.115, s: 0.045 + c * 0.03, r: a * 9, rz: c * 0.3 - 0.15, c: leafs[(c * leafs.length) | 0] }); } });
-      const gm = alive(lam(), 0.22, FAR); lay(tuft(7, 3, 0.05), gm, grass[0], 14, FAR); lay(tuft(9, 8, 0.042), gm, grass[1], 14, FAR);
-      const wm = alive(lam(), 0.05, FAR * 0.7); lay(weed(7, 4), wm, weeds[0], 28, FAR * 0.7); lay(weed(5, 6, true), wm, weeds[1], 28, FAR * 0.7);
-      const sm = alive(lam({ side: T.FrontSide }), 0, FAR * 0.5); lay(stone, sm, peb, 28, FAR * 0.5); lay(dry, alive(lam(), 0, FAR * 0.6), fall, 28, FAR * 0.6);
+      };
+      const gm = alive(lam(), 0.22, FAR), wm = alive(lam(), 0.05, FAR * 0.7), sm = alive(lam({ side: T.FrontSide }), 0, FAR * 0.5);
+      const last = [leaves, () => lay(tuft(7, 3, 0.05), gm, grass[0], 14, FAR), () => lay(tuft(9, 8, 0.042), gm, grass[1], 14, FAR), () => lay(weed(7, 4), wm, weeds[0], 28, FAR * 0.7), () => lay(weed(5, 6, true), wm, weeds[1], 28, FAR * 0.7),
+        () => lay(stone, sm, peb, 28, FAR * 0.5), () => lay(dry, alive(lam(), 0, FAR * 0.6), fall, 28, FAR * 0.6)];
+      // the ground plants grow in once the map is open, a few milliseconds per frame, so that nobody waits for them
+      let gy = box[1]; grow = () => { const t = performance.now(); while (gy < box[3]) { row(gy); gy += step; if (performance.now() - t > 4) return; } if (last.length) { last.shift()(); return; } count(); grow = null; };
       grown.forEach((l, k) => { if (!l.length) return; const [w, f] = tree(k); lay(w, lam({ side: T.FrontSide }), l.map(t => ({ ...t, c: white })), 90, 0, true, false); lay(f, alive(lam({ map: looks[[0, 1, 2, 0][k]], alphaTest: 0.45 }), 0.006, 0), l, 90, 0, true, false); });
-      Object.assign(stats, { grass: grass[0].length + grass[1].length, weeds: weeds[0].length + weeds[1].length, peb: peb.length, fall: fall.length, trees: grown.map(l => l.length), groups: all.length });
+      const count = () => Object.assign(stats, { grass: grass[0].length + grass[1].length, weeds: weeds[0].length + weeds[1].length, peb: peb.length, fall: fall.length, trees: grown.map(l => l.length), groups: all.length });
     },
     // each frame: the wind, and which cells are near enough to draw
-    tick(cam, dt) { if (!calm) time.value += dt; const p = cam.position; for (const a of all) if (a.far) a.q.visible = share > 0 && Math.hypot(a.x - p.x, a.y - p.z) < a.far + a.r && p.y < 60; },
+    tick(cam, dt) { if (grow) grow(); if (!calm) time.value += dt; const p = cam.position; for (const a of all) if (a.far) a.q.visible = share > 0 && Math.hypot(a.x - p.x, a.y - p.z) < a.far + a.r && p.y < 60; },
     // a slow device gets fewer plants on the ground; false when there is nothing left to save
     less() { if (share <= 0) return false; share = share > 0.6 ? 0.5 : share > 0.3 ? 0.25 : 0; for (const a of all) if (a.thin) a.q.count = Math.ceil(a.n * share); return true; }
   };
-  let share = 1; const cl = c => new T.Color(c), white = cl('#ffffff'), straw = cl('#c9b56a'), rock = cl('#a9a498'), brick = cl('#a05a44'), sand = cl('#c4ab82'), leafs = ['#a8763a', '#8a5a2c', '#c79a4a', '#6f4a28', '#94903f'].map(cl);
+  // phones begin with half the ground plants
+  let share = touch ? 0.5 : 1, grow = null; const cl = c => new T.Color(c), white = cl('#ffffff'), straw = cl('#c9b56a'), rock = cl('#a9a498'), brick = cl('#a05a44'), sand = cl('#c4ab82'), leafs = ['#a8763a', '#8a5a2c', '#c79a4a', '#6f4a28', '#94903f'].map(cl);
   const segNear = (a, b) => Math.max(a[0], b[0]) > box[0] - 5 && Math.min(a[0], b[0]) < box[2] + 5 && Math.max(a[1], b[1]) > box[1] - 5 && Math.min(a[1], b[1]) < box[3] + 5;
   return api;
 };

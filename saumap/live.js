@@ -91,7 +91,7 @@ async function startLive(A) {
     if (foe) { race.off = B.onFast(rid, (k, d) => { if (!race || k !== race.foe) return; race.seen = performance.now(); race.fd = d; if (num(d.h) > race.fh) { race.fh = num(d.h); const f = figs.get(k); if (f) thrown(f, k, 1); } race.fp = Math.max(race.fp, num(d.p)); if (d.f && !race.foeF) race.foeF = num(d.f); if (d.q) race.gone = 1; }); B.setMe({ o: null, busy: 1 }); }
   };
   const stop = () => { if (!race) return; race.off && race.off(); race = ext.race = ext.path = null; ext.lock = false; arrow.visible = arch.visible = false; $('rh').hidden = true; big(''); $('hud').classList.remove('racing'); if (B) B.setMe({ o: null, j: null, g: null, busy: null }); };
-  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? tr('তোমার সময় ') + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); if (m) Snd.play('clap', { same: 1, vol: 0.7 }); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? tr('আবার রেসে ডাকো') : tr('আবার চালাও'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); greet.after(r.foe, r.foeName, tr('সিকৃবি ম্যাপ'), 1); };
+  const finish = text => { const r = race, m = r.mine; $('rt').textContent = text; $('rd').textContent = (m ? tr('তোমার সময় ') + secs(m) : '') + (r.foeF ? (m ? ' · ' : '') + r.foeName + ': ' + secs(r.foeF) : ''); if (m) Snd.play('clap', { same: 1, vol: 0.7 }); const again = !!r.foe; stop(); $('rend').hidden = false; $('ra').textContent = again ? tr('আবার রেসে ডাকো') : tr('আবার চালাও'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; again ? offer(r.i) : begin(r.i); }; $('ra').focus(); if (again && m && r.foeF) askTalk(r); };
   $('rx').onclick = () => { endTalk(); $('rend').hidden = true; A.focus(); };
   // after a race both finished: talk on the Stranger page, only if both want to
   let talk = null, talkT;
@@ -136,7 +136,7 @@ async function startLive(A) {
 
   // ---------- penalty shootout: same invitation as a race, under a course number that no race has
   const PEN = 99, pen = ext.kick = makeKick({ W, P, A, scene, cam, calm: matchMedia('(prefers-reduced-motion:reduce)').matches, $, el, cut, big, fast: (r, o) => B && B.fast(r, o), onFast: (r, f) => B.onFast(r, f), free: () => { pit.leave(); },
-    done(r, text) { $('rt').textContent = text; $('rd').textContent = tr('তুমি {a} · {n} {b}', { a: bn(r.a), n: r.foeName, b: bn(r.b) }); $('ra').textContent = r.foe ? tr('আবার ডাকো') : tr('আবার খেলো'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; r.foe ? offer(PEN) : kickOff(); }; $('rend').hidden = false; $('ra').focus(); if (r.foe) askTalk(r); greet.after(r.foe, r.foeName, '', 1); } });
+    done(r, text) { $('rt').textContent = text; $('rd').textContent = tr('তুমি {a} · {n} {b}', { a: bn(r.a), n: r.foeName, b: bn(r.b) }); $('ra').textContent = r.foe ? tr('আবার ডাকো') : tr('আবার খেলো'); $('ra').onclick = () => { endTalk(); $('rend').hidden = true; r.foe ? offer(PEN) : kickOff(); }; $('rend').hidden = false; $('ra').focus(); if (r.foe) askTalk(r); } });
   const kickOff = (rid, foe, foeName, side) => { if (duo.on) duo.leave(); open(null); endTalk(); for (const i of ['ask', 'wait', 'rend']) $(i).hidden = true; if (!foe) cancel(); else B.setMe({ o: null }); pit.join({ rid, foe, foeName, side }); };
   // Two goals, so at most two shootouts at a time; everybody else waits in line and can walk about meanwhile.
   // Each match has one entry in the line (the caller's); the opponent's entry only says that they are still there. An entry without a sign of life for 25 s no longer counts.
@@ -175,7 +175,6 @@ async function startLive(A) {
     };
   })();
   // ---------- going round together with one chosen person
-  ext.clock = () => B ? B.now() : Date.now();
   const bus = ext.bus = makeBus({ W, P, A, N, scene, cam, ext, $, el, num, nameOf, others: () => others(), alone: () => alone, look: g => LOOK(g), tap: k => duo.tap(k), key: () => B && B.key, now: () => B ? B.now() : Date.now(), B: () => B, sheet: id => open(id), busy: () => pit.on || pen.on || duo.busy && ext.lock });
   const cars = ext.cars = makeTraffic({ W, P, A, scene, cam, ext, num, others: () => others(), alone: () => alone, now: () => B ? B.now() : Date.now() });
   const tunes = makeTunes({ $, cam, tv: () => A.mode() === 'cafe' ? room && room.tv : bus.tv, now: () => B ? B.now() : Date.now(), focus: () => A.focus(), where: () => A.mode() === 'cafe' ? 'cafe' : bus.seat >= 0 ? 'bus' : '' }); Snd.spoken = s => tunes.duck(s * 1000 + 300);
@@ -285,11 +284,9 @@ async function startLive(A) {
       struck(f, k); if (race) race.hits++; else if (B) tell(k, '');
     });
   };
-  const hearHits = () => { if (alone) return; greet.hear(); if (race) return; if (A.mode() === 'cafe') others().forEach(p => { const h = p.d.h; if (!h || h.to !== 'cafe' || p.d.m !== 'cafe' || String(h.id)[0] !== '%' || heard.has(h.id)) return; heard.add(h.id); callOut(p.key, parseInt(String(h.id)[1], 36)); }); fight.hear(); others().forEach(p => { const h = p.d.h; if (!h || h.to !== B.key || String(h.id)[0] === '*' || heard.has(h.id)) return; heard.add(h.id); const f = figs.get(p.key); if (!f || f.x == null) return; if (String(h.id)[0] !== '!') thrown(f, p.key, 1); else if (A.mode() === 'ride' && performance.now() - f.hit > 1200) struck(f, p.key); }); };
+  const hearHits = () => { if (race || alone) return; if (A.mode() === 'cafe') others().forEach(p => { const h = p.d.h; if (!h || h.to !== 'cafe' || p.d.m !== 'cafe' || String(h.id)[0] !== '%' || heard.has(h.id)) return; heard.add(h.id); callOut(p.key, parseInt(String(h.id)[1], 36)); }); fight.hear(); others().forEach(p => { const h = p.d.h; if (!h || h.to !== B.key || String(h.id)[0] === '*' || heard.has(h.id)) return; heard.add(h.id); const f = figs.get(p.key); if (!f || f.x == null) return; if (String(h.id)[0] !== '!') thrown(f, p.key, 1); else if (A.mode() === 'ride' && performance.now() - f.hit > 1200) struck(f, p.key); }); };
   // fists on foot, see fight.js
   const fight = ext.fight = makeFight({ P, A, cam, ext, $, el, num, nameOf, figs, peers: () => others(), key: () => B && B.key, off: () => alone || pit.on || pen.on, tell: (k, m) => B && tell(k, m), score: (k, n) => point(k, n, 1), soon: () => { sentAt = 0; } });
-  // New Year's greetings, see greet.js
-  const greet = ext.greet = makeGreet({ P, A, cam, $, el, others: () => alone ? [] : others(), nameOf, uidOf: k => uidOf(k), figs, tell, live: () => !!B, key: () => B && B.key, now: () => ext.clock(), mid: Party.mid, night: () => Party.night(ext.clock()), blocked: u => duo.blocked(u), busy: () => !!race || pit.on || !!pen.on });
   const drawPeers = dt => {
     const live = new Set();
     others().slice(0, 20).forEach(p => {
@@ -308,7 +305,7 @@ async function startLive(A) {
   let room = null, seat = 0, teas = 0, chat = [], offChat = null, saidAt = 0, tagsC = [];
   // calls across the room: a button says a line, everybody inside hears it and sees it over the caller's head; the man at the counter answers.
   // It travels as h = {to: 'cafe', id: '%' + number of the line + letters}. The voices are v_c1, v_c2 and so on in sounds.json, his answers v_m1 to v_m4; a line without a voice is only read.
-  const CALLS = [['মামা, কেমন আছো?', 1], ['মামা, একটা চা দিও!', 2], ['মামা, একটা মুরগি দিয়া ভাত!', 2], ['মামা, চায়ে চিনি কম!', 2], ['মামা, তাড়াতাড়ি করো, ক্লাস আছে!', 3], ['মামা, বিলটা ওর কাছ থেকে নিও!', 4], ['কিরে, এতদিন কই ছিলি?', 0], ['আজকে কে খাওয়াবে?', 0], ['হ্যাপি নিউ ইয়ার!', 5]], MAMA = ['ভালো আছি মামা, বসো!', 'দিতেছি মামা, একটু বসো!', 'এই তো হইয়া গেছে মামা!', 'আচ্ছা মামা, লিখা রাখলাম!', 'হ্যাপি নিউ ইয়ার মামা! আসো, চা খাও!'];
+  const CALLS = [['মামা, কেমন আছো?', 1], ['মামা, একটা চা দিও!', 2], ['মামা, একটা মুরগি দিয়া ভাত!', 2], ['মামা, চায়ে চিনি কম!', 2], ['মামা, তাড়াতাড়ি করো, ক্লাস আছে!', 3], ['মামা, বিলটা ওর কাছ থেকে নিও!', 4], ['কিরে, এতদিন কই ছিলি?', 0], ['আজকে কে খাওয়াবে?', 0]], MAMA = ['ভালো আছি মামা, বসো!', 'দিতেছি মামা, একটু বসো!', 'এই তো হইয়া গেছে মামা!', 'আচ্ছা মামা, লিখা রাখলাম!'];
   const calls = []; let turn = 0, spoke = {}, mama = null, calledAt = -1e6;
   const voice = n => { const b = Snd.bank['v_' + n]; Snd.say(n, { gap: 0.3 }); return Math.max(1300, b ? b.duration * 1000 + 250 : 0); };
   const callOut = (key, i) => { if (CALLS[i] && calls.length < 4) calls.push([key, i]); };
@@ -316,13 +313,13 @@ async function startLive(A) {
     if (now < turn || !calls.length) return; const [key, i] = calls.shift(); if (key === null) { mama = { t: tr(MAMA[i]), to: now + 3500 }; turn = now + voice('m' + (i + 1)); return; }
     spoke[key] = { t: tr(CALLS[i][0]), to: now + 4000 }; turn = now + voice('c' + (i + 1)); if (CALLS[i][1]) calls.unshift([null, CALLS[i][1] - 1]);
   };
-  CALLS.forEach(([t], i) => { const b = el('button', '', tr(t)); b.type = 'button'; b.dataset.t = t; b.onclick = () => { const now = performance.now(); if (now - calledAt < 4000) { cmsg(tr('একটু থামো, আগেরটা শেষ হোক।')); setTimeout(() => cmsg(''), 2500); return; } calledAt = now; cmsg(''); callOut('me', i); if (B) tell('cafe', '%' + i.toString(36)); }; i === 8 ? $('cv').prepend(b) : $('cv').append(b); });
+  CALLS.forEach(([t], i) => { const b = el('button', '', tr(t)); b.type = 'button'; b.dataset.t = t; b.onclick = () => { const now = performance.now(); if (now - calledAt < 4000) { cmsg(tr('একটু থামো, আগেরটা শেষ হোক।')); setTimeout(() => cmsg(''), 2500); return; } calledAt = now; cmsg(''); callOut('me', i); if (B) tell('cafe', '%' + i.toString(36)); }; $('cv').append(b); });
   onLang(() => { for (const b of $('cv').children) b.textContent = tr(b.dataset.t); });
   const inCafe = () => others().filter(p => p.d.m === 'cafe' && !alone).slice(0, 31);
   const freeSeat = () => { const t = new Set(others().filter(p => p.d.m === 'cafe').map(p => num(p.d.s))); let i = 0; while (t.has(i) && i < 31) i++; return i; };
   const cafeFrame = dt => {
     const now = performance.now(); callTick(now);
-    const l = [{ key: 'me', me: true, seat, tea: teas, n: myName, girl: duo.girl, u: B ? uidOf(B.key) : '' }, ...inCafe().map(p => ({ key: p.key, seat: Math.max(0, Math.min(31, Math.floor(num(p.d.s)))), tea: num(p.d.e), girl: num(p.d.f) === 1, n: nameOf(p.d), u: uidOf(p.key) }))], h = room.show(l, dt, A.dark()); if (mama && mama.to > now) { l.push({ key: 'mama', n: tr('মামা'), said: mama.t }); h.push(room.mama()); } const t = B ? B.now() : 0;
+    const l = [{ key: 'me', me: true, seat, tea: teas, n: myName, girl: duo.girl, u: B ? uidOf(B.key) : '' }, ...inCafe().map(p => ({ key: p.key, seat: Math.max(0, Math.min(31, Math.floor(num(p.d.s)))), tea: num(p.d.e), girl: num(p.d.f) === 1, n: nameOf(p.d), u: uidOf(p.key) }))], h = room.show(l, dt); if (mama && mama.to > now) { l.push({ key: 'mama', n: tr('মামা'), said: mama.t }); h.push(room.mama()); } const t = B ? B.now() : 0;
     while (tagsC.length < l.length) { const e = el('span', 'p'), b = el('span', 'say'); $('tags').append(e, b); tagsC.push([e, b]); }
     tagsC.forEach(([e, b], i) => {
       const p = l[i]; if (!p) { e.style.display = b.style.display = 'none'; return; }
@@ -330,7 +327,7 @@ async function startLive(A) {
       if (e.textContent !== p.n) e.textContent = p.n; e.style.display = on && !p.me ? '' : 'none'; e.style.transform = `translate(${x}px,${y - 26}px) translateX(-50%)`; if (b.textContent !== s) b.textContent = s; b.style.display = on && s ? '' : 'none'; b.style.transform = `translate(${x}px,${y - 34}px) translate(-50%,-100%)`;
     });
   };
-  const cafeHead = () => { if (A.mode() !== 'cafe') return; $('cv').firstChild.hidden = !Party.night(ext.clock()); $('wn').textContent = tr('টিএসসি ক্যাফেটেরিয়া'); $('ws').textContent = tr('{n} জন বসে আছে', { n: bn(inCafe().length + 1) }); $('ct').textContent = teas ? tr('চা খাও ({n})', { n: bn(teas) }) : tr('চা খাও'); };
+  const cafeHead = () => { if (A.mode() !== 'cafe') return; $('wn').textContent = tr('টিএসসি ক্যাফেটেরিয়া'); $('ws').textContent = tr('{n} জন বসে আছে', { n: bn(inCafe().length + 1) }); $('ct').textContent = teas ? tr('চা খাও ({n})', { n: bn(teas) }) : tr('চা খাও'); };
   let shut = store.get('sau-chat') === '0', readTo = 0;
   const unread = () => { if (!shut) readTo = chat.reduce((m, c) => Math.max(m, num(c.at)), B ? B.now() : 0); const n = shut ? chat.filter(c => !c.own && num(c.at) > readTo).length : 0; $('co').textContent = tr('আড্ডা') + (n ? ' · ' + bn(n) : ''); };
   const fold = v => { unread(); shut = v; store.set('sau-chat', v ? '0' : '1'); $('chat').classList.toggle('shut', v); unread(); };
@@ -345,7 +342,7 @@ async function startLive(A) {
   ext.cafe = {
     turn(v) { // in or out of the room
       if (v) { room = room || makeCafe(scene, calm); seat = freeSeat(); room.on(true); cmsg(''); if (B) offChat = B.onChat(c => { chat = c; drawChat(); }); readTo = B ? B.now() : 0; $('chat').classList.toggle('shut', shut); $('chat').hidden = false; drawChat(); $('cl').scrollTop = 1e6; setTimeout(() => { cafeHead(); $('cl').scrollTop = 1e6; }, 60); }
-      else { room.on(false); calls.length = 0; spoke = {}; mama = null; if (offChat) offChat(); offChat = null; $('chat').hidden = true; cam.clearViewOffset(); tagsC.forEach(t => t.forEach(e => { e.style.display = 'none'; })); setTimeout(() => { if (A.mode() === 'walk' || A.mode() === 'ride') greet.after(null, '', tr('মামা')); }, 700); }
+      else { room.on(false); calls.length = 0; spoke = {}; mama = null; if (offChat) offChat(); offChat = null; $('chat').hidden = true; cam.clearViewOffset(); tagsC.forEach(t => t.forEach(e => { e.style.display = 'none'; })); }
     },
     eye(yaw, pitch, cp, ct) { const w = innerWidth, h = innerHeight, low = h < 481; cam.setViewOffset(w, h, shut ? 0 : w > 760 ? 170 : low ? w * 0.25 : 0, low ? -h * 0.24 : w < 761 && !shut ? h * 0.2 : 0, w, h); room.eye(seat, yaw, pitch, cp, ct); }
   };
@@ -371,12 +368,12 @@ async function startLive(A) {
     $('lv').hidden = !B; $('lv').textContent = tr('এখন লাইভে ') + bn(n) + tr(' জন') + (n > 1 ? tr(' (তোমাকে নিয়ে)') : tr(', শুধু তুমি')); if (mineO) waiting(); };
   let sentAt = 0, was = ''; const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
   ext.frame = dt => {
-    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); else atDoor(now); pit.frame(now); pen.frame(); $('pg').hidden = !!ext.race || !!pen.on || pit.on || (A.mode() !== 'walk' && A.mode() !== 'ride') || !pen.near() || !$('kick').hidden; if (race) raceFrame(now); bus.frame(dt); cars.frame(dt); duo.frame(dt); drawPeers(dt); fight.frame(dt); greet.frame(); tunes.frame(); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); else if (A.mode() === 'walk') figs.forEach(f => { if (f.x != null && Math.hypot(f.x - P.x, f.y - P.y) < 8) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
+    const now = performance.now(); if (A.mode() === 'cafe') cafeFrame(dt); else atDoor(now); pit.frame(now); pen.frame(); $('pg').hidden = !!ext.race || !!pen.on || pit.on || (A.mode() !== 'walk' && A.mode() !== 'ride') || !pen.near() || !$('kick').hidden; if (race) raceFrame(now); bus.frame(dt); cars.frame(dt); duo.frame(dt); drawPeers(dt); fight.frame(dt); tunes.frame(); crash(now); if (!B || race) return; let close = false; if (A.mode() === 'ride') figs.forEach(f => { if (f.near && f.x != null) close = true; }); else if (A.mode() === 'walk') figs.forEach(f => { if (f.x != null && Math.hypot(f.x - P.x, f.y - P.y) < 8) close = true; }); if (now - sentAt < (close ? 250 : 900)) return;
     if (A.mode() === 'intro') return; const s = [P.x.toFixed(1), P.y.toFixed(1), P.a.toFixed(1), P.v.toFixed(0), A.mode(), seat, teas, bus.seat, fight.hurt].join(); if (s !== was) { was = s; sentAt = now; B.setMe({ x: +P.x.toFixed(1), y: +P.y.toFixed(1), a: +P.a.toFixed(2), v: +P.v.toFixed(1), busy: alone ? 2 : null, m: A.mode() === 'top' ? A.prev() : A.mode(), s: A.mode() === 'cafe' ? seat : bus.seat >= 0 ? bus.seat : null, e: A.mode() === 'cafe' ? teas : fight.hurt || null }); }
   };
   onLang(() => { drawCourses(); drawHide(); drawMute(); drawNotes(); count(); drawTop(); if (view === 'best') drawBest(); cafeHead(); drawChat(); pen.words(); duo.words(); bus.words(); tunes.draw(); if (race) return; $('ne').textContent = ''; $('pop').hidden = true; });
   drawCourses(); drawHide(); drawMute(); drawTop();
-  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, pen, pit, duo, bus, cars, tunes, fight, greet, get notes() { return notes; }, C, begin };
+  window.__l = { get race() { return race; }, get B() { return B; }, get peers() { return peers; }, get table() { return table; }, get last() { return last; }, tick, point, pen, pit, duo, bus, cars, tunes, fight, get notes() { return notes; }, C, begin };
   B = await openBackend(); tried = true; if (!B) { count(); return; }
   B.setMe({ n: myName }); duo.live(); B.warned = duo.warn;
   pit.watch(); B.onPeers(l => { peers = l; count(); drawHide(); hearHits(); negotiate(); duo.look(); }); B.onNotes(l => { notes = l; drawNotes(); }); B.onVisits(v => { vis = v; count(); });

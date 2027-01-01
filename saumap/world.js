@@ -1,5 +1,6 @@
 // Builds the static campus from campus.json. Map metres: x east, y north. Three.js: x, height, -y.
-function buildWorld(D, scene) {
+// pause() lets the page breathe between two parts of the work, so that it does not freeze while the map is built
+async function buildWorld(D, scene, pause) {
   const T = THREE, W = {};
   let seed = 11;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -93,7 +94,9 @@ function buildWorld(D, scene) {
     const P = line.map(q => q[0]).concat([line[line.length - 1][1]]), nr = line.map(([a, b]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); return [(b[1] - a[1]) / l, (a[0] - b[0]) / l]; }); // nr points away from the campus
     const off = o => P.map((q, i) => { const m = nr[Math.max(0, i - 1)], n = nr[Math.min(nr.length - 1, i)], k = 1 + m[0] * n[0] + m[1] * n[1]; return [q[0] + (m[0] + n[0]) / k * o, q[1] + (m[1] + n[1]) / k * o]; });
     const walk = (o, step, fn) => { const Q = off(o); let s = step / 2; for (let i = 1; i < Q.length; i++) { const [a, b] = Q[i - 1], [c, e] = Q[i], L = Math.hypot(c - a, e - b); for (; s < L; s += step) fn(a + (c - a) * s / L, b + (e - b) * s / L, nr[i - 1]); s -= L; } };
-    const open = (x, y, g) => side.every(r => near(r.p, x, y) > r.w / 2 + g) && D.b.every(b => near(b.p, x, y, 1) > 0.8) && D.ponds.every(b => near(b.p, x, y, 1) > 0.8);
+    // asked thousands of times while the map opens, so whatever lies clearly further away is passed over by its frame
+    const framed = l => l.map(o => { const X = o.p.map(q => q[0]), Y = o.p.map(q => q[1]); return [o, Math.min(...X), Math.min(...Y), Math.max(...X), Math.max(...Y)]; }), far = (f, x, y, m) => x < f[1] - m || x > f[3] + m || y < f[2] - m || y > f[4] + m, sideF = framed(side), solidF = framed(D.b.concat(D.ponds));
+    const open = (x, y, g) => sideF.every(f => far(f, x, y, f[0].w / 2 + g) || near(f[0].p, x, y) > f[0].w / 2 + g) && solidF.every(f => far(f, x, y, 0.8) || near(f[0].p, x, y, 1) > 0.8);
     const runs = (o, out, g, end) => { let c = null; walk(o, 1, (x, y) => { if (y < end || !open(x, y, g)) { c = null; return; } if (!c) out.push(c = []); c.push([x, y]); }); };
     runs(5, FAR.drain, 0.7, -580); const w = []; runs(6.6, w, 1.1, -507); // the image shows the drain on this side down to y -580, the wall only down to gate 6
     w.filter(p => p.length > 3).forEach(p => FAR.wall.push(p.filter((q, i) => i % 5 === 0 || i === p.length - 1)));
@@ -103,6 +106,7 @@ function buildWorld(D, scene) {
     const dr = off(5).filter(q => q[1] > -585); D.walk = D.walk.flatMap(p => { const o = []; let c = null; dens(p, 2).forEach(q => { if (near(dr, q[0], q[1]) < 1.3) { c = null; return; } if (!c) o.push(c = []); c.push(q); }); return o.filter(q => q.length > 1); });
   }
 
+  await pause(1 / 17);
   // ---------- 1 m mask: 1 blocked, 2 road, 4 building or pond margin (no trees)
   const mw = (nx - 1) * S, mh = (ny - 1) * S;
   const mask = new Uint8Array(mw * mh);
@@ -143,6 +147,7 @@ function buildWorld(D, scene) {
     return c;
   };
 
+  await pause(2 / 17);
   // ---------- textures drawn in code
   const tex = (w, hh, f, rx, ry) => {
     const c = document.createElement('canvas'); c.width = w; c.height = hh; f(c.getContext('2d'), w, hh);
@@ -162,6 +167,15 @@ function buildWorld(D, scene) {
 
   const slabT = tex(64, 64, (g, w, hh) => { g.fillStyle = '#c7c3b8'; g.fillRect(0, 0, w, hh); speck(g, w, hh, 500, ['#bdb9ae', '#d1cdc2'], 3); g.fillStyle = '#8f8b81'; g.fillRect(0, 0, w, 3); });
 
+  await pause(3 / 17);
+  // a large mesh in squares that share its points, so that only the squares in view are drawn
+  const tiles = (g, mat, set) => {
+    const p = g.attributes.position, ix = g.index.array, by = new Map(); for (let i = 0; i < ix.length; i += 3) { const k = Math.floor(p.getX(ix[i]) / 250) + '|' + Math.floor(p.getZ(ix[i]) / 250); let l = by.get(k); if (!l) by.set(k, l = []); l.push(ix[i], ix[i + 1], ix[i + 2]); }
+    for (const l of by.values()) {
+      const q = new T.BufferGeometry(), b = new T.Box3(), v = new T.Vector3(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(new T.BufferAttribute(new (p.count > 65535 ? Uint32Array : Uint16Array)(l), 1));
+      for (const i of l) b.expandByPoint(v.fromBufferAttribute(p, i)); q.boundingBox = b; q.boundingSphere = b.getBoundingSphere(new T.Sphere()); const m = new T.Mesh(q, mat); m.receiveShadow = true; set && set(m); scene.add(m);
+    }
+  };
   // ---------- ground
   {
     const n = nx * ny, pos = new Float32Array(n * 3), c = new Float32Array(n * 3), uv = new Float32Array(n * 2), ix = [];
@@ -181,11 +195,12 @@ function buildWorld(D, scene) {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.BufferAttribute(pos, 3)); g.setAttribute('color', new T.BufferAttribute(c, 3)); g.setAttribute('uv', new T.BufferAttribute(uv, 2));
     g.setIndex(ix); g.computeVertexNormals();
-    const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: grassT, vertexColors: true })); m.receiveShadow = true; scene.add(m);
+    tiles(g, new T.MeshLambertMaterial({ map: grassT, vertexColors: true }));
     W.tint = (x, y) => { const k = Math.min(ny - 1, Math.max(0, Math.round((y - D.y0) / S))) * nx + Math.min(nx - 1, Math.max(0, Math.round((x - D.x0) / S))); return { r: c[k * 3], g: c[k * 3 + 1], b: c[k * 3 + 2], isColor: true }; };
     const far = new T.Mesh(new T.CircleGeometry(2600, 40).rotateX(-Math.PI / 2), new T.MeshLambertMaterial({ color: '#8a9a5e' })); far.position.y = -4.5; scene.add(far);
   }
 
+  await pause(4 / 17);
   // ---------- roads as ribbons draped on the ground
   const ribbon = (list, extra, lift, mat, order) => {
     const pos = [], uv = [], ix = [];
@@ -205,7 +220,7 @@ function buildWorld(D, scene) {
     });
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals();
     mat.polygonOffset = true; mat.polygonOffsetFactor = -order; mat.polygonOffsetUnits = -order * 2; mat.side = T.DoubleSide;
-    const m = new T.Mesh(g, mat); m.receiveShadow = true; m.renderOrder = order; scene.add(m);
+    tiles(g, mat, m => { m.renderOrder = order; });
   };
   ribbon(D.roads.filter(r => !r.hide), 1.8, 0.03, new T.MeshLambertMaterial({ map: dirtT }), 1);
   ribbon(COURTS, 0, 0.05, new T.MeshLambertMaterial({ map: dirtT, color: '#ffe9c4' }), 2);
@@ -217,6 +232,7 @@ function buildWorld(D, scene) {
   ribbon(D.roads.filter(r => r.k === 'mud'), 0, 0.07, new T.MeshLambertMaterial({ map: mudT }), 2);
   ribbon(D.roads.filter(r => r.k === 'asphalt'), 0, 0.08, new T.MeshLambertMaterial({ map: asphT }), 3);
 
+  await pause(5 / 17);
   // ---------- water
   W.water = new T.MeshPhongMaterial({ color: '#3f8f8a', shininess: 120, specular: '#9fd8e0', transparent: true, opacity: 0.9 });
   D.ponds.forEach(q => {
@@ -247,6 +263,7 @@ function buildWorld(D, scene) {
   };
   const plain = new T.MeshLambertMaterial({ vertexColors: true });
 
+  await pause(6 / 17);
   // ---------- buildings: real footprints; colours and storeys are guesses
   const FH = 3.2;
   const facade = f => tex(128, 128, f);
@@ -290,7 +307,7 @@ function buildWorld(D, scene) {
   const cells = new Map(), bagAt = (k, x, y) => { const id = k + '|' + Math.floor(x / 600) + '|' + Math.floor(y / 600); let b = cells.get(id); if (!b) cells.set(id, b = Bag()); return b; };
   const trim = { econ: '#e8f4f8', admin: '#8fb9cf', lib: '#fbeeba', vet: '#c9ccc8', aet: '#e3e5e4', tsc: '#b5654a', vetn: '#b5654a', whall: '#ffffff', blue: '#c9ced2', bank: '#b9bdb8', cream: '#f7efd8', agri: '#c3cfd8', peach: '#c3cfd8', teal: '#3f9d95' };
   let det = Bag(); const roofC = col('#c3beb1'), slab0 = col('#f3efe4'), tank = [], plinth = col('#a79a86');
-  const TANK = [-135.2, -34.2], FEST = /অনুষদ|অডিটোরিয়াম|বায়োটেক|টিএসসি/, halls = [];
+  const TANK = [-135.2, -34.2];
   W.places = []; const paved = [], posts = [], clear = [], late = [], doors = []; // things that block the walker, and spots kept free of trees
   const board = W.board = (x, y, e, nx, ny, w, h, f, tw = 1024) => { const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: tex(tw, Math.round(tw * h / w), f), transparent: true, emissive: '#ffffff', emissiveIntensity: 0.0 })); m.position.set(x, e, -y); m.rotation.y = Math.atan2(nx, -ny); scene.add(m); return m; };
   const plate = (bg, fg, ...ln) => (g, w, h) => { if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); } g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; const k = h / (ln.length + 0.35); ln.forEach((t, i) => { g.font = `700 ${k * 0.72}px Roboto,"Noto Sans Bengali",Arial,sans-serif`; g.fillText(t, w / 2, k * (i + 0.72), w * 0.95); }); };
@@ -306,13 +323,13 @@ function buildWorld(D, scene) {
     const top = (s1, s2, t1, t2, y) => { box(s1, s2, t1, t2, y - 0.1, y + 0.02, col('#b9b4a6')); for (const q of [[s1, s2, t1, t1 + 0.25], [s1, s2, t2 - 0.25, t2], [s1, s1 + 0.25, t1, t2], [s2 - 0.25, s2, t1, t2]]) { box(...q, y, y + 0.8, br); box(...q.map((v, i) => v + (i % 2 ? 0.12 : -0.12)), y + 0.8, y + 0.95, bd); } };
     const T5 = z + 5 * FH, T3 = z + 3 * FH, q1 = z + FH;
     box(0, Ls, 0, Lt, z - 2.5, z, col('#a79a86'));
-    wall('econ#', 0, 0, m, 0, z, T5); wall('econ#', m, 0, m, Lt, z, T5); wall('econ#', m, Lt, 0, Lt, z, T5); wall('econ#', 0, Lt, 0, 0, z, T5); top(0, m, 0, Lt, T5);
+    wall('econ', 0, 0, m, 0, z, T5); wall('econ', m, 0, m, Lt, z, T5); wall('econ', m, Lt, 0, Lt, z, T5); wall('econ', 0, Lt, 0, 0, z, T5); top(0, m, 0, Lt, T5);
     for (let f = 1; f < 5; f++) box(-0.25, m + 0.25, -0.25, Lt + 0.25, z + f * FH - 0.07, z + f * FH + 0.07, bd);
     // east block: open ground floor, blank wall on its south half, windows on the north half
-    wall('econb#', m, 0, Ls, 0, q1, T3); box(Ls - 0.3, Ls, 0, Lt * 0.56, q1, T3, bl); wall('econb#', Ls, Lt * 0.56, Ls, Lt, q1, T3); wall('econb#', Ls, Lt, m, Lt, q1, T3); box(m, Ls, 0, Lt, q1 - 0.3, q1, bd); top(m, Ls, 0, Lt, T3); box(m, Ls + 0.1, -0.1, Lt * 0.56, q1 + FH - 0.05, q1 + FH + 0.05, bd);
+    wall('econb', m, 0, Ls, 0, q1, T3); box(Ls - 0.3, Ls, 0, Lt * 0.56, q1, T3, bl); wall('econb', Ls, Lt * 0.56, Ls, Lt, q1, T3); wall('econb', Ls, Lt, m, Lt, q1, T3); box(m, Ls, 0, Lt, q1 - 0.3, q1, bd); top(m, Ls, 0, Lt, T3); box(m, Ls + 0.1, -0.1, Lt * 0.56, q1 + FH - 0.05, q1 + FH + 0.05, bd);
     for (const s of [m + 1.2, Ls - 0.5]) for (let t = 0.5; t <= Lt; t += (Lt - 1) / 4) box(s - 0.25, s + 0.25, t - 0.25, t + 0.25, z, q1, bl);
     // stair box rising between the two
-    wall('econ#', m, Lt * 0.4, m + 3.4, Lt * 0.4, T3, z + 4.4 * FH); wall('econ#', m + 3.4, Lt * 0.4, m + 3.4, Lt * 0.7, T3, z + 4.4 * FH); wall('econ#', m + 3.4, Lt * 0.7, m, Lt * 0.7, T3, z + 4.4 * FH); top(m, m + 3.4, Lt * 0.4, Lt * 0.7, z + 4.4 * FH);
+    wall('econ', m, Lt * 0.4, m + 3.4, Lt * 0.4, T3, z + 4.4 * FH); wall('econ', m + 3.4, Lt * 0.4, m + 3.4, Lt * 0.7, T3, z + 4.4 * FH); wall('econ', m + 3.4, Lt * 0.7, m, Lt * 0.7, T3, z + 4.4 * FH); top(m, m + 3.4, Lt * 0.4, Lt * 0.7, z + 4.4 * FH);
     // main porch, after the photographs: two rooms on tall columns over a deep entrance, brick lattice on top, brick stripes on the flank, broad steps
     { const a = m - 10, c = m - 1.2, y2 = z + 2 * FH, y4 = z + 4 * FH, gl = col('#4a5f69'), cr2 = col('#f3f6f6');
       box(a, c, -3.4, 0, y2, y4, bl); box(a - 0.15, c + 0.15, -3.6, 0, y2 - 0.35, y2, bd); box(a - 0.1, c + 0.1, -3.5, 0, y4, y4 + 0.95, br); box(a - 0.2, c + 0.2, -3.6, 0, y4 - 0.12, y4 + 0.05, bd);
@@ -359,8 +376,8 @@ function buildWorld(D, scene) {
     const base = Math.max(...hs) + (b.u ? 0.45 : 0.15), low = Math.min(...hs) - 0.6, top = base + b.f * FH;
     const tn = tint[b.k] || ['#ffffff'], c = col(tn[(bi * 7 + p.length) % tn.length]);
     let cx = 0, cy = 0; p.forEach(a => { cx += a[0] / n; cy += a[1] / n; });
-    const bag = bagAt(b.k + (/হল/.test(b.n || '') ? '*' : FEST.test(b.n || '') || /^(aet|vetn?|agri|peach)$/.test(b.k) ? '#' : ''), cx, cy), slab = trim[b.k] ? col(trim[b.k]) : slab0; det = bagAt('det', cx, cy);
-    b.c = [cx, cy]; b.top = top; if (/অডিটোরিয়াম|টিএসসি/.test(b.n || '')) halls.push({ p, base, top: top + 0.95, big: /aud|tsc/.test(b.k) });
+    const bag = bagAt(b.k + (/হল/.test(b.n || '') ? '*' : ''), cx, cy), slab = trim[b.k] ? col(trim[b.k]) : slab0; det = bagAt('det', cx, cy);
+    b.c = [cx, cy]; b.top = top;
     for (let i = 0; i < n; i++) {
       const a = p[i], q = p[(i + 1) % n], dx = q[0] - a[0], dy = q[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.05) continue;
       const nr = [dy / L, 0, dx / L], u = L < 1.8 ? 0.02 : Math.max(1, Math.round(L / 3.4));
@@ -387,7 +404,7 @@ function buildWorld(D, scene) {
       for (let i = 0; i < n; i++) { const a = p[i], q = p[(i + 1) % n], L = Math.hypot(q[0] - a[0], q[1] - a[1]); if (L < 5) continue; const mx = (a[0] + q[0]) / 2, my = (a[1] + q[1]) / 2, d = Math.hypot(mx - nd[0], my - nd[1]); if (!best || d < best.d) best = { d, mx, my, ux: (q[0] - a[0]) / L, uy: (q[1] - a[1]) / L }; }
       if (best) {
         const { mx, my, ux, uy } = best, ox = uy, oy = -ux;
-        if (b.k === 'aud') { boxOn(bagAt('glass#', cx, cy), mx + ox * 0.25, my + oy * 0.25, ux, uy, 8, 0.25, base + 0.3, base + 8.4, col('#5f8fa3')); for (let s = -8; s <= 8; s += 2) boxOn(det, mx + ox * 0.5 + ux * s, my + oy * 0.5 + uy * s, ux, uy, 0.08, 0.1, base, base + 8.5, slab0); for (const e of [2.9, 5.6, 8.4]) boxOn(det, mx + ox * 0.5, my + oy * 0.5, ux, uy, 8, 0.1, base + e, base + e + 0.14, slab0); }
+        if (b.k === 'aud') { boxOn(det, mx + ox * 0.25, my + oy * 0.25, ux, uy, 8, 0.25, base + 0.3, base + 8.4, col('#5f8fa3')); for (let s = -8; s <= 8; s += 2) boxOn(det, mx + ox * 0.5 + ux * s, my + oy * 0.5 + uy * s, ux, uy, 0.08, 0.1, base, base + 8.5, slab0); for (const e of [2.9, 5.6, 8.4]) boxOn(det, mx + ox * 0.5, my + oy * 0.5, ux, uy, 8, 0.1, base + e, base + e + 0.14, slab0); }
         boxOn(det, mx + ox * 0.1, my + oy * 0.1, ux, uy, 1.3, 0.12, base, base + 2.5, col('#5b3a26'));
         boxOn(det, mx + ox * 1.3, my + oy * 1.3, ux, uy, 2.4, 1.3, base + 2.8, base + 3.05, col('#c8402f'));
         if (/হল/.test(b.n || '')) doors.push({ x: mx + ox * 1.5, y: my + oy * 1.5, z: base + 2.68, s: 0.13 });
@@ -402,9 +419,9 @@ function buildWorld(D, scene) {
     }
   });
   // night: only the halls and the July 36 gate are lit. Each hall window is lit or dark on its own, warm or white. PANES are the glass areas in a 128 px tile
-  const win = { value: 0 }, fest = { value: 0 }, mm = {}, PANES = { fac: [[24, 38, 80, 52]], econ: [[23, 33, 40, 53], [65, 33, 40, 53]], econb: [[42, 35, 20, 45], [66, 35, 20, 45]], aet: [[30, 35, 9, 42], [41, 35, 9, 42], [78, 35, 9, 42], [89, 35, 9, 42]], vetn: [[30, 36, 74, 50]], vet: [[9, 26, 119, 56]], agri: [[36, 36, 27, 46], [66, 36, 26, 46]], peach: [[42, 36, 31, 46], [77, 36, 31, 46]], bank: [[24, 34, 40, 38], [76, 34, 40, 38]], hall: [[70, 36, 34, 30], [26, 26, 28, 62]], whall: [[66, 32, 40, 30], [22, 26, 24, 48]], blue: [[40, 33, 22, 49], [66, 33, 22, 49]], cream: [[80, 36, 36, 30], [36, 28, 26, 62]], white: [[24, 36, 80, 52]], tsc: [[34, 36, 60, 48]] };
-  const lit = (o, on, wash, glow0 = win) => { const m = new T.MeshLambertMaterial({ vertexColors: true, ...o, emissive: '#ffffff' }); m.onBeforeCompile = q => {
-    q.uniforms.win = glow0; q.uniforms.on = { value: on }; q.uniforms.wash = { value: wash };
+  const win = { value: 0 }, mm = {}, PANES = { hall: [[70, 36, 34, 30], [26, 26, 28, 62]], whall: [[66, 32, 40, 30], [22, 26, 24, 48]], blue: [[40, 33, 22, 49], [66, 33, 22, 49]], cream: [[80, 36, 36, 30], [36, 28, 26, 62]], white: [[24, 36, 80, 52]] };
+  const lit = (o, on, wash) => { const m = new T.MeshLambertMaterial({ vertexColors: true, ...o, emissive: '#ffffff' }); m.onBeforeCompile = q => {
+    q.uniforms.win = win; q.uniforms.on = { value: on }; q.uniforms.wash = { value: wash };
     q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float win,on,wash;').replace('#include <emissivemap_fragment>', `vec3 lamp=vec3(0.);
       #ifdef USE_EMISSIVEMAP
       vec2 wc=floor(vMapUv);float w1=fract(sin(dot(wc,vec2(12.99,78.23)))*4375.85),w2=fract(w1*71.7);
@@ -412,9 +429,7 @@ function buildWorld(D, scene) {
       #endif
       totalEmissiveRadiance=win*(lamp+diffuseColor.rgb*vec3(1.,.82,.56)*wash);`); }; m.customProgramCacheKey = () => 'win'; return m; };
   for (const k in mats) mm[k] = new T.MeshLambertMaterial({ map: mats[k], vertexColors: true });
-  for (const k in PANES) { const em = tex(128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); PANES[k].forEach(([x, y, a, b], i) => { g.fillStyle = i && /hall|cream/.test(k) ? '#8a8a8a' : '#fff'; g.fillRect(x, y, a, b); g.fillStyle = '#555'; if (a > 30) g.fillRect(x + a / 2 - 1.5, y, 3, b); }); }); mm[k + '*'] = lit({ map: mats[k], emissiveMap: em }, 0.88, 0.17); mm[k + '#'] = lit({ map: mats[k], emissiveMap: em }, 0.9, 0.2, fest); }
-  // the faculties (mark #) and the auditorium are lit on New Year's night only, see W.fest
-  mm['aud#'] = lit({ map: mats.aud }, 0, 0.8, fest); mm['glass#'] = lit({}, 0, 1.5, fest);
+  for (const k in PANES) mm[k + '*'] = lit({ map: mats[k], emissiveMap: tex(128, 128, (g, w) => { g.fillStyle = '#000'; g.fillRect(0, 0, w, w); PANES[k].forEach(([x, y, a, b], i) => { g.fillStyle = i && k !== 'blue' ? '#8a8a8a' : '#fff'; g.fillRect(x, y, a, b); g.fillStyle = '#555'; if (a > 30) g.fillRect(x + a / 2 - 1.5, y, 3, b); }); }) }, 0.88, 0.17);
   mm.gate = lit({}, 0, 0.34);
   // signs and porches seen in Street View
   { det = bagAt('det', -15, -110); const k = Math.SQRT1_2, c = [-17.7, -110], z = H(-14, -104); board(c[0] + k * 0.35, c[1] + k * 0.35, z + 9.3, k, k, 6.4, 1.25, plate('#2b2450', '#f4f4f4', 'FACULTY OF AGRICULTURAL', 'ENGINEERING & TECHNOLOGY')); }
@@ -430,6 +445,7 @@ function buildWorld(D, scene) {
   { det = bagAt('det', -24, -135); const z = H(-24, -135) + 4 * FH + 0.6, k = Math.SQRT1_2, w = col('#efeee6'), c = [-23.6, -135.6]; for (let i = -7; i <= 7; i++) boxOn(det, c[0] + k * i * 1.05, c[1] - k * i * 1.05, k, k, 4, 0.12, z + 2.6, z + 2.85, w); for (const s of [-1, 1]) { boxOn(det, c[0] + k * s * 3.7, c[1] + k * s * 3.7, k, -k, 8, 0.14, z + 2.35, z + 2.6, w); for (const t of [-7, 0, 7]) boxOn(det, c[0] + k * (s * 3.7 + t), c[1] + k * (s * 3.7 - t), 1, 0, 0.16, 0.16, z - 1, z + 2.4, w); } }
   det = Bag(); const slab = slab0;
 
+  await pause(7 / 17);
   // ---------- boundary wall
   const wcs = ['#a59880', '#978d78', '#ab9e88', '#8f8874'].map(col), wt = col('#5f584b'), wp = col('#4f493e');
   D.wall.forEach(p => { for (let i = 0; i < p.length - 1; i++) {
@@ -438,6 +454,7 @@ function buildWorld(D, scene) {
     boxOn(det, x, y, ux, uy, L / 2, 0.12, l, e + 1.7, wc); boxOn(det, x, y, ux, uy, L / 2, 0.2, e + 1.7, e + 1.85, wt); for (let k = 0, m = Math.max(1, Math.round(L / 2.6)); k < m; k++) boxOn(det, a + (c - a) * k / m, b + (d - b) * k / m, ux, uy, 0.14, 0.17, l, e + 1.72, wp);
   } });
 
+  await pause(8 / 17);
   // ---------- July 36 gate, after Utso's photographs: tapering concrete piers, two slotted roofs, clock board, guard booth under the crest
   const crestArt = W.crest = (g, w) => {
     const c = w / 2, r = w * 0.40, cy = w * 0.41; const disc = (q, f) => { g.fillStyle = f; g.beginPath(); g.arc(c, cy, q, 0, 7); g.fill(); };
@@ -514,6 +531,7 @@ function buildWorld(D, scene) {
     const [gx, gy] = at(0, 0); W.gate = { name: 'জুলাই ৩৬ গেইট (১ নং)', x: gx, y: gy, top: top + 1.6, k: 'gate', node: nearRoad(...at(0, 5)), a: Math.atan2(uy, ux) };
     W.places.unshift(W.gate); det = rest;
   }
+  await pause(9 / 17);
   // ---------- gate 2, after Utso's photograph: blue name board on two rusty posts, mossy wall ends, steel lattice leaves standing open
   const gate2 = t => {
     const ux = Math.cos(t.a), uy = Math.sin(t.a), px = -uy, py = ux, w = t.w / 2 + 0.5, z = H(t.x, t.y), rust = col('#5e3b2b'), wall = col('#8a8674'), moss = col('#6d745c'), B = (s, d, hl, hw, a, b, c, al) => boxOn(det, t.x + px * s + ux * d, t.y + py * s + uy * d, al ? ux : px, al ? uy : py, hl, hw, z + a, z + b, c);
@@ -539,6 +557,7 @@ function buildWorld(D, scene) {
     for (const k of [-1.16, 1.16]) { B(k, 0, 1.14, 0.03, 0.12, 2.1, '#2f5d50'); for (const e of [0.12, 1.1, 2.04]) B(k, 0.05, 1.14, 0.03, e, e + 0.07, '#24483e'); }
     board(x + nx * 0.12, y + ny * 0.12, z + 1.6, nx, ny, 2.3, 0.72, plate('#a8141b', '#ffffff', 'সংরক্ষিত এলাকা', 'RESTRICTED AREA'), 640);
   });
+  await pause(10 / 17);
   // ---------- gates 3 to 6, after Street View (2025). s runs along the wall, to the right for someone arriving; d into the campus
   D.gates.forEach(t => {
     if (t.n === '২') return gate2(t);
@@ -572,6 +591,7 @@ function buildWorld(D, scene) {
   // one straight flight laid on the slope, from the top edge a down towards b
   const stairs = (a, b, top, half, cs = []) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uy = (b[1] - a[1]) / L, c1 = cs[0] || col('#cfc9bb'), c2 = cs[1] || col('#b9b2a3'), e = cs[2] || col('#a9573f'); let last = top; for (let d = 0.2, i = 0; d < L; d += 0.4, i++) { const x = a[0] + ux * d, y = a[1] + uy * d, g = Math.max(...[-0.21, 0.21].flatMap(o => [-1, -0.5, 0, 0.5, 1].map(k => H(x + ux * o - uy * half * k, y + uy * o + ux * half * k)))), h = Math.min(last, g + 0.2); if (last - h > 0.005 && last - h < 0.13 && d < L - 0.5 && i % 2) { boxOn(det, x, y, ux, uy, 0.21, half, last - 1.5, last, c1); continue; } last = h; boxOn(det, x, y, ux, uy, 0.21, half, h - 1.5, h, i % 4 < 2 ? c1 : c2); for (const s of [-1, 1]) boxOn(det, x - uy * s * (half + 0.15), y + ux * s * (half + 0.15), ux, uy, 0.21, 0.15, h - 1.5, h + 0.2, e); } };
   { const h = D.b.find(b => (b.n || '').includes('শাহপরাণ')); if (h) stairs([-140.4, 111.2], [-119.5, 103], H(-141, 111.4) + 0.4, 2.4); }
+  await pause(11 / 17);
   // ---------- Shaheed Minar, after the May 2026 photographs: straight brick steps, a long brick court between two walls of grey letters, grey uprights at the end
   {
     const x = -108, y = -166, fx = 0.255, fy = -0.967, rx = 0.967, ry = 0.255, z = H(x, y) + 0.4, w = col('#b9bab4'), w2 = col('#a7a9a4'), r = col('#a4452f'), r2 = col('#b4553c'), cp = col('#c4c5be'), ab = 'অআইঈউঊঋএঐওঔকখগঘঙচছজঝঞটঠডঢণতথদধনপফবভমযরলশষসহ', L = (a, b) => [x + fx * a + rx * b, y + fy * a + ry * b], B = (a, b, ha, hb, y0, y1, c) => boxOn(det, ...L(a, b), fx, fy, ha, hb, z + y0, z + y1, c);
@@ -654,6 +674,7 @@ function buildWorld(D, scene) {
     add(new T.CylinderGeometry(3.2, 3.2, 0.7, 32), z + 14.6); add(new T.CylinderGeometry(4.95, 3, 6, 40, 1, true), z + 17.9, m); add(new T.CylinderGeometry(5, 5, 0.35, 40), z + 21);
     add(new T.TorusGeometry(4.85, 0.03, 4, 40).rotateX(Math.PI / 2), z + 22.1); for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12; boxOn(det, x + Math.cos(a) * 4.85, y + Math.sin(a) * 4.85, 1, 0, 0.025, 0.025, z + 21, z + 22.1, c); }
   }
+  await pause(12 / 17);
   // ---------- the shady corner in front of the TSC, measured from the satellite and Street View pictures
   {
     const keep = seed; // the textures below must not shift the chance numbers that place the plants
@@ -764,6 +785,7 @@ function buildWorld(D, scene) {
   mesh(det, plain);
   for (const [id, b] of cells) if (b.p.length) mesh(b, mm[id.split('|')[0]] || plain);
 
+  await pause(13 / 17);
   // ---------- playground
   {
     let cx = 0, cy = 0; D.pitch.forEach(a => { cx += a[0] / D.pitch.length; cy += a[1] / D.pitch.length; });
@@ -774,10 +796,11 @@ function buildWorld(D, scene) {
     W.places.push({ name: 'লেক', x: lx, y: ly, top: lake.l + 3, k: 'open', node: nearRoad(lx, ly) });
   }
 
+  await pause(14 / 17);
   // ---------- instanced props
   const inst = (geo, mat, list, shadow = true) => {
     const by = new Map(); list.forEach(t => { const k = Math.floor(t.x / 220) + '|' + Math.floor(t.y / 220); by.has(k) ? by.get(k).push(t) : by.set(k, [t]); });
-    for (const l of by.values()) instOne(geo, mat, l, shadow);
+    return [...by.values()].map(l => instOne(geo, mat, l, shadow));
   };
   const instOne = (geo, mat, list, shadow) => {
     const m = new T.InstancedMesh(geo, mat, list.length), o = new T.Object3D();
@@ -849,7 +872,7 @@ function buildWorld(D, scene) {
   V.hedges(V.split(bush, 60), 1); inst(lump(1, 1).translate(0, 0.5, 0), leaf, bush, false);
   { // a tuft: long blades bending outwards
     const g = []; for (let k = 0; k < 9; k++) { const h = 1.25 + (k * 5 % 4) * 0.16, q = new T.PlaneGeometry(0.1, 1, 1, 3), p = q.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getY(i) + 0.5; p.setXYZ(i, p.getX(i) * (1 - v * 0.85), Math.sin(v * 1.9) * h, 0.06 + v * v * (0.45 + (k % 3) * 0.16)); } q.rotateY(k * 2.4); q.computeVertexNormals(); for (let i = 0, n = q.attributes.normal; i < n.count; i++) n.setXYZ(i, n.getX(i) * 0.3, 0.9, n.getZ(i) * 0.3); const w = q.clone(), x = Array.from(q.index.array); for (let i = 0; i < x.length; i += 3) [x[i], x[i + 1]] = [x[i + 1], x[i]]; w.setIndex(x); g.push(q, w); } // both faces drawn separately, so the back is as bright as the front
-    inst(join(g), leaf, fodder, false);
+    W.fodder = inst(join(g), leaf, fodder, false); // drawn only from nearby, see app.js
   }
   // grown trees: crooked trunk painted white at the foot, forked branches, crowns made of leafy twigs
   {
@@ -894,7 +917,7 @@ function buildWorld(D, scene) {
   }
   // evening and night: a pool of light on the ground and a soft halo at every lamp
   {
-    let pos = [], cl = []; const hp = [], K = [[0, 1], [1.1, 0.86], [2.2, 0.58], [3.3, 0.35], [4.4, 0.19], [5.8, 0.07], [7.4, 0]], c0 = [0.62, 0.42, 0.17];
+    const pos = [], cl = [], hp = [], K = [[0, 1], [1.1, 0.86], [2.2, 0.58], [3.3, 0.35], [4.4, 0.19], [5.8, 0.07], [7.4, 0]], c0 = [0.62, 0.42, 0.17];
     const pool = (cx, cy) => { const v = (k, a) => { const x = cx + Math.cos(a) * K[k][0], y = cy + Math.sin(a) * K[k][0]; return [x, H(x, y) + 0.21, -y]; }, put = (p, k) => { pos.push(...p); cl.push(...c0.map(q => q * K[k][1])); };
       for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832, b = (i + 1) / 14 * 6.2832; for (let k = 1; k < K.length; k++) { put(v(k - 1, a), k - 1); put(v(k, a), k); put(v(k, b), k); if (k > 1) { put(v(k - 1, a), k - 1); put(v(k, b), k); put(v(k - 1, b), k - 1); } } } };
     street.forEach(t => { const x = t.x - t.nx * 2, y = t.y - t.ny * 2; pool(x, y); hp.push(x, t.z + 7.3, -y); }); lamps.forEach(t => { pool(t.x, t.y); hp.push(t.x, t.z + 6.7, -t.y); });
@@ -903,20 +926,10 @@ function buildWorld(D, scene) {
     const add = { transparent: true, depthWrite: false, fog: false, blending: T.AdditiveBlending, opacity: 0 }, m = new T.MeshBasicMaterial({ ...add, vertexColors: true, side: T.DoubleSide, polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -40 });
     const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(hp, 3));
     const dot = tex(64, 64, (g, w) => { const f = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); f.addColorStop(0, '#ffe2a8'); f.addColorStop(0.18, '#c98f45'); f.addColorStop(0.5, '#3a2610'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, w, w); }), n = new T.PointsMaterial({ ...add, map: dot, size: 4.2, sizeAttenuation: true });
-    const bulb = tex(32, 32, (g, w) => { const f = g.createRadialGradient(16, 16, 0, 16, 16, 16); f.addColorStop(0, '#fff'); f.addColorStop(0.22, '#eee'); f.addColorStop(0.4, '#555'); f.addColorStop(1, '#000'); g.fillStyle = f; g.fillRect(0, 0, w, w); });
     const G = new T.Group(); const pm = new T.Mesh(g, m); pm.renderOrder = 5; G.add(pm, new T.Points(q, n)); scene.add(G);
-    // New Year's night: strings of coloured lamps along the auditorium's roof and corners, light on the ground round it
-    {
-      const sets = [[[], []], [[], []]], C = ['#ffb13d', '#ff4d5e', '#4fd07f', '#59b7ff', '#ffe08a'].map(col), kp = pos, kc = cl; pos = []; cl = []; let n = 0; const lamp = (x, e, y) => { const s = sets[n % 2], c = C[n++ % 5]; s[0].push(x, e, -y); s[1].push(c.r, c.g, c.b); };
-      halls.forEach(h => h.p.forEach((a, i) => { const q = h.p[(i + 1) % h.p.length], dx = q[0] - a[0], dy = q[1] - a[1], L = Math.hypot(dx, dy); if (L < 0.5) return; const ox = dy / L * 0.35, oy = -dx / L * 0.35, m = Math.max(1, Math.round(L / 0.9)), H1 = h.top - h.base;
-        for (let k = 0; k < m; k++) { const t = k / m, x = a[0] + dx * t + ox, y = a[1] + dy * t + oy; lamp(x, h.top, y); if (h.big) { lamp(x, h.base + H1 * 0.62 - 0.55 * Math.abs(Math.sin(t * L / 5 * Math.PI)), y); if (k % 5 === 0) for (let e = h.base + 0.8; e < h.top - 0.5; e += 0.9) lamp(x, e, y); } }
-        for (let s = 3; s < L; s += 6) pool(a[0] + dx * s / L + ox * 9, a[1] + dy * s / L + oy * 9); }));
-      const F = new T.Group(), f = new T.BufferGeometry(); f.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); f.setAttribute('color', new T.Float32BufferAttribute(cl, 3)); pos = kp; cl = kc; const fm = new T.Mesh(f, m.clone()); fm.material.opacity = 1; fm.renderOrder = 5; F.add(fm);
-      const pt = sets.map(s => { const q = new T.BufferGeometry(); q.setAttribute('position', new T.Float32BufferAttribute(s[0], 3)); q.setAttribute('color', new T.Float32BufferAttribute(s[1], 3)); const o = new T.PointsMaterial({ ...add, map: bulb, vertexColors: true, size: 1.5, sizeAttenuation: true }); F.add(new T.Points(q, o)); return o; }); F.visible = false; scene.add(F);
-      W.fest = v => { fest.value = v; F.visible = v > 0; }; W.twinkle = t => { if (F.visible) pt.forEach((o, i) => { o.opacity = 0.8 + 0.2 * Math.sin(t * 2.2 + i * Math.PI); }); };
-    }
-    W.lit = k => { RLAMP(k); win.value = k > 0 ? Math.min(1, 0.25 + k * 0.75) : 0; G.visible = k > 0; m.opacity = k; n.opacity = Math.min(1, k * 1.2); }; W.lit(0);
+    W.lit = k => { win.value = k > 0 ? Math.min(1, 0.25 + k * 0.75) : 0; G.visible = k > 0; m.opacity = k; n.opacity = Math.min(1, k * 1.2); }; W.lit(0);
   }
+  await pause(15 / 17);
   // ---------- red-brick planters with hedge and yellow flowers along the main road
   {
     const b = Bag(), br = col('#a5543c'), cp = col('#c98a6c'), hd = [], fl = [], yel = ['#ffd23d', '#ffb81f', '#ffe36a'].map(col);
@@ -938,6 +951,7 @@ function buildWorld(D, scene) {
   inst(lump(1, 1).translate(0, 0.4, 0), leaf, hedge.map((t, i) => ({ ...t, c: green[i % 5] })), false);
   inst(new T.OctahedronGeometry(0.06), leaf, hedge.flatMap((t, i) => [0, 1, 2].map(k => ({ x: t.x + Math.cos(i + k * 2) * 0.25, y: t.y + Math.sin(i + k * 2) * 0.25, z: t.z + 0.52, s: 1, c: col('#ffffff') }))), false);
   V.ground(trunks.concat(mtree.map(t => [t.x, t.y, 1.6 * t.s])));
+  await pause(16 / 17);
   // ---------- goats grazing at the goat farm
   {
     const bx = (w, hh, l, x, y, z) => new T.BoxGeometry(w, hh, l).translate(x, y, z), g = join([bx(0.3, 0.34, 0.8, 0, 0.56, 0), bx(0.17, 0.32, 0.16, 0, 0.78, 0.42), bx(0.16, 0.17, 0.3, 0, 0.94, 0.54), bx(0.04, 0.16, 0.04, -0.06, 1.08, 0.44), bx(0.04, 0.16, 0.04, 0.06, 1.08, 0.44), bx(0.05, 0.16, 0.05, 0, 0.76, -0.42), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(a => bx(0.07, 0.42, 0.07, a[0] * 0.1, 0.21, a[1] * 0.3))]), l = [], cs = ['#2b2522', '#2b2522', '#8a5a38', '#efe9dd'].map(col);
@@ -949,10 +963,6 @@ function buildWorld(D, scene) {
 
 // ---------- people and rickshaw, built from simple solids
 const part = (geo, c, x, y, z, parent) => { const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: c })); m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m; };
-// a school bag with round edges, and the straps over the shoulders
-const softBox = (w, h, d, r = 0.045) => { const g = new THREE.BoxGeometry(w, h, d, 6, 6, 4), p = g.attributes.position, v = new THREE.Vector3(), q = new THREE.Vector3(), k = (a, m) => Math.max(r - m / 2, Math.min(m / 2 - r, a)); r = Math.min(r, d / 2 - 0.004); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); q.set(k(v.x, w), k(v.y, h), k(v.z, d)); v.sub(q).setLength(r).add(q); p.setXYZ(i, v.x, v.y, v.z); } g.computeVertexNormals(); return g; };
-const kept = f => { const m = new Map(); return k => { if (!m.has(k)) m.set(k, f(k)); return m.get(k); }; }, bagShape = kept(() => softBox(0.3, 0.42, 0.16));
-const strapShape = kept(s => new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0.09, 0.15, 0.07], [0.095, 0.245, 0.15], [0.1, 0.235, 0.25], [0.11, 0.12, 0.325], [0.14, -0.02, 0.31], [0.165, -0.11, 0.2], [0.12, -0.15, 0.08]].map(p => new THREE.Vector3(p[0] * s, p[1], p[2]))), 22, 0.014, 5));
 // faces +z
 function makePerson(shirt, pants, bag, dupatta) {
   const T = THREE, g = new T.Group(), body = new T.Group(); g.add(body);
@@ -965,28 +975,21 @@ function makePerson(shirt, pants, bag, dupatta) {
   part(new T.SphereGeometry(0.135, 14, 12), '#b57e55', 0, 1.65, 0, body).scale.y = 1.12;
   const hr = part(new T.SphereGeometry(0.15, 14, 10, 0, 6.3, 0, 1.75), '#17110f', 0, 1.69, -0.022, body); hr.rotation.x = -0.3;
   if (dupatta) { part(new T.CapsuleGeometry(0.1, 0.34, 3, 8), '#17110f', 0, 1.42, -0.12, body); const k = part(new T.CylinderGeometry(0.17, 0.27, 0.55, 12), shirt, 0, 0.8, 0, body); k.scale.z = 0.75; }
-  const pack = bag ? part(bagShape(), bag, 0, 1.17, -0.2, body) : null; if (pack) { part(softBox(0.22, 0.17, 0.06), bag, 0, -0.08, -0.09, pack); for (const s of [-1, 1]) part(strapShape(s), '#2b2f36', 0, 0, 0, pack); }
-  // joints that only the dressed shape of people.js has: back, head, elbows, ankles
-  const more = o => { const q = new T.Group(); o.add(q); return q; }; for (const l of [L, R]) l.foot = more(l.knee); for (const q of [a, b]) q.elbow = more(q);
-  g.userData = { L, R, a, b, body, pack, chest: more(body), head: more(body) }; FOLK.add(g.userData, !!dupatta, shirt, pants);
+  const pack = bag ? part(new T.BoxGeometry(0.3, 0.4, 0.15), bag, 0, 1.17, -0.21, body) : null;
+  g.userData = { L, R, a, b, body, pack };
   return g;
 }
 // shirt, trousers, bag and long hair of a visitor's figure: a girl or a boy, me or somebody else
 const LOOK = (girl, me) => girl ? [me ? '#b8386e' : '#c9672f', '#2c3550', null, 1] : me ? ['#0b6b5d', '#2c3550', '#ffc62e'] : ['#8a3f86', '#2f3440', '#ffc62e'];
-const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; u.L.knee.rotation.x = Math.max(0, Math.cos(p)) * k * 0.9; u.R.knee.rotation.x = Math.max(0, -Math.cos(p)) * k * 0.9; for (const l of [u.L, u.R]) l.foot.rotation.x = -(l.rotation.x + l.knee.rotation.x) * 0.55; for (const q of [u.a, u.b]) q.elbow.rotation.x = -0.14 - k * 0.3 + q.rotation.x * 0.45; if (u.pack) u.pack.visible = true; };
+const swing = (u, p, k) => { u.L.rotation.x = Math.sin(p) * k; u.R.rotation.x = -Math.sin(p) * k; u.a.rotation.x = -Math.sin(p) * k * 0.8; u.b.rotation.x = Math.sin(p) * k * 0.8; u.body.position.y = Math.abs(Math.cos(p)) * 0.05 * k; u.L.knee.rotation.x = Math.max(0, Math.cos(p)) * k * 0.9; u.R.knee.rotation.x = Math.max(0, -Math.cos(p)) * k * 0.9; if (u.pack) u.pack.visible = true; };
 // passenger on the rickshaw's seat: hips on the cushion, back against the rest, feet on the floor board. Joins the rickshaw, so it leans with it on slopes
-const sit = (man, rk) => { if (man.parent !== rk) { rk.add(man); man.position.set(0, 0.11, -0.83); man.rotation.set(0, 0, 0); } const u = man.userData; u.L.rotation.x = u.R.rotation.x = -1.52; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.3; u.a.rotation.x = u.b.rotation.x = -0.62; u.a.elbow.rotation.x = u.b.elbow.rotation.x = -0.12; u.L.foot.rotation.x = u.R.foot.rotation.x = 0.2; u.body.position.y = 0; if (u.pack) u.pack.visible = false; };
-// The lamp at the front of every rickshaw: a lens, a halo and its light on the road. All rickshaws share these materials; RLAMP(k) sets how bright they are, 0 by day.
-const RL = (() => { const T = THREE, dot = (a, b, y) => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), r = g.createRadialGradient(32, y, 1, 32, 32, 32); r.addColorStop(0, a); r.addColorStop(0.3, b); r.addColorStop(0.62, '#2a1c0a'); r.addColorStop(0.85, '#0a0602'); r.addColorStop(1, '#000'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; }, o = { transparent: true, depthWrite: false, blending: T.AdditiveBlending, fog: false, opacity: 0 };
-  return { lens: new T.MeshBasicMaterial({ color: '#cfc8b4' }), halo: new T.SpriteMaterial({ ...o, map: dot('#fff0c8', '#7a5a2a', 32) }), road: new T.MeshBasicMaterial({ ...o, map: dot('#ffe3a4', '#8a6a38', 44), polygonOffset: true, polygonOffsetFactor: -14, polygonOffsetUnits: -40 }), pool: new T.PlaneGeometry(3.4, 7.5).rotateX(-Math.PI / 2).translate(0, 0.09, 4.6) }; })();
-const RLAMP = k => { RL.lens.color.set(k ? '#fff6dc' : '#cfc8b4'); RL.halo.opacity = k; RL.road.opacity = k * 0.8; RL.halo.visible = RL.road.visible = k > 0; };
+const sit = (man, rk) => { if (man.parent !== rk) { rk.add(man); man.position.set(0, 0.11, -0.83); man.rotation.set(0, 0, 0); } const u = man.userData; u.L.rotation.x = u.R.rotation.x = -1.52; u.L.knee.rotation.x = u.R.knee.rotation.x = 1.3; u.a.rotation.x = u.b.rotation.x = -0.62; u.body.position.y = 0; if (u.pack) u.pack.visible = false; };
 function makeRickshaw() {
   const T = THREE, g = new T.Group(), wheels = [], M = (geo, c, x, y, z, p = g) => part(geo, c, x, y, z, p);
   const rod = (a, b, r, c, p = g) => { const v = new T.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), m = M(new T.CylinderGeometry(r, r, v.length(), 7), c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, p); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), v.normalize()); return m; };
   const wheel = (x, z, p = g) => { const w = new T.Group(); w.position.set(x, 0.36, z); M(new T.TorusGeometry(0.33, 0.032, 6, 24).rotateY(Math.PI / 2), '#1b1b1b', 0, 0, 0, w); for (let i = 0; i < 6; i++) M(new T.BoxGeometry(0.012, 0.64, 0.012), '#c7ccd0', 0, 0, 0, w).rotation.x = i * Math.PI / 6; p.add(w); wheels.push(w); };
   wheel(-0.52, -0.75); wheel(0.52, -0.75);
   const front = new T.Group(); front.position.set(0, 0, 1.15); g.add(front); wheel(0, 0, front); rod([0, 0.36, 0], [0, 1.1, -0.18], 0.025, '#222', front); rod([-0.3, 1.12, -0.24], [0.3, 1.12, -0.24], 0.02, '#cfd4d8', front);
-  M(new T.CylinderGeometry(0.075, 0.05, 0.12, 12).rotateX(Math.PI / 2), '#2a2a2a', 0, 1, -0.06, front); { const l = new T.Mesh(new T.CircleGeometry(0.068, 14), RL.lens), h = new T.Sprite(RL.halo), r = new T.Mesh(RL.pool, RL.road); l.position.set(0, 1, 0.005); h.position.set(0, 1, 0.06); h.scale.setScalar(0.9); r.renderOrder = 5; front.add(l, h, r); }
   rod([0, 0.95, 0.99], [0, 0.45, 0.3], 0.028, '#1f1f1f'); rod([0, 0.45, 0.3], [0, 0.9, 0.12], 0.028, '#1f1f1f'); rod([0, 0.45, 0.3], [0, 0.42, -0.75], 0.03, '#1f1f1f'); rod([-0.52, 0.36, -0.75], [0.52, 0.36, -0.75], 0.025, '#444');
   M(new T.BoxGeometry(0.2, 0.07, 0.28), '#2a2a2a', 0, 0.94, 0.1);
   M(new T.BoxGeometry(0.92, 0.07, 0.95), '#d3222a', 0, 0.53, -0.57); M(new T.BoxGeometry(0.9, 0.2, 0.46), '#0a57a5', 0, 0.69, -0.82); M(new T.BoxGeometry(0.88, 0.1, 0.46), '#ffc62e', 0, 0.86, -0.82); M(new T.BoxGeometry(0.88, 0.5, 0.09), '#d3222a', 0, 1.12, -1.06);
@@ -997,7 +1000,7 @@ function makeRickshaw() {
   const back = document.createElement('canvas'); back.width = 256; back.height = 128; { const c = back.getContext('2d'); c.fillStyle = '#0a57a5'; c.fillRect(0, 0, 256, 128); c.strokeStyle = '#ffc62e'; c.lineWidth = 10; c.strokeRect(8, 8, 240, 112); for (const [x, k] of [[62, '#ff5d73'], [194, '#ff5d73']]) { c.fillStyle = k; for (let i = 0; i < 6; i++) { c.beginPath(); c.arc(x + Math.cos(i * 1.047) * 16, 64 + Math.sin(i * 1.047) * 16, 13, 0, 7); c.fill(); } c.fillStyle = '#ffe98a'; c.beginPath(); c.arc(x, 64, 11, 0, 7); c.fill(); } c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = '700 40px Roboto,"Noto Sans Bengali",sans-serif'; c.fillText('সিকৃবি', 128, 78, 90); }
   const bt = new T.CanvasTexture(back); bt.colorSpace = T.SRGBColorSpace; const bp = new T.Mesh(new T.PlaneGeometry(0.88, 0.42), new T.MeshLambertMaterial({ map: bt })); bp.position.set(0, 0.98, -1.41); bp.rotation.y = Math.PI; g.add(bp);
   const puller = makePerson('#e8e4d4', '#3c6e8f'); puller.position.set(0, 0.12, -0.01); g.add(puller);
-  puller.userData.busy = true; puller.userData.body.rotation.x = 0.16; puller.userData.a.rotation.x = puller.userData.b.rotation.x = -1.0;
+  puller.userData.body.rotation.x = 0.16; puller.userData.a.rotation.x = puller.userData.b.rotation.x = -1.0;
   g.userData = { wheels, front, puller };
   return g;
 }

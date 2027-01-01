@@ -50,12 +50,6 @@ const Snd = (() => {
     if (!l) { if (v * o.vol < 0.01) return; const s = ctx.createBufferSource(); s.buffer = make[name](); s.loop = true; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = name === 'engine' ? 900 : 4200; const g = out(0, 0); s.connect(f); f.connect(g); s.start(); l = loops[name] = { s, g, f }; }
     const t = ctx.currentTime; l.g.gain.setTargetAtTime(v * o.vol, t, 0.08); l.s.playbackRate.setTargetAtTime(o.rate, t, 0.15); if (l.g.pan) l.g.pan.pan.setTargetAtTime(p, t, 0.1);
   };
-  // a firework far up: a dull thump and its rumble, then sometimes a crackle
-  let thud = null; const boom = o => {
-    if (!live()) return; const [v, p] = place(o.x, o.y, 900, 0.3), t = ctx.currentTime, g = out(v * o.vol, p); if (!thud) { const n = Math.round(ctx.sampleRate * 1.5), d = (thud = ctx.createBuffer(1, n, ctx.sampleRate)).getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; }
-    const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), e = ctx.createGain(); s.buffer = thud; s.playbackRate.value = R(0.8, 1.15); f.type = 'lowpass'; f.frequency.setValueAtTime(R(700, 1100), t); f.frequency.exponentialRampToValueAtTime(90, t + 0.7); e.gain.setValueAtTime(0.0001, t); e.gain.exponentialRampToValueAtTime(1.6, t + 0.012); e.gain.exponentialRampToValueAtTime(0.001, t + 1.2); s.connect(f); f.connect(e); e.connect(g); s.start(t); s.stop(t + 1.3);
-    if (Math.random() < 0.35) for (let i = 0; i < 14; i++) { const c = ctx.createBufferSource(), k = ctx.createGain(), q = t + 0.5 + Math.random() * 0.9; c.buffer = thud; k.gain.setValueAtTime(0.16, q); k.gain.exponentialRampToValueAtTime(0.001, q + 0.03); c.connect(k); k.connect(g); c.start(q, Math.random()); c.stop(q + 0.04); }
-  };
-  const api = { spoken: null, boom, play, bird, say, horn, whistle, loop, bank, get off() { return off; }, get ctx() { return ctx; }, hear(x, y, a) { ear.x = x; ear.y = y; ear.a = a; }, mute(v) { off = v; try { localStorage.setItem('sau-mute', v ? '1' : ''); } catch {} if (v) { if (ctx) ctx.suspend().catch(() => {}); } else { want = true; start(); } } };
+  const api = { spoken: null, play, bird, say, horn, whistle, loop, bank, get off() { return off; }, get ctx() { return ctx; }, hear(x, y, a) { ear.x = x; ear.y = y; ear.a = a; }, mute(v) { off = v; try { localStorage.setItem('sau-mute', v ? '1' : ''); } catch {} if (v) { if (ctx) ctx.suspend().catch(() => {}); } else { want = true; start(); } } };
   return api;
 })();

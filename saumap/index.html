@@ -106,9 +106,6 @@ button:disabled{opacity:.5;cursor:default}
 #chat header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:6px}#chat h2{font-size:21px;margin-right:auto}#cx{background:#12261c14;border-radius:8px;padding:7px 14px}#ct{background:var(--yel);border-radius:8px;padding:7px 16px}
 #cl{flex:1;overflow:auto;overscroll-behavior:contain;border-top:2px solid #12261c1f;padding:6px 0;-webkit-user-select:text;user-select:text}#cl>div{margin:6px 40px 6px 0;padding:6px 11px 7px;border-radius:4px 12px 12px;background:#12261c12;width:fit-content}#cl>.own{margin:6px 0 6px auto;border-radius:12px 4px 12px 12px;background:#d9eee6}#cl b{font-size:14px;color:var(--teal)}#cl i{font:400 12px Roboto,'Noto Sans Bengali',sans-serif;color:var(--ink);opacity:.7;margin-left:8px}#cl p{margin:0;overflow-wrap:anywhere;line-height:1.4}#cl .lk{background:none;padding:0;min-height:28px;margin-right:12px;font-size:13px;color:#a8141b;text-decoration:underline}
 #cf{display:flex;gap:8px;padding-top:8px}#cf input{margin:0;flex:1}#cf .main{width:auto;margin:0;padding:8px 16px}#cm{font-size:14px;font-weight:600;color:#a8141b}
-#ny{text-align:start}#ny header{display:flex;align-items:flex-start;gap:6px}#ny header b{flex:1;font-size:16px}#ny #nx{flex:none;width:34px;min-height:30px;margin:0;padding:0;background:#12261c14}#nc{max-height:104px;overflow:auto;overscroll-behavior:contain}#nc p{margin:4px 0;padding:3px 9px;border-radius:4px 10px 10px;background:#12261c12;width:fit-content;font-size:14px}#nc .own{margin-left:auto;border-radius:10px 4px 10px 10px;background:#d9eee6}#nc b{font-size:13px;color:var(--teal);margin-right:6px}#nq{display:flex;gap:6px;overflow-x:auto;overscroll-behavior:contain;padding:2px 0 5px;scrollbar-width:thin}#ny #nq button{flex:none;margin:0;min-height:34px;padding:4px 11px;border-radius:17px;background:#ffc62e88;font-size:14px;white-space:nowrap}
-#cd{position:fixed;z-index:2;pointer-events:none;background:#12261ce6;color:#fff;border-radius:8px;padding:3px 11px;font-size:14px;line-height:1.5;white-space:nowrap}#cd b{color:var(--yel);font-variant-numeric:tabular-nums;margin-left:6px}#cd span:empty+b{margin:0}.cd .card.sm,.cd #duo{margin-top:38px}.cd .inkick #hint{margin-top:38px}
-#rend #ny:not([hidden]){display:block}#rend #ny{min-width:0;margin-top:10px;padding-top:10px;border-top:2px solid #12261c22}#rend #ny b{font-size:16px}#bx #gy{max-width:calc(100vw - 40px);overflow:hidden;text-overflow:ellipsis;font-size:15px;padding:8px 14px}
 #tags span.say{background:#fff;border-radius:12px;white-space:normal;width:max-content;max-width:190px;font-weight:400;padding:4px 11px;z-index:1}
 @media(max-width:760px){#chat{left:10px;right:10px;width:auto;top:auto;bottom:74px;height:44%}.incafe #hint{bottom:calc(44% + 84px)}.incafe #cr{display:none}}
 @media(min-width:761px){.incafe #bar,.incafe #hint{left:calc(50% - 176px)}.incafe #cr{right:auto;left:14px;bottom:84px;text-align:left}.incafe #hint{bottom:150px}}
@@ -184,7 +181,7 @@ body:has(#tune:not([hidden])) .card.sm{top:134px}body:has(#tune:not([hidden]):no
   <button id="mini" aria-label="উপর থেকে দেখো"><canvas id="mc" style="width:100%;height:100%;display:block;border-radius:7px"></canvas></button>
   <div id="side"><button id="dp" hidden>থামাও</button><button id="bp">কোথায় যাবে?</button><button id="br">রিকশা রেস</button><button id="bl" hidden>লিডারবোর্ড</button><button id="bc">ক্যাফেটেরিয়া</button><div id="mb"><button id="bm" aria-label="আরও" aria-expanded="false" aria-controls="more"><i></i><i></i><i></i></button><div id="more" hidden><button id="bu">সিকৃবির বাস</button><button id="bd">কারও সাথে ঘোরো</button><button id="bk">পেনাল্টি শুটআউট</button><button id="bt">বিকাল করো</button><button id="bn">মতামত</button><button id="bs2">আওয়াজ বন্ধ করো</button><button id="bh" hidden></button><button class="lang">English</button></div></div></div>
   <div id="joy"><b></b></div>
-  <button id="nb" hidden>নাইট্রো</button><button id="fb" hidden>ঘুষি</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div><div id="hp" hidden role="img" aria-label="তোমার শক্তি"></div><div id="ouch"></div><div id="bx"><b id="bq" hidden></b><button id="bo" hidden></button><button id="bv" hidden>বাইরে থেকে দেখো</button><button id="gy" hidden></button></div><button id="pg" hidden>পেনাল্টি শুটআউট খেলো</button>
+  <button id="nb" hidden>নাইট্রো</button><button id="fb" hidden>ঘুষি</button><div id="cr">Developed by <b>Muhammad Moniruzzaman</b><br>Session 22-23, Agricultural Economics Faculty</div><div id="hint" role="status"></div><div id="hp" hidden role="img" aria-label="তোমার শক্তি"></div><div id="ouch"></div><div id="bx"><b id="bq" hidden></b><button id="bo" hidden></button><button id="bv" hidden>বাইরে থেকে দেখো</button></div><button id="pg" hidden>পেনাল্টি শুটআউট খেলো</button>
   <div id="bar" role="group" aria-label="চলার ধরন"><button id="mw" aria-pressed="true">হাঁটা</button><button id="mr" aria-pressed="false">রিকশা</button><button id="mt" aria-pressed="false">উপর থেকে</button><button id="md" aria-pressed="false">ড্রোন ভিউ</button></div>
 </div>
 <section id="places" class="sheet" hidden aria-label="জায়গার তালিকা"><header><h2>কোথায় যাবে?</h2><button id="px">বন্ধ</button></header><div id="plist"></div></section>
@@ -218,7 +215,6 @@ body:has(#tune:not([hidden])) .card.sm{top:134px}body:has(#tune:not([hidden]):no
 <div id="dr" hidden><span>কেন রিপোর্ট করছো?</span><button data-r="abuse">গালাগালি বা হয়রানি</button><button data-r="sexual">অশ্লীল কথা</button><button data-r="spam">স্প্যাম</button><button data-r="other">অন্য কিছু</button></div></section>
 <div id="warn" class="card mid" role="alertdialog" aria-labelledby="wh" hidden><b id="wh">অ্যাডমিনের সতর্কবার্তা</b><span id="wx2"></span><div><button id="wk" class="main">বুঝেছি</button></div></div>
 <div id="ask" class="card sm" role="alertdialog" aria-labelledby="at" hidden><b id="at"></b><span id="ad"></span><div><button id="ay" class="main">রাজি</button><button id="ai" class="alt">এখন না</button></div></div>
-<div id="ny" class="card sm" role="region" aria-labelledby="nt" hidden><header><b id="nt"></b><button id="nx" type="button">✕</button></header><section id="nc" aria-live="polite"></section><section id="nq"></section></div>
 <div id="wait" class="card sm" role="status" hidden><span id="wt"></span><div><button id="wx" class="alt">বাতিল</button></div></div>
 <div id="rend" class="card mid" role="alertdialog" aria-labelledby="rt" hidden><b id="rt"></b><span id="rd"></span><div><button id="ra" class="main"></button><button id="rx" class="alt">বন্ধ</button></div><div id="tk" hidden><span id="tt" role="status"></span><button id="ty" class="main"></button><button id="tn" class="alt">এখন না</button></div></div>
 <div id="rh" hidden><b id="r1"></b><span id="r2"></span><button id="rq">রেস ছাড়ো</button></div><div id="rb" role="status" hidden></div>
@@ -229,25 +225,22 @@ body:has(#tune:not([hidden])) .card.sm{top:134px}body:has(#tune:not([hidden]):no
   <div id="go"><button id="gw">হাঁটা শুরু করো</button><button id="gr">রিকশায় ওঠো</button><button id="gd">ড্রোন ভিউ</button></div><p id="iv"></p><p id="by">Developed by <a href="https://www.facebook.com/moonna2" target="_blank" rel="noopener"><b>Muhammad Moniruzzaman</b></a><br>Session 22-23, Agricultural Economics Faculty</p>
   <details id="info"><summary>আরো তথ্য</summary><small><span>এটা সিলেট কৃষি বিশ্ববিদ্যালয়ের (সিকৃবি) ক্যাম্পাসের 3D ম্যাপ। এটা শিক্ষার্থীদের বানানো, বিশ্ববিদ্যালয়ের অফিসিয়াল কিছু না। বানিয়েছে</span> <a href="/">Aesthetic SAU</a>.<br>প্রোটোটাইপ। রাস্তা, বিল্ডিংয়ের মাপ আর পুকুর আসল ম্যাপ থেকে; গেট, দেয়াল, অনুষদ ভবন, প্রশাসনিক ভবন, পানির ট্যাংক আর শহীদ মিনার আসল ছবি আর রাস্তার ৩৬০° ছবি (২০২২–২০২৬) দেখে বানানো। ৪, ৫, ৬ নং গেটের নম্বর আর পূবালী ব্যাংকের সামনের ছোট গেটের জায়গা এখনও যাচাই বাকি। বাকি বাড়িঘর, গাছ আর মানুষ আন্দাজে বসানো। ম্যাপ ডেটা: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, <a href="https://overturemaps.org">Overture Maps Foundation</a>, Google Open Buildings, Microsoft। উচ্চতা: Copernicus DEM © DLR/Airbus, provided under COPERNICUS by the EU and ESA।</small></details>
 </section>
-<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="24" data-at="2026-12-31T15:33:29Z"></p><!-- what this version added: two or three short lines, change them with every new version --><div id="vn"><b>এই সংস্করণে নতুন</b><ul><li>৩১ ডিসেম্বর সারা রাত ম্যাপে রাত, ১২টা থেকে আকাশে আতশবাজি</li><li>ফ্যাকাল্টি, অডিটোরিয়াম, রিকশা আর বাসে আলো, সবাইকে শুভেচ্ছা জানানো যায়</li><li>রিকশা এখন সোজা চলে, বাসের হেডলাইট জ্বলে</li><li>ক্যাফেটেরিয়ায় রঙিন আলোকসজ্জা</li></ul></div></div></div>
-<script src="lang.js?v=24"></script>
+<div id="load"><div><h1>সিকৃবি 3D ক্যাম্পাস</h1><p id="lt">ম্যাপ নামছে…</p><p id="ver" data-v="25" data-at="2027-01-01T10:27:11Z"></p><!-- what this version added: two or three short lines, change them with every new version --><div id="vn"><b>এই সংস্করণে নতুন</b><ul><li>ম্যাপ অনেক হালকা করা হয়েছে, দ্রুত খুলবে</li><li>রাতে আগের মতো হল আর রাস্তার বাতি জ্বলে</li><li>রিকশা এখন সোজা চলে</li></ul></div></div></div>
+<script src="lang.js?v=25"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-<script src="sound.js?v=24"></script>
-<script src="people.js?v=24"></script>
-<script src="party.js?v=24"></script>
-<script src="world.js?v=24"></script>
-<script src="verge.js?v=24"></script>
-<script src="greet.js?v=24"></script>
-<script src="backend.js?v=24"></script>
-<script src="cafe.js?v=24"></script>
-<script src="player.js?v=24"></script>
-<script src="kick.js?v=24"></script>
-<script src="duo.js?v=24"></script>
-<script src="bus.js?v=24"></script>
-<script src="tunes.js?v=24"></script>
-<script src="traffic.js?v=24"></script>
-<script src="fight.js?v=24"></script>
-<script src="live.js?v=24"></script>
-<script src="app.js?v=24"></script>
+<script src="sound.js?v=25"></script>
+<script src="world.js?v=25"></script>
+<script src="verge.js?v=25"></script>
+<script src="backend.js?v=25"></script>
+<script src="cafe.js?v=25"></script>
+<script src="player.js?v=25"></script>
+<script src="kick.js?v=25"></script>
+<script src="duo.js?v=25"></script>
+<script src="bus.js?v=25"></script>
+<script src="tunes.js?v=25"></script>
+<script src="traffic.js?v=25"></script>
+<script src="fight.js?v=25"></script>
+<script src="live.js?v=25"></script>
+<script src="app.js?v=25"></script>
 </body>
 </html>
